@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom';
 import { Briefcase, EyeOff, Lock, MapPin, Ruler, Sprout } from 'lucide-react';
-import { Banner, Breadcrumb, Card, CardHeader, InfoList, KpiStrip, PageHeader, PageSkeleton, StatusPill } from '../../components/ui/index.js';
+import { Breadcrumb, Card, CardHeader, InfoList, KpiStrip, PageHeader, PageSkeleton, StatusPill } from '../../components/ui/index.js';
 import { LinkButton } from '../../components/ui/Button.jsx';
 import { useSimulatedLoad } from '../../context/AppContext.jsx';
 import { useInvestor } from '../../components/inv/useInvestor.js';
@@ -19,22 +19,20 @@ export default function FarmerView() {
   const raw = data.farmers.find((f) => f.id === id);
   // A farmer who is not verified is not shown to investors at all, so it looks the same as a record that does not exist.
   if (!raw || !isVerifiedFarmer(raw)) {
-    return <MissingRecord title="Farmer not found" text="This farmer record does not exist, or it is not available to investors." to="/investor/farmers" label="Back to Farmer Directory" />;
+    return <MissingRecord title="Farmer not found" text="This farmer record does not exist, or it is not available to investors." to="/investor/farmers" label="Back to Cooperative" />;
   }
   const f = farmerForInvestor(raw, data);
 
   return (
     <div className="page">
-      <Breadcrumb items={[{ label: 'Farmer Directory', to: '/investor/farmers' }, { label: f.reference }]} />
+      <Breadcrumb items={[{ label: 'Cooperative', to: '/investor/farmers' }, { label: f.reference }]} />
       <PageHeader
         title={f.reference}
         subtitle="Restricted profile. Only the details that are safe to share with investors are shown."
         actions={<LinkButton to="/investor/farmers" variant="outline-green">Back to directory</LinkButton>}
       />
 
-      <Banner tone="info" title="Why this profile is short">
-        To protect farmers, investors never see a name, ID number, phone number, email address or exact address. What you see here is enough to understand the kind of farming involved, not to identify or contact a person.
-      </Banner>
+
 
       <KpiStrip cells={[
         { icon: <Sprout size={18} />, label: 'Main crop', value: f.crop, sub: 'Reported by the cooperative' },
@@ -80,7 +78,7 @@ export default function FarmerView() {
         </div>
       </div>
 
-      <Banner tone="warn">There is no way to contact a farmer from this page. If something worries you about a package, use Raise a concern on that package or investment so a reviewer can look into it.</Banner>
+
     </div>
   );
 }

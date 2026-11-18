@@ -1,27 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, Download, HandCoins, Landmark, ShieldAlert } from 'lucide-react';
-import { Banner, Breadcrumb, Button, Card, CardHeader, Checkbox, ConfirmDialog, InfoList, MoneyField, PageHeader, Progress, Stepper, StatusPill, TextField, Timeline } from '../../components/ui/index.js';
+import { CheckCircle2, Download, HandCoins, ShieldAlert } from 'lucide-react';
+import { Breadcrumb, Button, Card, CardHeader, Checkbox, ConfirmDialog, InfoList, MoneyField, PageHeader, PageSkeleton, Progress, Stepper, StatusPill, TextField, Timeline } from '../../components/ui/index.js';
 import { LinkButton } from '../../components/ui/Button.jsx';
-import { newId, simulate } from '../../context/AppContext.jsx';
 import { formatNaira, formatDate, formatDateTime } from '../../utils/format.js';
 import { packageFunding } from '../../utils/rules.js';
 import { useInvestor } from '../../components/inv/useInvestor.js';
+import { useInvestorPackagesApi } from '../../components/inv/useInvestorPackagesApi.js';
+import { authenticatedApiRequest } from '../../utils/api.js';
 import { CategoryChip, MissingRecord, PkgStatusChip } from '../../components/inv/Common.jsx';
-import { AGREEMENT_SECTIONS, RISK_ITEMS, agreementAVersion, downloadText, fundingModelWording, getWallet, investGate, nextRef, nowIso, txRef } from '../../components/inv/invData.js';
+import { AGREEMENT_SECTIONS, RISK_ITEMS, agreementAVersion, downloadText, fundingModelWording, investGate } from '../../components/inv/invData.js';
 import '../../styles/pages/inv.css';
 
 const STEPS = ['Amount', 'Risks and agreement', 'Review', 'Confirmation'];
 
 export default function Invest() {
   const { id } = useParams();
-  const { data, investor, wallet, investments, pkgById, coopById, add, update, patchData, notify, toast } = useInvestor();
-  const pkg = pkgById[id];
-  const coop = pkg ? coopById[pkg.coopId] : null;
+  const { data, investor, investments, pkgById, coopById, toast, accessToken } = useInvestor();
+  const { pkg: apiPackage, loading: packageLoading, error: packageError } = useInvestorPackagesApi({ packageId: id });
+  const pkg = apiPackage || pkgById[id];
+  const coop = pkg ? (coopById[pkg.coopId] || pkg.cooperative) : null;
 
   const [step, setStep] = useState(0);
   const [amount, setAmount] = useState('');
-  const [source, setSource] = useState('balance');
   const [ticks, setTicks] = useState({});
   const [signName, setSignName] = useState('');
   const [consent, setConsent] = useState(false);
@@ -29,39 +30,32 @@ export default function Invest() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState(null);
+  const [requestError, setRequestError] = useState('');
 
   useEffect(() => { window.scrollTo?.(0, 0); }, [step]);
 
   const version = useMemo(() => agreementAVersion(data.contracts), [data.contracts]);
   const gate = useMemo(() => (pkg ? investGate(investor, pkg) : []), [investor, pkg]);
 
+  if (packageLoading && !pkg) return <PageSkeleton />;
   if (!pkg) {
-    return <MissingRecord title="Package not found" text="We could not find this funding package." to="/investor/packages" label="Back to Funding Packages" />;
+    return <div className="page"><MissingRecord title="Package not found" text="We could not find this funding package." to="/investor/packages" label="Back to Funding Packages" /></div>;
   }
 
   const remaining = Math.max(0, pkg.amount - pkg.committed);
   const maxAllowed = Math.min(pkg.maxInvestment, remaining);
   const funding = packageFunding(pkg);
   const model = fundingModelWording(pkg.returnStructure);
-  const canUseBalance = !!amount && amount <= wallet.available;
-  const shortfall = amount && amount > wallet.available ? amount - wallet.available : 0;
-  const drawn = canUseBalance && source === 'balance';
   const held = investments.filter((i) => i.packageId === pkg.id);
   const chips = [...new Set([pkg.minInvestment, 100000, 250000, 500000, maxAllowed])].filter((v) => v >= pkg.minInvestment && v <= maxAllowed).sort((a, b) => a - b);
 
-  // Only block before the commitment is made. After it, the success step must stay visible even though the package changed.
+  // Only block before the API creates the investment.
   if (!result && gate.length > 0) {
     return (
       <div className="page">
         <Breadcrumb items={[{ label: 'Funding Packages', to: '/investor/packages' }, { label: pkg.name, to: `/investor/packages/${pkg.id}` }, { label: 'Invest' }]} />
         <PageHeader title={`Invest in ${pkg.name}`} subtitle="This commitment cannot be made right now." />
-        <Banner tone="danger" title="You cannot commit funds to this package">
-          <ul className="inv-reasons">
-            {gate.map((r) => (
-              <li key={r.id}><span>{r.text}</span>{r.to && <Link to={r.to} className="strong">{r.toLabel}</Link>}</li>
-            ))}
-          </ul>
-        </Banner>
+
         <div><LinkButton to={`/investor/packages/${pkg.id}`} variant="outline-green">Back to package</LinkButton></div>
       </div>
     );
@@ -95,72 +89,32 @@ export default function Invest() {
     [`INVESTOR FUNDING AGREEMENT (Agreement A) ${version}, PREVIEW`, `Package: ${pkg.name}`, `Funding model: ${pkg.returnStructure}. ${model.text}`, 'Terms are configurable and set in the signed agreement. Illustrative only.', '', ...AGREEMENT_SECTIONS.map(([h, t]) => `${h}\n  ${t}`)].join('\n'),
   );
 
-  const commit = () => {
-    const now = nowIso();
-    const invId = newId('inv-r');
-    const ref = nextRef('INV-2026', data.investments.length);
-    const txr = txRef();
-    const first = held.length === 0;
-    const signature = `${signName.trim()} (typed signature, consent recorded)`;
-    const awaiting = data.contracts.find((c) => c.type === 'A' && c.packageId === pkg.id && c.partyId === investor.id && c.status === 'Awaiting Signature');
-    const contractId = awaiting ? awaiting.id : newId('ag-a');
-    const contractAudit = { action: 'Signed Agreement A', entityType: 'Contract', summary: `Agreement A ${version} signed for ${pkg.name} by typed name at ${formatDateTime(now)}`, reason: 'Investor consent recorded with version and timestamp' };
-
-    if (awaiting) {
-      update('contracts', awaiting.id, (c) => ({ status: 'Signed', version, signedAt: now, signatory: signature, fundingModel: pkg.returnStructure, history: [...(c.history || []), { version, date: now.slice(0, 10), change: 'Signed by investor' }] }), contractAudit);
-    } else {
-      add('contracts', {
-        id: contractId, type: 'A', title: 'Investor Funding Agreement', packageId: pkg.id, partyType: 'Investor', partyId: investor.id, partyName: investor.name,
-        version, status: 'Signed', signedAt: now, signatory: signature, fundingModel: pkg.returnStructure,
-        history: [{ version, date: now.slice(0, 10), change: first ? 'Signed by investor' : 'Signed for an additional commitment' }],
-      }, contractAudit);
-    }
-
-    add('investments', {
-      id: invId, investorId: investor.id, packageId: pkg.id, intended: amount, committed: amount, confirmed: drawn ? amount : 0, available: drawn ? amount : 0,
-      disbursed: 0, repaid: 0, status: drawn ? 'Active' : 'Pending', dateInvested: now.slice(0, 10), expectedSettlementDate: pkg.endDate, agreementId: contractId, ref,
-    }, { action: 'Committed funds', entityType: 'Investment', summary: `Commitment ${formatNaira(amount)} to ${pkg.name}. ${drawn ? 'Funds confirmed from available balance.' : 'Receipt not yet confirmed.'}`, reason: `Investor agreement ${version} accepted` });
-
-    const reachedTarget = pkg.raised + (drawn ? amount : 0) >= pkg.amount;
-    update('packages', pkg.id, (p) => ({
-      raised: p.raised + (drawn ? amount : 0),
-      committed: p.committed + amount,
-      investorsCount: p.investorsCount + (first ? 1 : 0),
-      ...(p.raised + (drawn ? amount : 0) >= p.amount && p.status === 'Open for Funding' ? { status: 'Funding Target Reached' } : {}),
-    }));
-
-    if (drawn) {
-      patchData((d) => {
-        const w = getWallet(d, investor.id);
-        return { wallets: { ...d.wallets, [investor.id]: { ...w, available: Math.max(0, w.available - amount), locked: w.locked + amount } } };
-      });
-    } else {
-      add('reconciliation', { id: newId('rc'), ref: txr, packageId: pkg.id, type: 'Investor receipt', internal: amount, provider: 0, providerRef: '', status: 'Pending', reconciledBy: null, reconciledAt: null, note: 'No provider confirmation yet. Commitment is not received money.' });
-    }
-
-    add('transactions', {
-      id: newId('tx'), ref: txr, type: drawn ? 'Allocation' : 'Commitment', partyId: investor.id, packageId: pkg.id, amount, status: drawn ? 'Confirmed' : 'Pending', date: now, direction: 'in',
-      note: drawn ? 'Allocated from your available balance. The partner already holds these funds.' : 'Commitment recorded. Waiting for the partner to receive and confirm the funds.',
-    }, { action: drawn ? 'Funds allocated to package' : 'Commitment transaction recorded', entityType: 'Transaction', summary: `${txr} ${formatNaira(amount)} for ${pkg.name}`, reason: drawn ? 'Moved from available to locked' : 'Awaiting partner confirmation' });
-
-    notify('cooperative', 'New investor commitment', `An investor committed ${formatNaira(amount)} to ${pkg.name}. ${drawn ? 'The funds are confirmed from the investor wallet.' : 'Awaiting partner confirmation.'}`, '/coop/investments', 'funding');
-    notify('admin', 'New investor commitment', `${investor.name} committed ${formatNaira(amount)} to ${pkg.name} (${ref}). ${drawn ? 'Funds confirmed from wallet.' : 'Receipt not yet confirmed.'}`, '/admin/reconciliation', 'funding');
-    if (reachedTarget && pkg.status === 'Open for Funding') notify('cooperative', 'Funding target reached', `${pkg.name} has reached its funding target.`, '/coop/funding', 'project');
-
-    return { invId, ref, txr, drawn, amount, contractId, status: drawn ? 'Active' : 'Pending', at: now };
-  };
-
   const confirm = async () => {
     setSaving(true);
+    setRequestError('');
     try {
-      await simulate(900);
-      const rec = commit();
-      setResult(rec);
+      const response = await authenticatedApiRequest(`/investments/${encodeURIComponent(pkg.id)}`, {
+        accessToken,
+        method: 'POST',
+        body: { amount: Number(amount) },
+      });
+      const record = response?.investment || response?.data || response;
+      const investmentId = record?.id || record?.investment_id;
+      if (!investmentId) throw new Error('The investment service did not return an investment ID.');
+      setResult({
+        id: String(investmentId),
+        amount: Number(record.amount) || Number(amount),
+        status: record.status || 'Pending',
+        expectedReturns: Number(record.expected_returns) || 0,
+        dueDate: record.due_date || '',
+        at: record.created_at || new Date().toISOString(),
+      });
       setConfirmOpen(false);
       setStep(3);
-      toast(rec.drawn ? 'Commitment recorded and funds allocated from your balance.' : 'Commitment recorded. It stays Pending until the partner confirms your funds.', 'success');
-    } catch {
-      toast('We could not record the commitment. Nothing was changed. Please try again.', 'error');
+      toast('Your investment was created.', 'success');
+    } catch (error) {
+      setRequestError(error.message || 'We could not create your investment. Please try again.');
+      setConfirmOpen(false);
     } finally {
       setSaving(false);
     }
@@ -168,7 +122,7 @@ export default function Invest() {
 
   const summaryRows = [
     ['Recipient', `${pkg.name}, run by ${coop?.name || 'the cooperative'}`],
-    ['Amount', formatNaira(amount)],
+    ['Amount to invest', formatNaira(amount)],
     ['Purpose', 'Farming inputs and costs in the approved budget, released in tranches'],
     ['Approval status', `Package ${pkg.status}. Approved by CollabFarm review. Approval is not a guarantee of success or returns.`],
   ];
@@ -176,7 +130,8 @@ export default function Invest() {
   return (
     <div className="page">
       <Breadcrumb items={[{ label: 'Funding Packages', to: '/investor/packages' }, { label: pkg.name, to: `/investor/packages/${pkg.id}` }, { label: 'Invest' }]} />
-      <PageHeader title={`Invest in ${pkg.name}`} subtitle="Four short steps. Nothing is paid until the financial partner confirms your funds." />
+      <PageHeader title={`Invest in ${pkg.name}`} subtitle="Four short steps to submit your investment." />
+
       <Card><Stepper steps={STEPS} current={step} /></Card>
 
       {step < 3 && (
@@ -185,7 +140,7 @@ export default function Invest() {
             {step === 0 && (
               <>
                 <Card>
-                  <CardHeader title="How much would you like to invest?" subtitle="Enter the amount in Naira. You can commit up to the largest amount shown, and not more than is still open." />
+                  <CardHeader title="How much would you like to invest?" subtitle="Enter the amount in Naira. It must meet the package minimum and stay within the package limits." />
                   <div className="stack">
                     <MoneyField
                       label="Amount to commit"
@@ -193,7 +148,7 @@ export default function Invest() {
                       value={amount}
                       onChange={(v) => { setAmount(v); setErrors({}); }}
                       error={errors.amount}
-                      hint={`Smallest ${formatNaira(pkg.minInvestment)}. Largest ${formatNaira(pkg.maxInvestment)}. Still open in this package: ${formatNaira(remaining)}.`}
+                      hint={`Minimum ${formatNaira(pkg.minInvestment)}. Maximum ${formatNaira(Math.min(pkg.maxInvestment, remaining))}.`}
                     />
                     <div>
                       <div className="caption muted" style={{ marginBottom: 6 }}>Quick amounts</div>
@@ -205,33 +160,12 @@ export default function Invest() {
                         ))}
                       </div>
                     </div>
-                    {held.length > 0 && <Banner tone="info">You already hold {formatNaira(held.reduce((s, i) => s + i.committed, 0))} in this package. The largest single commitment applies to each new commitment.</Banner>}
+
                   </div>
                 </Card>
                 <Card>
-                  <CardHeader title="Your wallet" subtitle="Funds are held by a regulated financial partner, not by CollabFarm." action={<Link to="/investor/wallet" className="small strong">Open Wallet</Link>} />
-                  <InfoList compact items={[
-                    ['Available balance', <strong key="a">{formatNaira(wallet.available)}</strong>],
-                    ['Waiting for partner confirmation', `${formatNaira(wallet.pendingConfirmation)} (cannot be used yet)`],
-                    ['Locked in commitments', formatNaira(wallet.locked)],
-                  ]} />
-                  {shortfall > 0 && (
-                    <Banner tone="warn" className="mt-4" title={`Shortfall of ${formatNaira(shortfall)}`}>
-                      Your available balance is {formatNaira(wallet.available)}. The remainder must be funded through the <Link to="/investor/wallet" className="strong">Wallet</Link>. You can still record this commitment. It stays Pending until the partner confirms it has received the money.
-                    </Banner>
-                  )}
-                  {amount > 0 && (
-                    <div className="stack-sm mt-4" role="radiogroup" aria-label="How will this be funded">
-                      <label className={`inv-radio${canUseBalance ? '' : ' inv-radio--off'}`}>
-                        <input type="radio" name="source" checked={drawn} disabled={!canUseBalance} onChange={() => setSource('balance')} />
-                        <span><strong>Use my available balance.</strong><br /><span className="muted">The money is already confirmed at the partner, so the commitment becomes Active straight away and the amount is locked.</span></span>
-                      </label>
-                      <label className="inv-radio">
-                        <input type="radio" name="source" checked={!drawn} onChange={() => setSource('later')} />
-                        <span><strong>I will fund it through the Wallet.</strong><br /><span className="muted">The commitment is recorded as Pending. It becomes Active only when the partner confirms receipt.</span></span>
-                      </label>
-                    </div>
-                  )}
+                  <CardHeader title="Investment processing" subtitle="Your investment request will be processed by CollabFarm. Its status will be shown after the service accepts it." />
+                  <p className="small muted">You can review the investment status, progress and expected settlement from your Investments page after submission.</p>
                 </Card>
                 <div className="inv-step-actions">
                   <LinkButton to={`/investor/packages/${pkg.id}`} variant="outline">Back to package</LinkButton>
@@ -256,8 +190,7 @@ export default function Invest() {
                   {errors.risks && <span className="field__error mt-2" role="alert">{errors.risks}</span>}
                 </Card>
                 <Card>
-                  <CardHeader title={`Agreement A summary (${version})`} subtitle="This is a summary. The full signed agreement is saved to your Agreements page." action={<Button size="sm" variant="outline-green" onClick={downloadPreview}><Download size={16} />Preview</Button>} />
-                  <div className="inv-note-box"><strong>Funding model: {model.kind}.</strong> {model.text} The funding model for this package is shown as "{pkg.returnStructure}". It is configurable and set in the agreement, not decided on this page.</div>
+                  <CardHeader title={`Agreement A summary (${version})`} subtitle="Review these terms and confirm your understanding before submitting." action={<Button size="sm" variant="outline-green" onClick={downloadPreview}><Download size={16} />Preview</Button>} />
                   <div className="inv-agreement mt-4">
                     <dl>
                       {AGREEMENT_SECTIONS.map(([h, t]) => (<div key={h}><dt>{h}</dt><dd>{t}</dd></div>))}
@@ -265,7 +198,7 @@ export default function Invest() {
                   </div>
                 </Card>
                 <Card>
-                  <CardHeader title="Sign the agreement" subtitle="Your typed name is your signature. We record the version and the time." />
+                  <CardHeader title="Acknowledge the agreement" subtitle="Type your full name and confirm that you accept the terms." />
                   <div className="stack">
                     <TextField label="Type your full name" required value={signName} onChange={(e) => { setSignName(e.target.value); setErrors((s) => ({ ...s, name: undefined })); }} error={errors.name} hint={`As on your profile: ${investor.name}`} autoComplete="off" />
                     <Checkbox checked={consent} onChange={(v) => { setConsent(v); setErrors((s) => ({ ...s, consent: undefined })); }} error={errors.consent}>
@@ -283,19 +216,17 @@ export default function Invest() {
             {step === 2 && (
               <>
                 <Card>
-                  <CardHeader title="Review your commitment" subtitle="Check every line. This is a commitment, not a payment." />
+                  <CardHeader title="Review your investment" subtitle="Check the details before submitting your investment request." />
                   <InfoList items={[
                     ...summaryRows,
-                    ['Funding source', drawn ? 'Available balance (already confirmed by the partner)' : 'To be funded through the Wallet. Pending until confirmed'],
-                    ['Agreement', `Agreement A ${version}, signed by typed name: ${signName.trim()}`],
+                    ['Agreement acknowledgment', `Agreement A ${version}, accepted by ${signName.trim()}`],
                     ['Risks acknowledged', `${RISK_ITEMS.length} of ${RISK_ITEMS.length}`],
-                    ['Status after you confirm', <StatusPill key="s">{drawn ? 'Active' : 'Pending'}</StatusPill>],
                   ]} />
-                  <Banner tone="warn" className="mt-4">Your estimated return of about {pkg.expectedRoiPct}% is an estimate, not a guarantee. You can lose some or all of your money.</Banner>
+
                 </Card>
                 <div className="inv-step-actions">
                   <Button variant="outline" onClick={() => setStep(1)}>Back</Button>
-                  <Button onClick={() => setConfirmOpen(true)}>Confirm commitment</Button>
+                  <Button onClick={() => setConfirmOpen(true)}>Submit investment</Button>
                 </div>
               </>
             )}
@@ -328,36 +259,34 @@ export default function Invest() {
           <Card>
             <div className="inv-success">
               <span className="inv-success__icon"><CheckCircle2 size={36} /></span>
-              <h2>Your commitment is recorded</h2>
+              <h2>Your investment was created</h2>
               <p className="muted" style={{ maxWidth: 520 }}>
-                {result.drawn
-                  ? 'The amount was taken from your available balance and locked. It is confirmed because the partner already held that money.'
-                  : 'This is a commitment, not a payment. It is not received money until the financial partner confirms it.'}
+                The investment service accepted your request. Check its status, progress and settlement details from your Investments page.
               </p>
               <StatusPill>{result.status}</StatusPill>
             </div>
             <InfoList compact items={[
-              ['Investment reference', <strong key="r">{result.ref}</strong>],
-              ['Transaction reference', result.txr],
+              ['Investment reference', <strong key="r">{result.id}</strong>],
               ['Package', pkg.name],
               ['Amount', formatNaira(result.amount)],
-              ['Agreement A', `${version}, signed ${formatDateTime(result.at)}`],
+              ['Expected returns', result.expectedReturns ? formatNaira(result.expectedReturns) : 'Not supplied'],
+              ['Expected settlement date', formatDate(result.dueDate)],
+              ['Created', formatDateTime(result.at)],
             ]} />
           </Card>
           <Card>
             <CardHeader title="What happens next" />
             <Timeline items={[
-              { title: 'Commitment recorded', meta: formatDateTime(result.at), body: 'The cooperative and CollabFarm reviewers have been notified.', state: 'done' },
-              { title: result.drawn ? 'Funds confirmed' : 'Funds confirmed only when the partner receives them', meta: result.drawn ? 'Already confirmed from your balance' : 'Fund your wallet and wait for the partner to confirm. A payment initiation is not proof of receipt.', state: result.drawn ? 'done' : 'active' },
-              { title: 'Release only after milestones are approved', meta: 'Money is released in four tranches, and only after evidence for the previous stage is approved.' },
+              { title: 'Investment created', meta: formatDateTime(result.at), body: 'The investment service returned this record.', state: 'done' },
+              { title: 'Investment status', meta: result.status, state: 'active' },
+              { title: 'Expected settlement', meta: result.dueDate ? formatDate(result.dueDate) : 'Not supplied' },
               { title: 'Updates and returns', meta: `You will see progress, disbursements and any distribution on your investment page. The estimated return of about ${pkg.expectedRoiPct}% is not guaranteed.` },
             ]} />
           </Card>
           <div className="inv-step-actions">
             <LinkButton to="/investor/packages" variant="outline">Back to packages</LinkButton>
             <div className="row-wrap">
-              {!result.drawn && <LinkButton to="/investor/wallet" variant="outline-green"><Landmark size={16} />Fund wallet</LinkButton>}
-              <LinkButton to={`/investor/investments/${result.invId}`}><HandCoins size={16} />View investment</LinkButton>
+              <LinkButton to={`/investor/investments/${result.id}`}><HandCoins size={16} />View investment</LinkButton>
             </div>
           </div>
         </>
@@ -370,11 +299,10 @@ export default function Invest() {
         loading={saving}
         tone="green"
         icon={ShieldAlert}
-        title="Confirm your commitment"
-        message="Check the details before you confirm."
+        title="Submit your investment"
+        message="Check the amount and package before submitting."
         summary={summaryRows}
-        warning="A commitment is not received money. Funds count as confirmed only when the financial partner receives them."
-        confirmLabel="Confirm commitment"
+        confirmLabel="Submit investment"
         cancelLabel="Go back"
       />
     </div>

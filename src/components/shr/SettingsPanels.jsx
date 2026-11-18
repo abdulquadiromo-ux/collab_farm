@@ -171,7 +171,7 @@ export function PasswordModal({ open, onClose }) {
     <Modal open={open} onClose={close} title="Change Password" white>
       <div className="stack">
         {requestError && <Banner tone="warn" title="Password not changed">{requestError}</Banner>}
-        <PasswordField label="Current password" value={f.old} onChange={set('old')} error={errors.old} autoComplete="off" placeholder="Type here" />
+        <PasswordField label="Old password" value={f.old} onChange={set('old')} error={errors.old} autoComplete="off" placeholder="Type here" />
         <PasswordField label="New password" value={f.next} onChange={set('next')} error={errors.next} autoComplete="off" placeholder="Type here" />
         <div className="shr-pwhint" aria-live="polite">
           <strong>Use at least 8 characters.</strong>

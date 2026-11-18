@@ -7,6 +7,23 @@ export function apiErrorMessage(payload, fallback) {
   return fallback;
 }
 
+export async function authenticatedApiRequest(path, { accessToken, method = 'GET', body, signal } = {}) {
+  if (!accessToken) throw new Error('Your session has expired. Sign in again to continue.');
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: 'application/json',
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal,
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(apiErrorMessage(payload, `Request failed (${response.status}).`));
+  return payload;
+}
+
 export function accountFromAuthResponse(response, token, username, fallback = {}) {
   const claims = decodeJwt(token) || {};
   const profile = response?.user || response?.account || response?.data?.user || response?.data ||
@@ -15,6 +32,7 @@ export function accountFromAuthResponse(response, token, username, fallback = {}
   if (!role) return null;
   const id = String(profile.id || profile.user_id || claims.user_id || claims.sub || fallback.id || username);
   const name = profile.name || profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(' ') || response?.name || claims.name || claims.full_name || fallback.name || username;
+  const status = verificationStatusFrom(profile, response, claims, fallback);
   return {
     id,
     role,
@@ -23,8 +41,44 @@ export function accountFromAuthResponse(response, token, username, fallback = {}
     email: profile.email || response?.email || claims.email || username,
     phone: profile.phone_number || response?.phone_number || claims.phone_number || fallback.phone || '',
     orgId: profile.org_id || profile.organization_id || profile.cooperative_id || response?.org_id || claims.org_id || claims.organization_id || claims.cooperative_id || fallback.orgId || null,
+    ...(status ? { status } : {}),
+    verifiedAt: profile.verified_at || profile.approved_at || fallback.verifiedAt || null,
     title: profile.title || role,
   };
+}
+
+export function normaliseVerificationStatus(value) {
+  const status = String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (['approved', 'verified', 'approved_admin', 'approved_by_admin'].includes(status)) return 'Verified';
+  if (['under_review', 'in_review', 'reviewing'].includes(status)) return 'Under Review';
+  if (['additional_information_required', 'changes_requested', 'more_information_required'].includes(status)) return 'Additional Information Required';
+  if (['rejected', 'declined'].includes(status)) return 'Rejected';
+  if (['suspended', 'disabled'].includes(status)) return 'Suspended';
+  if (['submitted', 'pending', 'pending_admin', 'pending_review'].includes(status)) return 'Submitted';
+  if (['draft', 'not_submitted', 'unsubmitted'].includes(status)) return 'Draft';
+  return '';
+}
+
+export function verificationStatusFrom(...sources) {
+  const preferredKeys = ['verification_status', 'investor_verification_status', 'approval_status', 'verification'];
+  const queue = sources.map((item) => ({ item, depth: 0 }));
+  const seen = new Set();
+  let fallbackStatus = '';
+  while (queue.length) {
+    const { item, depth } = queue.shift();
+    if (!item || typeof item !== 'object' || seen.has(item)) continue;
+    seen.add(item);
+    for (const key of preferredKeys) {
+      const normalized = normaliseVerificationStatus(item[key]);
+      if (normalized) return normalized;
+    }
+    if (depth === 0) {
+      const generic = normaliseVerificationStatus(item.status);
+      if (generic && !fallbackStatus) fallbackStatus = generic;
+    }
+    Object.values(item).forEach((value) => { if (value && typeof value === 'object') queue.push({ item: value, depth: depth + 1 }); });
+  }
+  return fallbackStatus;
 }
 
 function normaliseRole(value) {

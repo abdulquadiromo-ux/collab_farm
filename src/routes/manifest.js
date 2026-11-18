@@ -71,6 +71,7 @@ export const coopRoutes = [
 
 export const investorRoutes = [
   { index: true, file: 'investor/Dashboard' },
+  { path: 'cooperatives', file: 'investor/Cooperatives' },
   { path: 'farmers', file: 'investor/FarmerDirectory' },
   { path: 'farmers/:id', file: 'investor/FarmerView' },
   { path: 'wallet', file: 'investor/Wallet' },

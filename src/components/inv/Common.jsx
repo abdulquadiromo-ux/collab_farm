@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowLeft, FileQuestion } from 'lucide-react';
-import { Banner, Chip, EmptyState, KpiCard, StatusPill } from '../ui/index.js';
+import { Chip, EmptyState, KpiCard, StatusPill } from '../ui/index.js';
 import { LinkButton } from '../ui/Button.jsx';
 import { CATEGORY_TONES } from '../../utils/status.js';
 import { formatNaira, cx } from '../../utils/format.js';
@@ -15,25 +15,6 @@ export function CategoryChip({ category }) {
 export function PkgStatusChip({ status }) {
   const label = PKG_STATUS_LABEL[status] || status;
   return <span className={cx('inv-chip', `inv-chip--${PKG_STATUS_CLASS[label] || 'active'}`)}>{label}</span>;
-}
-
-// Visible on every page that shows estimated or illustrative figures.
-export function EstimateNote({ children, className }) {
-  return (
-    <Banner tone="info" className={className}>
-      {children || 'Figures marked estimate or illustrative are not promises. Confirmed amounts are only those the financial partner has actually received. A commitment is not received money.'}
-    </Banner>
-  );
-}
-
-export function UnverifiedBanner({ investor }) {
-  if (!investor || investor.status === 'Verified') return null;
-  return (
-    <Banner tone="warn" title="Your investor account is not verified yet">
-      Status: {investor.status}. You can browse, but you cannot commit funds until verification is complete.{' '}
-      <Link to="/onboarding/investor" className="strong">Review your profile</Link>.
-    </Banner>
-  );
 }
 
 export function MissingRecord({ title, text, to, label = 'Go back' }) {

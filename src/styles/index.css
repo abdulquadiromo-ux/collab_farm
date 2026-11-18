@@ -456,3 +456,8 @@ img { max-width: 100%; display: block; }
 .notif-panel { padding: 8px; }
 
 @media (max-width: 560px) { .onboarding__bar .help-prefix { display: none; } }
+/* Investor pages intentionally omit colored note and alert banners. */
+.app-shell--investor .banner,
+.app-shell--investor .inv-note-box {
+  display: none !important;
+}

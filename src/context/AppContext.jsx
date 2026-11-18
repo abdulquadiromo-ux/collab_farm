@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import { ROLE_META } from '../data/people.js';
+import { authenticatedApiRequest, verificationStatusFrom } from '../utils/api.js';
 
 /**
  * Client-side application store. FRONTEND ONLY.
@@ -54,6 +55,29 @@ export function AppProvider({ children }) {
   useEffect(() => { try { if (accessToken) window.localStorage.setItem(TOKEN_KEY, accessToken); else window.localStorage.removeItem(TOKEN_KEY); } catch { /* storage unavailable */ } }, [accessToken]);
 
   const user = useMemo(() => data.users.find((u) => u.id === sessionUserId) || null, [data.users, sessionUserId]);
+
+  // The profile endpoint is the source of truth for investor verification. Keep the local
+  // investor record in sync so every existing feature gate sees the same verified status.
+  useEffect(() => {
+    if (!accessToken || user?.role !== 'investor' || !user.orgId) return undefined;
+    const controller = new AbortController();
+    authenticatedApiRequest('/onboard/profile/me', { accessToken, signal: controller.signal })
+      .then((payload) => {
+        const profile = payload?.data?.user || payload?.data || payload?.user || payload?.account || payload?.profile || payload || {};
+        const status = verificationStatusFrom(profile, payload);
+        if (!status) return;
+        const verifiedAt = profile.verified_at || profile.approved_at || null;
+        setData((current) => ({
+          ...current,
+          investors: current.investors.map((investor) => investor.id === user.orgId
+            ? { ...investor, status, ...(verifiedAt ? { verifiedAt } : {}) }
+            : investor),
+          users: current.users.map((account) => account.id === user.id ? { ...account, status } : account),
+        }));
+      })
+      .catch((error) => { if (error.name !== 'AbortError') { /* Retain the current local profile if sync is unavailable. */ } });
+    return () => controller.abort();
+  }, [accessToken, user?.id, user?.orgId, user?.role]);
 
   // ----- toasts -----
   const toast = useCallback((message, tone = 'success') => {
@@ -117,10 +141,19 @@ export function AppProvider({ children }) {
     const authenticatedAccount = { ...account, orgId };
     setData((d) => {
       const next = { ...d, users: [authenticatedAccount, ...d.users.filter((u) => u.id !== account.id)] };
-      if (!hasOrg || d[collection].some((org) => org.id === orgId)) return next;
+      if (!hasOrg) return next;
+      const existing = d[collection].find((org) => org.id === orgId);
+      if (existing) {
+        return {
+          ...next,
+          [collection]: d[collection].map((org) => org.id === orgId
+            ? { ...org, ...(account.status ? { status: account.status } : {}), ...(account.verifiedAt ? { verifiedAt: account.verifiedAt } : {}) }
+            : org),
+        };
+      }
       const org = account.role === 'cooperative'
-        ? { id: orgId, name: '', regNumber: '', yearEstablished: null, email: account.email || '', phone: account.phone || '', address: '', state: '', lga: '', status: 'Draft', documents: [], bank: { name: '', accountName: '', last4: '' }, onboarding: { step: 0 }, statusHistory: [] }
-        : { id: orgId, name: account.name || '', email: account.email || '', phone: account.phone || '', status: 'Draft', onboarding: { step: 0 }, statusHistory: [] };
+        ? { id: orgId, name: '', regNumber: '', yearEstablished: null, email: account.email || '', phone: account.phone || '', address: '', state: '', lga: '', status: account.status || 'Draft', verifiedAt: account.verifiedAt || null, documents: [], bank: { name: '', accountName: '', last4: '' }, onboarding: { step: 0 }, statusHistory: [] }
+        : { id: orgId, name: account.name || '', email: account.email || '', phone: account.phone || '', status: account.status || 'Draft', verifiedAt: account.verifiedAt || null, onboarding: { step: 0 }, statusHistory: [] };
       return { ...next, [collection]: [org, ...d[collection]] };
     });
     setAccessToken(token);

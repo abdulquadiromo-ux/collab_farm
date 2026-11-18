@@ -178,10 +178,10 @@ export default function DashboardLayout({ role }) {
 
   const coop = role === 'cooperative' ? data.cooperatives.find((c) => c.id === user.orgId) : null;
   const title = coop ? coop.name : ROLE_META[role].title;
-  const showSearch = (role === 'cooperative' || role === 'investor') && location.pathname === base;
+  const showSearch = role === 'cooperative' && location.pathname === base;
 
   return (
-    <div className="app-shell">
+    <div className={cx('app-shell', role === 'investor' && 'app-shell--investor')}>
       <div className="app-logo-cell"><Logo to={base} /></div>
       <header className="app-topbar">
         <button type="button" className="icon-btn menu-toggle" onClick={() => setMenu(true)} aria-label="Open menu"><Menu size={22} /></button>

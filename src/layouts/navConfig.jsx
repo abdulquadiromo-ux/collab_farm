@@ -26,13 +26,12 @@ export const NAV = {
   investor: {
     main: [
       { to: '/investor', label: 'Dashboard', icon: I(LayoutDashboard), end: true },
-      { to: '/investor/farmers', label: 'Farmer Directory', icon: I(Users) },
+      { to: '/investor/cooperatives', label: 'Cooperatives', icon: I(Users) },
       { to: '/investor/wallet', label: 'Wallet', icon: I(Wallet) },
       { to: '/investor/packages', label: 'Packages', icon: I(Package) },
       { to: '/investor/investments', label: 'Investments', icon: I(BarChart3) },
     ],
     more: [
-      { to: '/investor/distributions', label: 'Distributions', icon: I(Landmark) },
       { to: '/investor/transactions', label: 'Transactions', icon: I(Receipt) },
       { to: '/investor/contracts', label: 'Agreements', icon: I(FileSignature) },
       { to: '/investor/reports', label: 'Reports', icon: I(FileBarChart) },
