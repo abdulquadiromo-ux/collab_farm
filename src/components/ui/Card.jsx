@@ -97,6 +97,7 @@ export function Chip({ children, bg, fg, border }) {
 }
 
 export function Banner({ tone = 'info', title, children, className, ...rest }) {
+  if (tone === 'info') return null;
   const Icon = tone === 'danger' || tone === 'warn' ? AlertTriangle : tone === 'success' || tone === 'green' ? CheckCircle2 : Info;
   const urgent = tone === 'danger' || tone === 'warn';
   return (
