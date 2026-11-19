@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Bird, Beef, Fish, Layers, PackageSearch, SlidersHorizontal, Sprout } from 'lucide-react';
-import { Button, EmptyState, PageHeader, PageSkeleton, PillTabs, Pagination, SearchInput, Banner } from '../../components/ui/index.js';
-import { useSimulatedLoad } from '../../context/AppContext.jsx';
-import { INVESTOR_VISIBLE, packageFunding } from '../../utils/rules.js';
+import { Button, EmptyState, PageHeader, PageSkeleton, PillTabs, Pagination, SearchInput } from '../../components/ui/index.js';
+import { packageFunding } from '../../utils/rules.js';
 import { useInvestor } from '../../components/inv/useInvestor.js';
+import { isInvestorPackageVisible, useInvestorPackagesApi } from '../../components/inv/useInvestorPackagesApi.js';
 import { InvSelect } from '../../components/inv/InvSelect.jsx';
 import { PackageCard } from '../../components/inv/PackageCard.jsx';
-import { UnverifiedBanner } from '../../components/inv/Common.jsx';
 import { categoryList, isClosed } from '../../components/inv/invData.js';
 import '../../styles/pages/inv.css';
 
@@ -21,8 +20,8 @@ const SORTS = [
 ];
 
 export default function Packages() {
-  const loading = useSimulatedLoad(350);
-  const { data, investor, coopById } = useInvestor();
+  const { investor, coopById } = useInvestor();
+  const { packages, loading, error } = useInvestorPackagesApi();
   const [params, setParams] = useSearchParams();
   const category = params.get('category') || 'all';
   const q = params.get('q') || '';
@@ -34,8 +33,8 @@ export default function Packages() {
     setParams(next, { replace: true });
   };
 
-  // Only approved packages are ever shown to an investor. Draft, Submitted, Under Review and Changes Requested never appear.
-  const visible = useMemo(() => data.packages.filter((p) => INVESTOR_VISIBLE.includes(p.status)), [data.packages]);
+  // Keep packages in an approved, investor visible state even if the API returns other workflow records.
+  const visible = useMemo(() => packages.filter(isInvestorPackageVisible), [packages]);
   const pills = useMemo(() => {
     const cats = [...categoryList];
     if (visible.some((p) => p.category === 'Custom')) cats.push('Custom');
@@ -45,7 +44,7 @@ export default function Packages() {
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
     let out = visible.filter((p) => (category === 'all' ? true : p.category === category));
-    if (term) out = out.filter((p) => [p.name, p.description, p.category, p.regions, coopById[p.coopId]?.name].join(' ').toLowerCase().includes(term));
+    if (term) out = out.filter((p) => [p.name, p.description, p.category, p.regions, coopById[p.coopId]?.name || p.cooperative?.name].join(' ').toLowerCase().includes(term));
     const byDate = (a, b) => String(b.createdAt).localeCompare(String(a.createdAt));
     const sorters = {
       newest: byDate,
@@ -73,10 +72,8 @@ export default function Packages() {
         title="Funding Packages"
         subtitle="Browse approved funding opportunities from verified cooperatives. Expected returns are estimates, never guarantees."
       />
-      <UnverifiedBanner investor={investor} />
-      <Banner tone="green">
-        Every package here has passed CollabFarm review. Approval is not a guarantee of success or returns. Money counts as raised only after the financial partner confirms it.
-      </Banner>
+
+
       <div className="inv-pill-tabs"><PillTabs items={pills} value={category} onChange={(v) => setParam({ category: v, page: 1 })} label="Package categories" /></div>
       <div className="inv-toolbar">
         <SearchInput value={q} onChange={(v) => setParam({ q: v, page: 1 })} placeholder="Search packages" />
@@ -98,7 +95,7 @@ export default function Packages() {
       ) : (
         <>
           <div className="inv-pkg-grid">
-            {shown.map((p) => <PackageCard key={p.id} pkg={p} coop={coopById[p.coopId]} />)}
+            {shown.map((p) => <PackageCard key={p.id} pkg={p} coop={coopById[p.coopId] || p.cooperative} />)}
           </div>
           <div className="pagination-bar" style={{ marginTop: 0 }}>
             <span className="muted">Showing {from} - {Math.min(cur * PAGE_SIZE, filtered.length)} of {filtered.length} Funding Packages</span>

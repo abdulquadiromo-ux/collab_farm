@@ -76,7 +76,8 @@ export default function VerifyOtp() {
           body: loginBody,
         });
         const loginPayload = await loginResponse.json().catch(() => null);
-        const token = loginPayload?.access_token || loginPayload?.data?.access_token;
+        const token = loginPayload?.access_token || loginPayload?.data?.access_token || loginPayload?.tokens?.access_token || loginPayload?.data?.tokens?.access_token;
+        const refreshToken = loginPayload?.refresh_token || loginPayload?.data?.refresh_token || loginPayload?.tokens?.refresh_token || loginPayload?.data?.tokens?.refresh_token || null;
         const account = token && accountFromAuthResponse(loginPayload, token, registration.email, {
           role: registration.role,
           name: `${registration.firstName} ${registration.lastName}`.trim(),
@@ -89,7 +90,7 @@ export default function VerifyOtp() {
           setVerified(true);
           return;
         }
-        authenticate(account, token);
+        authenticate(account, token, refreshToken);
         clearPendingRegistration();
         toast('Email verified. Set up your profile to continue.', 'success');
         navigate(onboardingPathFor(account.role), { replace: true });

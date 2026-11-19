@@ -1,12 +1,11 @@
 import { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, LayoutGrid, List, Sprout, Users } from 'lucide-react';
-import { Banner, Button, Card, DataTable, EmptyState, PageHeader, PageSkeleton, Pagination, SearchInput, StatusPill } from '../../components/ui/index.js';
+import { Button, Card, DataTable, EmptyState, PageHeader, PageSkeleton, Pagination, SearchInput, StatusPill } from '../../components/ui/index.js';
 import { LinkButton } from '../../components/ui/Button.jsx';
 import { useSimulatedLoad } from '../../context/AppContext.jsx';
 import { useInvestor } from '../../components/inv/useInvestor.js';
 import { InvSelect } from '../../components/inv/InvSelect.jsx';
-import { UnverifiedBanner } from '../../components/inv/Common.jsx';
 import { PARTICIPATION, SIZE_BANDS, farmerForInvestor, isVerifiedFarmer } from '../../components/inv/invData.js';
 import '../../styles/pages/inv.css';
 
@@ -83,8 +82,7 @@ export default function FarmerDirectory() {
 
   return (
     <div className="page">
-      <PageHeader title="Farmer Directory" subtitle="Verified farmers taking part in funding packages, shown in a privacy preserving way" />
-      <UnverifiedBanner investor={investor} />
+      <PageHeader title="Cooperative" subtitle="Verified farmers taking part in funding packages, shown in a privacy preserving way" />
 
       <Card tone="tint">
         <div className="inv-privacy">
@@ -162,7 +160,7 @@ export default function FarmerDirectory() {
         </>
       )}
 
-      <Banner tone="info">Farmer details are limited on purpose. If you have a concern about a farmer or a package, use Raise a concern on the package or investment instead of looking for personal details.</Banner>
+
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { AlertOctagon, CheckCircle2, CloudRain, Clock, Download, Landmark, LineChart, Lock, ShieldAlert, ShieldOff, TrendingDown } from 'lucide-react';
-import { Banner, Button, Card, CardHeader, Checkbox, InfoList, Modal, PageSkeleton, StatusPill } from '../../components/ui/index.js';
+import { Button, Card, CardHeader, Checkbox, InfoList, Modal, PageSkeleton, StatusPill } from '../../components/ui/index.js';
 import { simulate, useSimulatedLoad } from '../../context/AppContext.jsx';
 import { formatDate } from '../../utils/format.js';
 import { useInvestor } from '../../components/inv/useInvestor.js';
@@ -84,9 +84,7 @@ export function RiskDisclosuresPanel() {
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <Button variant="outline-green" onClick={download}><Download size={16} />Download as text</Button>
       </div>
-      <Banner tone="warn" title="Investing in farming can lose you money">
-        You can lose some or all of the money you put in. Expected returns are estimates and are not guaranteed. A package being approved does not mean it will succeed.
-      </Banner>
+
 
       <div className="grid-main inv-grid">
         <Card>

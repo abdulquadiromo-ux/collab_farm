@@ -61,8 +61,9 @@ export default function Login() {
         return;
       }
 
-      const token = payload?.access_token || payload?.data?.access_token;
+      const token = payload?.access_token || payload?.data?.access_token || payload?.tokens?.access_token || payload?.data?.tokens?.access_token;
       if (!token) { setRequestError('The login response did not include an access token.'); return; }
+      const refreshToken = payload?.refresh_token || payload?.data?.refresh_token || payload?.tokens?.refresh_token || payload?.data?.tokens?.refresh_token || null;
       const cachedAccount = data.users.find((item) => item.email?.trim().toLowerCase() === form.username.trim().toLowerCase());
       let account = accountFromAuthResponse(payload, token, form.username.trim(), cachedAccount || {});
       if (!account) {
@@ -79,7 +80,7 @@ export default function Login() {
         setRequestError('Login succeeded, but your profile did not include an account role. Please contact support.');
         return;
       }
-      authenticate(account, token);
+      authenticate(account, token, refreshToken);
       toast(`Signed in as ${account.name}`, 'success');
       navigate(ROLE_DASHBOARD[account.role] || '/', { replace: true });
     } catch (error) {

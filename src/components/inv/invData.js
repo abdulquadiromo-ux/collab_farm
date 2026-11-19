@@ -163,6 +163,7 @@ export const txRef = () => `TX-${String(Math.floor(10000000 + Math.random() * 89
 export const TX_STATUS_HELP = {
   Initiated: 'You told us you made a transfer. It is not proof of receipt yet.',
   Pending: 'Waiting for the financial partner to confirm it received the money.',
+  Active: 'The transaction is in progress with the financial partner.',
   Confirmed: 'The partner has confirmed. This is real, received money.',
   Failed: 'The payment did not go through. No money moved. You can try again.',
   Reversed: 'The payment was sent back by the bank or partner. A correcting entry is recorded.',

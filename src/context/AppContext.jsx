@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import { ROLE_META } from '../data/people.js';
+import { API_BASE_URL, authenticatedApiRequest, verificationStatusFrom } from '../utils/api.js';
 
 /**
  * Client-side application store. FRONTEND ONLY.
@@ -12,6 +13,23 @@ const AppContext = createContext(null);
 const STORAGE_KEY = 'collabfarm-app-state-v2';
 const SESSION_KEY = 'collabfarm-app-session-v2';
 const TOKEN_KEY = 'collabfarm-access-token';
+const REFRESH_TOKEN_KEY = 'collabfarm-refresh-token';
+
+function tokenExpiresAt(token) {
+  try {
+    const encoded = token.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/');
+    if (!encoded) return null;
+    const claims = JSON.parse(atob(encoded));
+    return Number.isFinite(Number(claims.exp)) ? Number(claims.exp) * 1000 : null;
+  } catch { return null; }
+}
+
+function tokensFromResponse(payload) {
+  const candidates = [payload, payload?.data, payload?.tokens, payload?.data?.tokens, payload?.data?.data];
+  const accessToken = candidates.map((item) => item?.access_token || item?.accessToken || item?.token).find(Boolean);
+  const refreshToken = candidates.map((item) => item?.refresh_token || item?.refreshToken).find(Boolean);
+  return { accessToken, refreshToken };
+}
 
 const emptyData = () => ({
   users: [], cooperatives: [], investors: [], farmers: [], farms: [], suppliers: [], packages: [],
@@ -44,6 +62,7 @@ export function AppProvider({ children }) {
   });
   const [sessionUserId, setSessionUserId] = useState(() => safeGet(SESSION_KEY));
   const [accessToken, setAccessToken] = useState(() => { try { return window.localStorage.getItem(TOKEN_KEY); } catch { return null; } });
+  const [refreshToken, setRefreshToken] = useState(() => { try { return window.localStorage.getItem(REFRESH_TOKEN_KEY); } catch { return null; } });
   const [pendingRegistration, setPendingRegistration] = useState(null);
   const [toasts, setToasts] = useState([]);
   const dataRef = useRef(data);
@@ -52,8 +71,82 @@ export function AppProvider({ children }) {
   useEffect(() => { safeSet(STORAGE_KEY, data); }, [data]);
   useEffect(() => { if (sessionUserId) safeSet(SESSION_KEY, sessionUserId); else safeRemove(SESSION_KEY); }, [sessionUserId]);
   useEffect(() => { try { if (accessToken) window.localStorage.setItem(TOKEN_KEY, accessToken); else window.localStorage.removeItem(TOKEN_KEY); } catch { /* storage unavailable */ } }, [accessToken]);
+  useEffect(() => { try { if (refreshToken) window.localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken); else window.localStorage.removeItem(REFRESH_TOKEN_KEY); } catch { /* storage unavailable */ } }, [refreshToken]);
 
   const user = useMemo(() => data.users.find((u) => u.id === sessionUserId) || null, [data.users, sessionUserId]);
+
+  // The profile endpoint is the source of truth for investor verification. Keep the local
+  // investor record in sync so every existing feature gate sees the same verified status.
+  useEffect(() => {
+    if (!accessToken || user?.role !== 'investor' || !user.orgId) return undefined;
+    const controller = new AbortController();
+    authenticatedApiRequest('/onboard/profile/me', { accessToken, signal: controller.signal })
+      .then((payload) => {
+        const profile = payload?.data?.user || payload?.data || payload?.user || payload?.account || payload?.profile || payload || {};
+        const status = verificationStatusFrom(profile, payload);
+        if (!status) return;
+        const verifiedAt = profile.verified_at || profile.approved_at || null;
+        setData((current) => ({
+          ...current,
+          investors: current.investors.map((investor) => investor.id === user.orgId
+            ? { ...investor, status, ...(verifiedAt ? { verifiedAt } : {}) }
+            : investor),
+          users: current.users.map((account) => account.id === user.id ? { ...account, status } : account),
+        }));
+      })
+      .catch((error) => { if (error.name !== 'AbortError') { /* Retain the current local profile if sync is unavailable. */ } });
+    return () => controller.abort();
+  }, [accessToken, user?.id, user?.orgId, user?.role]);
+
+  const refreshSession = useCallback(async () => {
+    if (!refreshToken) return false;
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) return false;
+      const tokens = tokensFromResponse(payload);
+      if (!tokens.accessToken) return null;
+      setAccessToken(tokens.accessToken);
+      setRefreshToken(tokens.refreshToken || refreshToken);
+      return true;
+    } catch { return false; }
+  }, [refreshToken]);
+
+  // Refresh ahead of access-token expiry for every authenticated role.
+  useEffect(() => {
+    if (!accessToken || !refreshToken) return undefined;
+    const expiresAt = tokenExpiresAt(accessToken);
+    if (!expiresAt) return undefined;
+    let timer;
+    let cancelled = false;
+    const attemptRefresh = async () => {
+      const refreshed = await refreshSession();
+      if (cancelled || refreshed === true) return;
+      const remaining = expiresAt - Date.now();
+      if (refreshed === null) {
+        timer = setTimeout(() => {
+          if (cancelled) return;
+          setSessionUserId(null);
+          setAccessToken(null);
+          setRefreshToken(null);
+        }, Math.max(0, remaining));
+        return;
+      }
+      if (remaining > 0) {
+        timer = setTimeout(attemptRefresh, Math.min(15_000, remaining));
+      } else {
+        setSessionUserId(null);
+        setAccessToken(null);
+        setRefreshToken(null);
+      }
+    };
+    timer = setTimeout(attemptRefresh, Math.max(1000, expiresAt - Date.now() - 60_000));
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [accessToken, refreshToken, refreshSession]);
 
   // ----- toasts -----
   const toast = useCallback((message, tone = 'success') => {
@@ -107,30 +200,48 @@ export function AppProvider({ children }) {
     setSessionUserId(userId);
     return true;
   }, [toast]);
-  const signOut = useCallback(() => { setSessionUserId(null); setAccessToken(null); }, []);
+  const signOut = useCallback(() => {
+    const token = accessToken;
+    if (token) {
+      fetch(`${API_BASE_URL}/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }).catch(() => {});
+    }
+    setSessionUserId(null);
+    setAccessToken(null);
+    setRefreshToken(null);
+  }, [accessToken]);
   const beginRegistration = useCallback((registration) => setPendingRegistration(registration), []);
   const clearPendingRegistration = useCallback(() => setPendingRegistration(null), []);
-  const authenticate = useCallback((account, token) => {
+  const authenticate = useCallback((account, token, refresh = null) => {
     const hasOrg = account.role === 'cooperative' || account.role === 'investor';
     const collection = account.role === 'cooperative' ? 'cooperatives' : 'investors';
     const orgId = hasOrg ? (account.orgId || `${account.role === 'cooperative' ? 'coop' : 'inv'}-${account.id}`) : account.orgId;
     const authenticatedAccount = { ...account, orgId };
     setData((d) => {
       const next = { ...d, users: [authenticatedAccount, ...d.users.filter((u) => u.id !== account.id)] };
-      if (!hasOrg || d[collection].some((org) => org.id === orgId)) return next;
+      if (!hasOrg) return next;
+      const existing = d[collection].find((org) => org.id === orgId);
+      if (existing) {
+        return {
+          ...next,
+          [collection]: d[collection].map((org) => org.id === orgId
+            ? { ...org, ...(account.status ? { status: account.status } : {}), ...(account.verifiedAt ? { verifiedAt: account.verifiedAt } : {}) }
+            : org),
+        };
+      }
       const org = account.role === 'cooperative'
-        ? { id: orgId, name: '', regNumber: '', yearEstablished: null, email: account.email || '', phone: account.phone || '', address: '', state: '', lga: '', status: 'Draft', documents: [], bank: { name: '', accountName: '', last4: '' }, onboarding: { step: 0 }, statusHistory: [] }
-        : { id: orgId, name: account.name || '', email: account.email || '', phone: account.phone || '', status: 'Draft', onboarding: { step: 0 }, statusHistory: [] };
+        ? { id: orgId, name: '', regNumber: '', yearEstablished: null, email: account.email || '', phone: account.phone || '', address: '', state: '', lga: '', status: account.status || 'Draft', verifiedAt: account.verifiedAt || null, documents: [], bank: { name: '', accountName: '', last4: '' }, onboarding: { step: 0 }, statusHistory: [] }
+        : { id: orgId, name: account.name || '', email: account.email || '', phone: account.phone || '', status: account.status || 'Draft', verifiedAt: account.verifiedAt || null, onboarding: { step: 0 }, statusHistory: [] };
       return { ...next, [collection]: [org, ...d[collection]] };
     });
     setAccessToken(token);
+    setRefreshToken(refresh);
     setSessionUserId(account.id);
   }, []);
   const value = useMemo(() => ({
     data, user, role: user?.role || null, roleMeta: user ? ROLE_META[user.role] : null,
-    accessToken, pendingRegistration, beginRegistration, clearPendingRegistration,
+    accessToken, refreshToken, refreshSession, pendingRegistration, beginRegistration, clearPendingRegistration,
     toast, toasts, dismissToast, add, update, audit, notify, patchData, signIn, signOut, authenticate,
-  }), [data, user, accessToken, pendingRegistration, beginRegistration, clearPendingRegistration, toast, toasts, dismissToast, add, update, audit, notify, patchData, signIn, signOut, authenticate]);
+  }), [data, user, accessToken, refreshToken, refreshSession, pendingRegistration, beginRegistration, clearPendingRegistration, toast, toasts, dismissToast, add, update, audit, notify, patchData, signIn, signOut, authenticate]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

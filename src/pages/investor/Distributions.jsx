@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, CircleDollarSign, Download, Gavel, Hourglass, Landmark } from 'lucide-react';
-import { Banner, Button, Card, CardHeader, DataTable, InfoList, KpiStrip, MoneyField, Modal, PageHeader, PageSkeleton, SearchInput, SelectField, StatusPill, TextAreaField } from '../../components/ui/index.js';
+import { Button, Card, CardHeader, DataTable, InfoList, KpiStrip, MoneyField, Modal, PageHeader, PageSkeleton, SearchInput, SelectField, StatusPill, TextAreaField } from '../../components/ui/index.js';
 import { newId, simulate, useSimulatedLoad } from '../../context/AppContext.jsx';
 import { PROFIT_ILLUSTRATION } from '../../data/operations.js';
 import { formatNaira, formatDateShort } from '../../utils/format.js';
 import { profitShare } from '../../utils/rules.js';
 import { useInvestor } from '../../components/inv/useInvestor.js';
 import { InvSelect } from '../../components/inv/InvSelect.jsx';
-import { UnverifiedBanner } from '../../components/inv/Common.jsx';
 import { downloadCsv, nowIso, sumBy } from '../../components/inv/invData.js';
 import '../../styles/pages/inv.css';
 
@@ -65,7 +64,7 @@ function DisputeForm({ dist, pkgName, onClose }) {
       <MoneyField label="Amount in dispute" required value={amount} onChange={(v) => { setAmount(v); clear('amount'); }} error={errors.amount} hint={`Up to ${formatNaira(dist.amountDue)}.`} />
       <SelectField label="Reason" required placeholder="Choose a reason" options={REASONS} value={reason} onChange={(e) => { setReason(e.target.value); clear('reason'); }} error={errors.reason} />
       <TextAreaField label="What happened?" required value={details} onChange={(e) => { setDetails(e.target.value); clear('details'); }} error={errors.details} placeholder="Describe what looks wrong and what you expected." />
-      <Banner tone="info">A dispute opens a complaint with a reference and a reviewer. It never triggers a public accusation, and the payment record is not changed until the review ends.</Banner>
+
       <div className="modal__foot">
         <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
         <Button type="submit" loading={saving}>Raise dispute</Button>
@@ -133,7 +132,6 @@ export default function Distributions() {
   return (
     <div className="page">
       <PageHeader title="Distributions" subtitle="Repayments and profit shares due to you, with what has been paid and what is outstanding." />
-      <UnverifiedBanner investor={investor} />
       <KpiStrip cells={[
         { icon: <Landmark size={18} />, label: 'Total due', value: formatNaira(sumBy(mine, (d) => d.amountDue)), sub: `${mine.length} distributions` },
         { icon: <CircleDollarSign size={18} />, label: 'Paid so far', value: formatNaira(sumBy(mine, (d) => d.amountPaid)), sub: 'Confirmed payments' },
