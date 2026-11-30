@@ -1,42 +1,106 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Inbox, Clock, MailQuestion, AlarmClock, ArrowRight, Timer, Check, X, PencilLine, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, X, Eye, ChevronLeft, ChevronRight, Package, Clock3, CircleCheck, CircleX } from 'lucide-react';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
-import { PageHeader, PageSkeleton, DataTable, StatusPill, Banner, KpiStrip, Tabs, LinkButton, Chip, Button } from '../../components/ui/index.js';
+import { PageHeader, PageSkeleton, DataTable, StatusPill, Banner, Button, Modal, TextField, TextAreaField, KpiStrip } from '../../components/ui/index.js';
 import { formatNaira, formatDate } from '../../utils/format.js';
-import { slaInfo, isMaterialChange, APP_STAGES, SLA_TARGET_DAYS } from '../../components/adma/helpers.js';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
-import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
 import '../../styles/pages/adma.css';
 
+const packageLabel = (key = '') => key
+  .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+  .replaceAll('_', ' ')
+  .replace(/\b\w/g, (letter) => letter.toUpperCase())
+  .replace(/^Whats Included$/, "What's Included");
+
+const formatCategory = (category = '') => ({
+  CROP_FARMING: 'Crop Farming',
+  CROP: 'Crop Farming',
+  FISHERY: 'Fishery',
+  MIXED_FARMING: 'Mixed Farming',
+  LIVESTOCK: 'Livestock',
+  POULTRY: 'Poultry',
+  CUSTOM: 'Custom',
+}[String(category).trim().toUpperCase()] || packageLabel(String(category)));
+
+function PackageValue({ value, field = '' }) {
+  if (value == null || value === '') return <span className="muted">Not provided</span>;
+  if (typeof value === 'boolean') return <span>{value ? 'Yes' : 'No'}</span>;
+  if (typeof value === 'number') {
+    if (/tranche/i.test(field)) return <span>Tranche {value}</span>;
+    if (/amount|fund|cost|price|target|investment|budget|allocation/i.test(field)) return <span>{formatNaira(value)}</span>;
+    if (/percent|roi|share|return/i.test(field)) return <span>{value}%</span>;
+    return <span>{value.toLocaleString()}</span>;
+  }
+  if (Array.isArray(value)) {
+    if (!value.length) return <span className="muted">None provided</span>;
+    return <div className="stack-sm" style={{ width: '100%' }}>{value.map((item, index) => (
+      <div key={item?.id || index} style={{ border: '1px solid var(--grey-200)', borderRadius: 8, padding: 12 }}>
+        {typeof item === 'object' && item !== null
+          ? <dl className="info-list info-list--compact" style={{ margin: 0 }}>{Object.entries(item).map(([key, entry]) => <div className="info-row" key={key}><dt>{packageLabel(key)}</dt><dd><PackageValue value={entry} field={key} /></dd></div>)}</dl>
+          : <PackageValue value={item} field={field} />}
+      </div>
+    ))}</div>;
+  }
+  if (typeof value === 'object') {
+    return <dl className="info-list info-list--compact" style={{ margin: 0 }}>{Object.entries(value).map(([key, entry]) => <div className="info-row" key={key}><dt>{packageLabel(key)}</dt><dd><PackageValue value={entry} field={key} /></dd></div>)}</dl>;
+  }
+  const text = String(value);
+  if (/^(https?:\/\/|\/)/i.test(text) && /(document|file|url|image|proof|attachment)/i.test(field)) return <a href={text} target="_blank" rel="noreferrer">View document</a>;
+  if (/date|_at$/i.test(field) && !Number.isNaN(Date.parse(text))) return <span>{formatDate(text)}</span>;
+  if (/^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/.test(text)) return <span>{packageLabel(text)}</span>;
+  if (/^\d{1,2}$/.test(text) && /tranche/i.test(field)) return <span>Tranche {text}</span>;
+  return <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{text}</span>;
+}
+
+function PackageSection({ kind, value }) {
+  if (kind === 'funding_plan' || kind === 'whats_included') {
+    const steps = Array.isArray(value) ? value : [];
+    if (!steps.length) return <span className="muted">No funding plan provided.</span>;
+    return <ol className="stack-sm" style={{ listStyle: 'none', padding: 0, margin: 0, counterReset: 'funding-step' }}>
+      {steps.map((step, index) => {
+        const details = typeof step === 'object' && step ? step : { purpose: step };
+        const title = details.title || details.name || details.category || details.item || `Step ${index + 1}`;
+        return <li key={details.id || index} style={{ display: 'grid', gridTemplateColumns: '36px minmax(0, 1fr)', gap: 12, border: '1px solid var(--grey-200)', borderRadius: 10, padding: 14 }}>
+          <span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', width: 32, height: 32, borderRadius: '50%', background: 'var(--primary-50)', color: 'var(--primary-700)', fontWeight: 700 }}>{index + 1}</span>
+          <div className="stack-sm">
+            <div className="row-wrap" style={{ justifyContent: 'space-between' }}><strong>{String(title)}</strong>{details.status && <StatusPill>{packageLabel(String(details.status))}</StatusPill>}</div>
+            {['description', 'purpose', 'item'].filter((key) => details[key] && details[key] !== title).map((key) => <p key={key} className="small" style={{ margin: 0 }}>{details[key]}</p>)}
+            {details.amount != null && <div className="small"><span className="muted">Amount: </span><strong><PackageValue value={details.amount} field="amount" /></strong></div>}
+            {Array.isArray(details.conditions || details.requirements) && <div className="small"><span className="muted">Conditions: </span>{(details.conditions || details.requirements).map((condition) => typeof condition === 'string' ? condition : condition?.description || condition?.name).filter(Boolean).join(' · ') || 'None'}</div>}
+            {(details.document || details.supporting_document || details.docs) && <div><PackageValue value={details.document || details.supporting_document || details.docs} field="document" /></div>}
+          </div>
+        </li>;
+      })}
+    </ol>;
+  }
+  if (kind === 'financial_summary') {
+    if (!value || typeof value !== 'object') return <PackageValue value={value} field={kind} />;
+    return <div className="table-card"><dl className="info-list info-list--compact" style={{ margin: 0 }}>{Object.entries(value).map(([key, entry]) => <div className="info-row" key={key}><dt>{packageLabel(key)}</dt><dd><PackageValue value={entry} field={key} /></dd></div>)}</dl></div>;
+  }
+  const farmers = Array.isArray(value) ? value : [];
+  if (!farmers.length) return <span className="muted">No farmers listed.</span>;
+  return <div className="stack-sm">{farmers.map((farmer, index) => {
+    const record = typeof farmer === 'object' && farmer ? farmer : { name: farmer };
+    const name = record.name || record.full_name || record.farmer_name || record.farmer_id || record.farmerId || `Farmer ${index + 1}`;
+    return <div key={record.id || record.farmer_id || index} className="row-wrap" style={{ justifyContent: 'space-between', border: '1px solid var(--grey-200)', borderRadius: 8, padding: '12px 14px' }}>
+      <div><strong>{name}</strong>{(record.phone || record.email) && <div className="cell-sub">{[record.phone, record.email].filter(Boolean).join(' · ')}</div>}</div>
+      {(record.allocated_amount != null || record.allocatedAmount != null) && <div className="small"><span className="muted">Allocation: </span><strong><PackageValue value={record.allocated_amount ?? record.allocatedAmount} field="allocated_amount" /></strong></div>}
+    </div>;
+  })}</div>;
+}
+
 export default function Applications() {
-  const { data, user, accessToken, toast } = useApp();
-  const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
+  const { data, accessToken, toast } = useApp();
   const loading = useSimulatedLoad(350);
   const [pendingPackages, setPendingPackages] = useState([]);
+  const [apiPackages, setApiPackages] = useState([]);
   const [pendingMeta, setPendingMeta] = useState({ page: 1, page_size: 12, total: 0, total_pages: 0 });
   const [pendingLoading, setPendingLoading] = useState(false);
   const [pendingError, setPendingError] = useState('');
-  const [packageReview, setPackageReview] = useState(null);
-  const [reviewBusy, setReviewBusy] = useState(false);
-  const stage = APP_STAGES.includes(params.get('stage')) ? params.get('stage') : 'All';
-
-  const rows = useMemo(() => data.applications.map((a) => {
-    const pkg = data.packages.find((p) => p.id === a.packageId);
-    const coop = data.cooperatives.find((c) => c.id === a.coopId);
-    return {
-      ...a, pkg, coop, sla: slaInfo(a), material: isMaterialChange(a, pkg),
-      pkgName: pkg?.name || a.packageId, coopName: coop?.name || a.coopId,
-      text: `${pkg?.name || ''} ${coop?.name || ''} ${a.id} ${a.packageId} ${a.type}`,
-    };
-  }), [data.applications, data.packages, data.cooperatives]);
-
-  const countOf = (st) => rows.filter((r) => r.stage === st).length;
-  const tabs = [{ id: 'All', label: 'All', count: rows.length }, ...APP_STAGES.map((s) => ({ id: s, label: s, count: countOf(s) }))];
-  const shown = stage === 'All' ? rows : rows.filter((r) => r.stage === stage);
-  const overdue = rows.filter((r) => r.sla.state === 'overdue').length;
-  const setStage = (id) => setParams(id === 'All' ? {} : { stage: id }, { replace: true });
+  const [packageDetail, setPackageDetail] = useState(null);
+  const [packageDraft, setPackageDraft] = useState(null);
+  const [packageNote, setPackageNote] = useState('');
+  const [packageDecisionBusy, setPackageDecisionBusy] = useState(false);
 
   const loadPendingPackages = async (page = pendingMeta.page) => {
     if (!accessToken) { setPendingError('Sign in with an admin account to load packages awaiting review.'); return; }
@@ -53,84 +117,91 @@ export default function Applications() {
     finally { setPendingLoading(false); }
   };
 
-  useEffect(() => { loadPendingPackages(1); }, [accessToken]);
+  const allPackages = useMemo(() => {
+    const coopName = (pkg) => pkg.cooperative_name || data.cooperatives.find((c) => c.id === (pkg.cooperative_id || pkg.coopId))?.name || '—';
+    const source = [...data.packages, ...apiPackages, ...pendingPackages];
+    const seen = new Set();
+    return source.filter((pkg) => pkg?.id && !seen.has(String(pkg.id)) && seen.add(String(pkg.id))).map((pkg) => ({
+      ...pkg, coopName: coopName(pkg), name: pkg.title || pkg.name || 'Untitled package',
+      category: pkg.category ? formatCategory(pkg.category) : '—', status: pkg.review_status || pkg.current_status || pkg.status || 'Unknown',
+      amount: Number(pkg.fund_amount ?? pkg.amount) || 0,
+      search: `${pkg.title || pkg.name || ''} ${coopName(pkg)} ${pkg.category || ''} ${pkg.id}`,
+    }));
+  }, [data.packages, apiPackages, data.cooperatives, pendingPackages]);
 
-  const submitPackageReview = async (note) => {
-    if (!packageReview || !accessToken) return;
-    setReviewBusy(true);
+  useEffect(() => { loadPendingPackages(1); }, [accessToken]);
+  useEffect(() => {
+    if (!accessToken) return undefined;
+    const controller = new AbortController();
+    fetch(`${API_BASE_URL}/packages/`, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' }, signal: controller.signal })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not load all packages.'));
+        const list = Array.isArray(payload) ? payload : Array.isArray(payload?.items) ? payload.items : [];
+        setApiPackages(list.map((item) => ({ ...item, __apiBacked: true })));
+      })
+      .catch(() => { if (!controller.signal.aborted) setApiPackages([]); });
+    return () => controller.abort();
+  }, [accessToken]);
+
+  const decidePackage = async (action) => {
+    if (!packageDetail || !accessToken) return;
+    if (action === 'REJECT' && packageNote.trim().length < 10) { toast('Add a note of at least 10 characters to explain the rejection.', 'error'); return; }
+    setPackageDecisionBusy(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/admin/packages/${encodeURIComponent(packageReview.item.id)}/review`, {
+      const response = await fetch(`${API_BASE_URL}/admin/packages/${encodeURIComponent(packageDetail.id)}/review`, {
         method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: packageReview.action, note: note.trim() || null, changes: null }),
+        body: JSON.stringify({ action, note: packageNote.trim() || null, changes: Object.fromEntries(Object.entries(packageDraft).filter(([key]) => !['funding_plan', 'financial_summary', 'farmers', 'farmers_count', 'farmersCount', 'assigned_farmers', 'investors', 'investors_count', 'investorsCount', 'whats_included', 'cooperative_verification_status', 'cooperativeVerificationStatus', 'cooperative_verified', 'cooperativeVerified', 'cooperative_year_established', 'cooperativeYearEstablished', 'verified_farmers_count', 'verifiedFarmersCount'].includes(key)).map(([key, value]) => {
+          if (typeof packageDetail[key] === 'object' && typeof value === 'string') { try { return [key, JSON.parse(value)]; } catch { return [key, packageDetail[key]]; } }
+          return [key, value];
+        })) }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not submit the package review.'));
-      const labels = { APPROVE: 'approved', REJECT: 'rejected', PROPOSE_EDITS: 'returned with proposed edits' };
-      toast(`Package ${labels[packageReview.action]}.`);
-      const reviewedId = packageReview.item.id;
-      setPackageReview(null);
-      setPendingPackages((current) => current.filter((item) => item.id !== reviewedId));
+      toast(`Package ${action === 'APPROVE' ? 'approved' : 'rejected'}.`);
+      setPendingPackages((current) => current.filter((item) => String(item.id) !== String(packageDetail.id)));
       setPendingMeta((current) => ({ ...current, total: Math.max(0, current.total - 1) }));
-      // Keep the decision responsive while the API refreshes the queue in the background.
+      setPackageDetail(null); setPackageDraft(null); setPackageNote('');
       loadPendingPackages(pendingMeta.page);
     } catch (error) { toast(error.message || 'Could not submit the package review.', 'error'); }
-    finally { setReviewBusy(false); }
+    finally { setPackageDecisionBusy(false); }
   };
 
-  const packageReviewCopy = {
-    APPROVE: ['Approve', 'Approve package', 'green', 'Confirm that this package meets the review requirements.'],
-    REJECT: ['Reject', 'Reject package', 'danger', 'Record why this package is not accepted.'],
-    PROPOSE_EDITS: ['Propose edits for', 'Send edit proposal', 'amber', 'Tell the cooperative what should be changed.'],
+  const openPackage = async (pkg, editable = false) => {
+    setPackageDetail({ ...pkg, __editable: editable });
+    setPackageDraft({ ...(pkg.apiPayload || pkg) });
+    setPackageNote('');
+    if (pkg.__apiBacked || pendingPackages.some((item) => String(item.id) === String(pkg.id))) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/packages/${encodeURIComponent(pkg.id)}`, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not load the complete package details.'));
+        setPackageDetail((current) => current?.id === pkg.id ? { ...current, ...payload, __editable: editable } : current);
+        setPackageDraft({ ...payload });
+      } catch (error) { toast(error.message || 'Could not load the complete package details.', 'error'); }
+    }
   };
+
+  const pendingIds = new Set(pendingPackages.map((p) => String(p.id)));
+  const isPendingPackage = (pkg) => pendingIds.has(String(pkg.id)) || ['PENDING', 'PENDING_ADMIN', 'SUBMITTED', 'UNDER_REVIEW'].includes(String(pkg.review_status || pkg.current_status || pkg.status || '').toUpperCase());
+  const statusOf = (pkg) => String(pkg.review_status || pkg.current_status || pkg.status || '').toUpperCase().replace(/[\s-]+/g, '_');
+  const packageSummary = [
+    { icon: <Package size={18} />, label: 'Total packages', value: allPackages.length, sub: 'All cooperative packages' },
+    { icon: <Clock3 size={18} />, label: 'Pending review', value: allPackages.filter(isPendingPackage).length, sub: 'Awaiting an admin decision' },
+    { icon: <CircleCheck size={18} />, label: 'Approved', value: allPackages.filter((pkg) => ['APPROVED', 'APPROVED_ADMIN', 'APPROVED_BY_ADMIN', 'OPEN_FOR_FUNDING', 'ACTIVE'].includes(statusOf(pkg))).length, sub: 'Approved packages' },
+    { icon: <CircleX size={18} />, label: 'Rejected', value: allPackages.filter((pkg) => statusOf(pkg) === 'REJECTED').length, sub: 'Rejected packages' },
+  ];
 
   if (loading) return <PageSkeleton />;
-
-  const columns = [
-    {
-      key: 'pkgName', header: 'Application', sortable: true,
-      render: (r) => (
-        <div>
-          <div className="strong">{r.pkgName}</div>
-          <div className="cell-sub">{r.coopName}</div>
-          <div className="cell-sub adma-nowrap">{r.id} {r.material && <Chip bg="#fffaeb" fg="#dc6803" border="#f8cd42">Material change</Chip>}</div>
-        </div>
-      ),
-    },
-    { key: 'type', header: 'Type', sortable: true, render: (r) => <span className="adma-role">{r.type}</span> },
-    { key: 'amount', header: 'Amount', align: 'right', sortable: true, render: (r) => <strong>{formatNaira(r.amount)}</strong> },
-    { key: 'submittedAt', header: 'Submitted', sortable: true, render: (r) => <span className="adma-nowrap">{formatDate(r.submittedAt)}</span> },
-    {
-      key: 'sla', header: 'Age and target', sortable: true, sortValue: (r) => (r.sla.state === 'closed' || r.sla.state === 'waiting' ? -1 : r.sla.days),
-      render: (r) => <span className={`adma-sla adma-sla--${r.sla.state}`}><Timer size={14} aria-hidden="true" />{r.sla.label}</span>,
-    },
-    { key: 'stage', header: 'Stage', sortable: true, render: (r) => <StatusPill>{r.stage}</StatusPill> },
-    {
-      key: 'reviewer', header: 'Reviewer', sortable: true,
-      render: (r) => (
-        <div>
-          <div>{r.reviewer || <span className="muted">Unassigned</span>}{r.reviewer === user.name && <span className="adma-you"> (you)</span>}</div>
-          {r.secondApprover && <div className="cell-sub">Second: {r.secondApprover}</div>}
-        </div>
-      ),
-    },
-    { key: 'go', header: '', align: 'right', render: (r) => <LinkButton to={`/admin/applications/${r.id}`} variant="outline" size="sm" onClick={(e) => e.stopPropagation()}>{['Approved', 'Rejected'].includes(r.stage) ? 'View' : 'Review'} <ArrowRight size={14} /></LinkButton> },
-  ];
 
   return (
     <div className="page adma-page">
       <PageHeader
-        title="Project applications"
-        subtitle="Funding applications and budget changes from cooperatives. Nothing opens for funding until it is reviewed here."
+        title="Cooperative packages"
+        subtitle="Review package submissions and browse packages created by cooperatives."
       />
 
-      <KpiStrip
-        cells={[
-          { icon: <Inbox size={18} />, label: 'Submitted', value: countOf('Submitted'), sub: 'Waiting for a reviewer' },
-          { icon: <Clock size={18} />, label: 'Under review', value: countOf('Under Review'), sub: 'A reviewer is working on it' },
-          { icon: <MailQuestion size={18} />, label: 'Changes requested', value: countOf('Changes Requested'), sub: 'Waiting for the cooperative' },
-          { icon: <AlarmClock size={18} />, label: 'Past review target', value: overdue, sub: `Target is ${SLA_TARGET_DAYS} days (illustrative)` },
-        ]}
-      />
+      <KpiStrip cells={packageSummary} />
 
       <section className="stack" aria-labelledby="pending-package-reviews-title" style={{ marginBottom: 24 }}>
         <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
@@ -146,51 +217,68 @@ export default function Applications() {
             <td><strong>{Number.isFinite(Number(item.fund_amount)) ? formatNaira(Number(item.fund_amount)) : '—'}</strong></td>
             <td>{item.category || '—'}</td><td>{item.created_at ? formatDate(item.created_at) : item.submitted_at ? formatDate(item.submitted_at) : '—'}</td>
             <td><StatusPill>{item.review_status || item.status || 'Pending'}</StatusPill></td>
-            <td style={{ textAlign: 'right' }}><div className="row-wrap" style={{ justifyContent: 'flex-end', gap: 6 }}>
-              <Button size="sm" onClick={() => setPackageReview({ item, action: 'APPROVE' })}><Check size={14} />Approve</Button>
-              <Button size="sm" variant="outline" onClick={() => setPackageReview({ item, action: 'PROPOSE_EDITS' })}><PencilLine size={14} />Propose edits</Button>
-              <Button size="sm" variant="danger-outline" onClick={() => setPackageReview({ item, action: 'REJECT' })}><X size={14} />Reject</Button>
-            </div></td>
+            <td style={{ textAlign: 'right' }}><Button size="sm" onClick={() => openPackage(item, true)}><Eye size={14} />View and review</Button></td>
           </tr>)}{!pendingLoading && !pendingError && pendingPackages.length === 0 && <tr><td colSpan="7" className="muted">No packages are pending admin review.</td></tr>}</tbody>
         </table></div>{pendingMeta.total_pages > 1 && <div className="pagination-bar"><span className="muted">Page {pendingMeta.page} of {pendingMeta.total_pages}</span><div className="row-wrap"><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page <= 1} onClick={() => loadPendingPackages(pendingMeta.page - 1)}><ChevronLeft size={14} />Previous</Button><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page >= pendingMeta.total_pages} onClick={() => loadPendingPackages(pendingMeta.page + 1)}>Next<ChevronRight size={14} /></Button></div></div>}</div>
       </section>
 
-      <ReasonDialog
-        open={!!packageReview} onClose={() => !reviewBusy && setPackageReview(null)} onConfirm={submitPackageReview}
-        title={`${packageReview ? packageReviewCopy[packageReview.action][0] : ''} ${packageReview?.item?.title || 'package'}?`}
-        message={packageReview ? packageReviewCopy[packageReview.action][3] : ''}
-        summary={packageReview ? [['Cooperative', packageReview.item.cooperative_name || '—'], ['Funding amount', formatNaira(Number(packageReview.item.fund_amount) || 0)]] : undefined}
-        label="Review note" placeholder={packageReview?.action === 'APPROVE' ? 'Add an optional note.' : 'Explain the decision and next steps.'}
-        required={packageReview?.action !== 'APPROVE'} minLength={10}
-        confirmLabel={packageReview ? packageReviewCopy[packageReview.action][1] : 'Confirm'} tone={packageReview ? packageReviewCopy[packageReview.action][2] : 'green'}
-      />
+      <section className="stack" aria-labelledby="all-packages-title" style={{ marginBottom: 24 }}>
+        <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
+          <div><h2 id="all-packages-title" style={{ margin: 0 }}>All packages</h2><p className="small muted">Browse and filter packages. Open any package to see its full details.</p></div>
+          <span className="small muted">{allPackages.length} packages</span>
+        </div>
+        <DataTable
+          rows={allPackages}
+          columns={[
+            { key: 'name', header: 'Package', sortable: true, render: (r) => <div className="strong">{r.name}</div> },
+            { key: 'coopName', header: 'Cooperative', sortable: true },
+            { key: 'amount', header: 'Funding amount', align: 'left', sortable: true, render: (r) => <strong>{formatNaira(r.amount)}</strong> },
+            { key: 'category', header: 'Category', sortable: true },
+            { key: 'status', header: 'Status', sortable: true, render: (r) => <StatusPill>{String(r.status).replaceAll('_', ' ')}</StatusPill> },
+            { key: 'view', header: '', align: 'right', render: (r) => <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); openPackage(r, isPendingPackage(r)); }}><Eye size={14} />View</Button> },
+          ]}
+          rowKey="id" pageSize={10} searchKeys={['search']} searchPlaceholder="Search packages or cooperatives" totalLabel="packages"
+          onRowClick={(r) => openPackage(r, isPendingPackage(r))}
+          filters={[
+            { key: 'category', allLabel: 'All categories', options: [...new Set(allPackages.map((p) => p.category).filter((x) => x !== '—'))].sort() },
+            { key: 'coopName', allLabel: 'All cooperatives', options: [...new Set(allPackages.map((p) => p.coopName).filter((x) => x !== '—'))].sort() },
+            { key: 'status', allLabel: 'All statuses', options: [...new Set(allPackages.map((p) => p.status))].sort() },
+          ]}
+          emptyTitle="No packages yet" emptyText="Packages will appear here when cooperatives create them."
+        />
+      </section>
 
-      <Banner tone="info" title="Two people for a material change">
-        A budget change that moves money between lines or changes the total after approval is a material change. It needs a second reviewer who is not the first reviewer. Approval is a decision to proceed, not a guarantee of success or returns.
-      </Banner>
+      <Modal open={!!packageDetail} wide onClose={() => { if (!packageDecisionBusy) { setPackageDetail(null); setPackageDraft(null); } }} title={packageDetail?.name || 'Package details'}>
+        {packageDetail && packageDraft && <div className="modal__body stack">
+          <div className="row-wrap"><StatusPill>{String(packageDetail.review_status || packageDetail.current_status || packageDetail.status || 'Unknown').replaceAll('_', ' ')}</StatusPill><span className="small muted">Cooperative: {packageDetail.cooperative_name || packageDetail.coopName || '—'}</span><span className="small muted">Submitted: {packageDetail.created_at || packageDetail.submitted_at ? formatDate(packageDetail.created_at || packageDetail.submitted_at) : '—'}</span></div>
+          <h3 style={{ marginBottom: 0 }}>{packageDetail.__editable ? 'Package information (editable)' : 'Package information'}</h3>
+          <div className="form-grid">
+            {Object.entries(packageDraft).filter(([key, value]) => !['id', 'cooperative_id', 'coopId', 'cooperative_name', 'created_at', 'updated_at', 'review_status', 'current_status', 'status', 'apiPayload', '__apiBacked', 'farmers_count', 'farmersCount', 'investors_count', 'investorsCount', 'assigned_farmers', 'investors', 'cooperative_verification_status', 'cooperativeVerificationStatus', 'cooperative_verified', 'cooperativeVerified', 'cooperative_year_established', 'cooperativeYearEstablished', 'verified_farmers_count', 'verifiedFarmersCount'].includes(key) && value != null).map(([key, value]) => {
+              const label = packageLabel(key);
+              if (['funding_plan', 'financial_summary', 'farmers', 'whats_included'].includes(key)) return <section key={key} style={{ gridColumn: '1 / -1' }}>
+                <h4 className="field__label" style={{ marginBottom: 10 }}>{label}</h4>
+                <PackageSection kind={key} value={value} />
+              </section>;
+              if (typeof packageDetail[key] === 'object') {
+                const json = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+                return <div key={key} style={{ gridColumn: '1 / -1' }}>
+                  {packageDetail.__editable ? <TextAreaField label={label} rows={Math.min(12, Math.max(4, json.split('\n').length))} value={typeof value === 'string' ? value : json} onChange={(e) => setPackageDraft((d) => ({ ...d, [key]: e.target.value }))} /> : <div><div className="field__label">{label}</div><PackageValue value={value} field={key} /></div>}
+                </div>;
+              }
+              if (typeof value === 'string' && /^https?:\/\//i.test(value) && /(document|file|url|image|proof|attachment)/i.test(key)) return <div key={key}><div className="field__label">{label}</div><PackageValue value={value} field={key} /></div>;
+              return packageDetail.__editable ? <TextField key={key} label={label} type={/date/.test(key) ? 'date' : typeof value === 'number' ? 'number' : 'text'} value={value} onChange={(e) => setPackageDraft((d) => ({ ...d, [key]: typeof value === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value }))} /> : <div key={key}><div className="field__label">{label}</div><PackageValue value={value} field={key} /></div>;
+            })}
+          </div>
+          {packageDetail.__editable && <>
+            <TextAreaField label="Review note" hint="A note is required when rejecting the package." rows={3} value={packageNote} onChange={(e) => setPackageNote(e.target.value)} placeholder="Add a note for the cooperative" />
+            <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
+              <Button variant="danger-outline" loading={packageDecisionBusy} onClick={() => decidePackage('REJECT')}><X size={14} />Reject</Button>
+              <Button loading={packageDecisionBusy} onClick={() => decidePackage('APPROVE')}><Check size={14} />Approve</Button>
+            </div>
+          </>}
+        </div>}
+      </Modal>
 
-      <Tabs items={tabs} value={stage} onChange={setStage} label="Application stage" auto />
-
-      <DataTable
-        key={stage}
-        rows={shown}
-        columns={columns}
-        rowKey="id"
-        pageSize={10}
-        searchKeys={['text']}
-        searchPlaceholder="Search by project, cooperative or reference"
-        totalLabel="applications"
-        onRowClick={(r) => navigate(`/admin/applications/${r.id}`)}
-        defaultSort={{ key: 'sla', dir: 'desc' }}
-        emptyTitle={stage === 'All' ? 'No applications yet' : `Nothing in ${stage}`}
-        emptyText="Applications appear here when a cooperative submits a funding request or a budget change."
-        filters={[
-          { key: 'type', allLabel: 'All types', options: ['Funding application', 'Budget change'] },
-          { key: 'coopName', allLabel: 'All cooperatives', options: [...new Set(rows.map((r) => r.coopName))].sort() },
-          { key: 'sla', allLabel: 'Any age', options: [{ value: 'overdue', label: 'Past target' }, { value: 'due', label: 'Due soon' }, { value: 'ok', label: 'Within target' }, { value: 'waiting', label: 'Waiting on cooperative' }], match: (r, v) => r.sla.state === v },
-          { key: 'reviewer', allLabel: 'Any reviewer', options: [{ value: 'me', label: 'Assigned to me' }, { value: 'none', label: 'Unassigned' }, { value: 'other', label: 'Assigned to someone else' }], match: (r, v) => (v === 'me' ? r.reviewer === user.name : v === 'none' ? !r.reviewer : !!r.reviewer && r.reviewer !== user.name) },
-        ]}
-      />
     </div>
   );
 }

@@ -57,7 +57,7 @@
   --font-ui: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
 
-  --sidebar-w: 230px;
+  --sidebar-w: 280px;
   --topbar-h: 90px;
   --shadow-sm: 0 1px 2px rgba(10, 20, 14, 0.06);
   --shadow-md: 0 8px 24px rgba(10, 20, 14, 0.1);
