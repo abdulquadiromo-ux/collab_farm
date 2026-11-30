@@ -137,6 +137,11 @@ export default function CooperativeVerificationDetail() {
               ['Phone', coop.phone],
               ['Address', coop.address],
               ['State and LGA', `${coop.state}, ${coop.lga}`],
+              ['Bank', coop.bank?.name],
+              ['Account name', coop.bank?.accountName],
+              ['Account number', coop.bank?.last4 ? `Ending ${coop.bank.last4}` : 'Not available in this record'],
+              ['Representatives', (coop.representatives || []).map((p) => `${p.name} (${p.role})`).join(', ') || 'None listed'],
+              ['Submitted', coop.submittedAt ? formatDate(coop.submittedAt) : 'Not recorded'],
               ['Verified on', coop.verifiedAt ? formatDate(coop.verifiedAt) : 'Not verified yet'],
               ['Assigned reviewer', coop.reviewer || 'Not assigned yet'],
             ]} />
@@ -236,15 +241,17 @@ export default function CooperativeVerificationDetail() {
         </div>
       </div>
 
-      <ConfirmDialog
+      <ReasonDialog
         open={dialog === 'approve'}
         onClose={() => setDialog(null)}
-        onConfirm={async () => { setBusy(true); try { await run('approve'); } finally { setBusy(false); } }}
-        loading={busy}
+        onConfirm={(t) => run('approve', t)}
         tone="green"
         title={`Verify ${coop.name}?`}
         message="Verification confirms the organisation and its documents. It is not a guarantee that any project will succeed."
         summary={[['Cooperative', coop.name], ['Registration number', coop.regNumber], ['Required documents', `${r.verifiedCount} of ${r.mandatoryCount} verified`], ['Payout account', coop.bank ? `Ending ${coop.bank.last4}` : '-'], ['Result', 'Can submit funding requests and request disbursements']]}
+        label="Review note"
+        placeholder="Add a short note for the review record (optional)."
+        required={false}
         confirmLabel="Verify cooperative"
       />
       <ReasonDialog

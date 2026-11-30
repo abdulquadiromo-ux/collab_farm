@@ -11,11 +11,18 @@ import { PageSkeleton } from '../components/ui/Card.jsx';
 import { relativeTime, cx } from '../utils/format.js';
 import { API_BASE_URL, apiErrorMessage } from '../utils/api.js';
 
-function Sidebar({ role, open, onClose }) {
+function Sidebar({ role, open, onClose, unreadCount = 0 }) {
   const nav = NAV[role];
-  const link = (n) => (
-    <NavLink key={n.to} to={n.to} end={n.end} onClick={onClose} className={({ isActive }) => cx('nav-item', isActive && 'nav-item--active')}>
+  const location = useLocation();
+  const link = (n, nested = false) => (
+    <NavLink key={n.to} to={n.to} end={n.end} onClick={onClose} className={({ isActive }) => {
+      const exactQueryMatch = n.to.includes('?')
+        ? location.pathname + location.search === n.to
+        : isActive;
+      return cx('nav-item', nested && 'nav-item--nested', exactQueryMatch && 'nav-item--active');
+    }}>
       {n.icon}<span>{n.label}</span>
+      {n.label === 'Notifications' && unreadCount > 0 && <span className="nav-item__badge">{unreadCount > 99 ? '99+' : unreadCount}</span>}
     </NavLink>
   );
   return (
@@ -23,7 +30,12 @@ function Sidebar({ role, open, onClose }) {
       {open && <div className="sidebar-scrim" onClick={onClose} aria-hidden="true" />}
       <aside className={cx('app-sidebar', open && 'app-sidebar--open')} aria-label="Main navigation">
         <nav className="app-sidebar__nav stack" style={{ gap: 18 }}>
-          <div className="nav-group">{nav.main.map(link)}</div>
+          <div className="nav-group">{nav.main.map((item) => item.children ? (
+            <section className="nav-section" key={item.label} aria-label={item.label}>
+              <div className="dropdown__label" style={{ padding: '0 14px 4px' }}>{item.label}</div>
+              <div className="nav-group">{item.children.map((child) => link(child, true))}</div>
+            </section>
+          ) : link(item))}</div>
           {nav.more?.length > 0 && (
             <div className="nav-group">
               <div className="dropdown__label" style={{ paddingLeft: 16 }}>More</div>
@@ -37,14 +49,14 @@ function Sidebar({ role, open, onClose }) {
   );
 }
 
-function NotificationBell({ role, base }) {
+function NotificationBell({ role, base, onUnreadChange }) {
   const { accessToken } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   useEffect(() => {
-    if (!accessToken) { setItems([]); setUnread(0); return undefined; }
+    if (!accessToken) { setItems([]); setUnread(0); onUnreadChange(0); return undefined; }
     const controller = new AbortController();
     const load = async () => {
       const headers = { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' };
@@ -57,13 +69,15 @@ function NotificationBell({ role, base }) {
         if (!listResponse.ok) throw new Error(apiErrorMessage(list, 'Could not load notifications.'));
         setItems((Array.isArray(list?.items) ? list.items : []).map((item) => ({ ...item, read: Boolean(item.is_read ?? item.read), type: String(item.notification_type || item.type || 'general').toLowerCase().replaceAll('_', '-'), createdAt: item.created_at || item.createdAt || '', link: item.link || '' })));
         const countValue = Number(count?.unread_count ?? count?.count ?? count?.total_unread ?? Object.values(count || {}).find((value) => Number.isFinite(Number(value))));
-        setUnread(Number.isFinite(countValue) ? countValue : Number(list?.unread_count) || 0);
-      } catch { if (!controller.signal.aborted) { setItems([]); setUnread(0); } }
+        const nextUnread = Number.isFinite(countValue) ? countValue : Number(list?.unread_count) || 0;
+        setUnread(nextUnread);
+        onUnreadChange(nextUnread);
+      } catch { if (!controller.signal.aborted) { setItems([]); setUnread(0); onUnreadChange(0); } }
     };
     const refresh = () => load();
     window.addEventListener('notifications:changed', refresh);
     load(); return () => { controller.abort(); window.removeEventListener('notifications:changed', refresh); };
-  }, [accessToken, location.pathname]);
+  }, [accessToken, location.pathname, onUnreadChange]);
 
   const openNotification = async (item, close) => {
     if (!item.read) {
@@ -72,7 +86,11 @@ function NotificationBell({ role, base }) {
         const payload = await response.json().catch(() => null);
         if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not mark notification as read.'));
         setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, read: true } : entry));
-        setUnread((value) => Math.max(0, value - 1));
+        setUnread((value) => {
+          const next = Math.max(0, value - 1);
+          onUnreadChange(next);
+          return next;
+        });
       } catch { return; }
     }
     close(); if (item.link) navigate(item.link);
@@ -169,6 +187,7 @@ export default function DashboardLayout({ role }) {
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
   const [q, setQ] = useState('');
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const base = ROLE_META[role].base;
   useEffect(() => { setMenu(false); window.scrollTo?.(0, 0); }, [location.pathname]);
 
@@ -195,11 +214,11 @@ export default function DashboardLayout({ role }) {
           </form>
         )}
         <div className="app-topbar__right">
-          <NotificationBell role={role} base={base} />
+          <NotificationBell role={role} base={base} onUnreadChange={setUnreadNotifications} />
           <AccountMenu base={base} />
         </div>
       </header>
-      <Sidebar role={role} open={menu} onClose={() => setMenu(false)} />
+      <Sidebar role={role} open={menu} onClose={() => setMenu(false)} unreadCount={unreadNotifications} />
       <main className="app-main" id="main">
         <Suspense fallback={<PageSkeleton />}>
           <Outlet />

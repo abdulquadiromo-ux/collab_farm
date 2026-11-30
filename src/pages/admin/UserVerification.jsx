@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { UserCog, Clock, MailQuestion, BadgeCheck, ArrowRight } from 'lucide-react';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
 import { PageHeader, PageSkeleton, DataTable, StatusPill, Avatar, Banner, KpiStrip, Progress, LinkButton } from '../../components/ui/index.js';
@@ -10,12 +10,14 @@ import '../../styles/pages/adma.css';
 export default function UserVerification() {
   const { data } = useApp();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const roleFilter = searchParams.get('role');
   const loading = useSimulatedLoad(350);
 
   const rows = useMemo(() => verificationSubjects(data).map((s) => {
     const cs = checkSummary(s);
     return { ...s, passed: cs.passed, total: cs.total, text: `${s.name} ${s.email} ${ROLE_LABEL[s.role] || s.role}` };
-  }), [data]);
+  }).filter((r) => !['investor', 'farmer'].includes(roleFilter) || r.role === roleFilter), [data, roleFilter]);
 
   if (loading) return <PageSkeleton />;
 
@@ -68,6 +70,7 @@ export default function UserVerification() {
       </Banner>
 
       <DataTable
+        key={roleFilter || 'all'}
         rows={rows}
         columns={columns}
         rowKey="id"

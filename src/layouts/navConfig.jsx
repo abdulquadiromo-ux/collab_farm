@@ -16,6 +16,7 @@ export const NAV = {
       { to: '/coop/reports', label: 'Reports', icon: I(FileBarChart) },
     ],
     more: [
+      { to: '/coop/notifications', label: 'Notifications', icon: I(Bell) },
       { to: '/coop/contracts', label: 'Contracts', icon: I(FileSignature) },
       { to: '/coop/complaints', label: 'Complaints', icon: I(MessageSquareWarning) },
     ],
@@ -32,6 +33,7 @@ export const NAV = {
       { to: '/investor/investments', label: 'Investments', icon: I(BarChart3) },
     ],
     more: [
+      { to: '/investor/notifications', label: 'Notifications', icon: I(Bell) },
       { to: '/investor/transactions', label: 'Transactions', icon: I(Receipt) },
       { to: '/investor/contracts', label: 'Agreements', icon: I(FileSignature) },
       { to: '/investor/reports', label: 'Reports', icon: I(FileBarChart) },
@@ -44,10 +46,12 @@ export const NAV = {
   admin: {
     main: [
       { to: '/admin', label: 'Overview', icon: I(LayoutDashboard), end: true },
-      { to: '/admin/verification/users', label: 'User Verification', icon: I(UserCog) },
-      { to: '/admin/verification/cooperatives', label: 'Cooperatives', icon: I(Building2) },
-      { to: '/admin/applications', label: 'Applications', icon: I(ClipboardList) },
-      { to: '/admin/farmers-farms', label: 'Farmers and Farms', icon: I(Sprout) },
+      { label: 'User Verification', children: [
+        { to: '/admin/verification/users?role=investor', label: 'Investors', icon: I(UserCog) },
+        { to: '/admin/verification/users?role=farmer', label: 'Farmers', icon: I(Sprout) },
+        { to: '/admin/verification/cooperatives', label: 'Cooperatives', icon: I(Building2) },
+      ] },
+      { to: '/admin/applications', label: 'Funding Applications', icon: I(ClipboardList) },
       { to: '/admin/contracts', label: 'Contract Status', icon: I(FileCheck2) },
       { to: '/admin/reconciliation', label: 'Reconciliation', icon: I(Scale) },
       { to: '/admin/milestones', label: 'Milestone Approval', icon: I(TrendingUp) },
@@ -59,7 +63,10 @@ export const NAV = {
       { to: '/admin/audit-logs', label: 'Audit Logs', icon: I(ScrollText) },
       { to: '/admin/reports', label: 'Reports', icon: I(FileBarChart) },
     ],
-    more: [],
+    more: [
+      { to: '/admin/farmers-farms', label: 'Farmer and Farm Records', icon: I(Sprout) },
+      { to: '/admin/notifications', label: 'Notifications', icon: I(Bell) },
+    ],
     bottom: [
       { to: '/admin/users', label: 'User Management', icon: I(Users) },
       { to: '/admin/help', label: 'Help & Support', icon: I(Headphones) },
@@ -76,7 +83,9 @@ export const NAV = {
       { to: '/farmer/report-issue', label: 'Report an Issue', icon: I(MessageSquareWarning) },
       { to: '/farmer/profile', label: 'Profile', icon: I(UserCircle) },
     ],
-    more: [],
+    more: [
+      { to: '/farmer/notifications', label: 'Notifications', icon: I(Bell) },
+    ],
     bottom: [
       { to: '/farmer/settings', label: 'Settings', icon: I(Settings) },
       { to: '/farmer/help', label: 'Help & Support', icon: I(Headphones) },

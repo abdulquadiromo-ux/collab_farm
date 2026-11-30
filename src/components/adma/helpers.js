@@ -69,6 +69,17 @@ function entityFor(data, rec) {
   return null;
 }
 
+function syntheticFromFarmer(farmer) {
+  return {
+    id: farmer.id, name: farmer.name, role: 'farmer', email: farmer.email || '', entityId: farmer.id,
+    submittedAt: farmer.submittedAt || farmer.dateAdded || farmer.createdAt || null,
+    status: farmer.status === 'Pending' ? 'Submitted' : farmer.status,
+    checks: { identity: farmer.identityStatus === 'Verified' ? 'Verified' : 'Uploaded', emailVerified: true },
+    documents: farmer.idFile ? [{ id: 'farmer-id', type: 'National identity (NIN slip)', file: farmer.idFile, isIdentity: true, status: farmer.identityStatus === 'Verified' ? 'Verified' : 'Uploaded' }] : [],
+    notes: [],
+  };
+}
+
 function makeSubject(data, rec, persisted) {
   const entity = entityFor(data, rec);
   const linkedUser = data.users.find((u) => lc(u.email) === lc(rec.email)) || null;
@@ -102,6 +113,12 @@ export function verificationSubjects(data) {
     if (inv.status === 'Verified' || seen.has(lc(inv.email))) return;
     seen.add(lc(inv.email));
     out.push(makeSubject(data, syntheticFromInvestor(inv), false));
+  });
+  data.farmers.forEach((farmer) => {
+    if (!['Pending', 'Submitted', 'Under Review', 'Additional Information Required'].includes(farmer.status)) return;
+    if (farmer.email && seen.has(lc(farmer.email))) return;
+    if (farmer.email) seen.add(lc(farmer.email));
+    out.push(makeSubject(data, syntheticFromFarmer(farmer), false));
   });
   data.users.forEach((u) => {
     if (!['investor', 'farmer'].includes(u.role)) return;

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { BadgeCheck, MailQuestion, XCircle, PauseCircle, PlayCircle, Play, ShieldCheck, CircleDot, CheckCircle2, Landmark } from 'lucide-react';
 import { useApp, useSimulatedLoad, simulate, newId } from '../../context/AppContext.jsx';
-import { Card, CardHeader, PageHeader, PageSkeleton, Breadcrumb, Banner, Button, ConfirmDialog, InfoList, StatusPill, Timeline } from '../../components/ui/index.js';
+import { Card, CardHeader, PageHeader, PageSkeleton, Breadcrumb, Banner, Button, InfoList, StatusPill, Timeline } from '../../components/ui/index.js';
 import { formatDate, formatDateTime } from '../../utils/format.js';
 import {
   findVerificationSubject, verificationChecks, verificationReadiness, verificationDocs, adminFunctionOf, maskNin, todayIso, nowIso,
@@ -167,9 +167,25 @@ export default function UserVerificationDetail() {
               ['Name', name],
               ['Role', ROLE_LABEL[role] || role],
               ['Email', subject.email],
-              ['Phone', entity?.phone || '-'],
-              ...(kind === 'investor' ? [['Organisation', entity.org], ['Investor type', entity.type], ['Location', entity.location], ['Registered address', entity.address]] : []),
-              ...(kind === 'farmer' ? [['Cooperative', coop?.name || entity.coopId], ['National ID number', maskNin(entity.nin)], ['Main crop', entity.cropType], ['Farm size', `${entity.farmSize} ${entity.farmSizeUnit}`]] : []),
+              ['Phone', entity?.phone || linkedUser?.phone || '-'],
+              ...(kind === 'investor' ? [
+                ['Investor type', entity.type], ['Organisation', entity.org || entity.companyName || 'Individual'],
+                ['Country', entity.country || entity.nationality], ['City / location', entity.location || entity.city],
+                ['Registered address', entity.companyAddress || entity.address], ['Company email', entity.companyEmail],
+                ['Company phone', entity.companyPhone], ['Year established', entity.yearEstablished],
+                ['Registration number', entity.companyRegistrationNumber || entity.regNumber],
+                ['ID type', entity.idType], ['ID number', maskNin(entity.idNumber)],
+                ['ID document', entity.idDocument?.file], ['Registration document', entity.registrationDocument?.file],
+                ['Proof of address', entity.proofOfAddress?.file], ['Profile description', entity.bio],
+              ].filter(([, value]) => value != null && value !== '') : []),
+              ...(kind === 'farmer' ? [
+                ['Cooperative', coop?.name || entity.coopId], ['Date of birth', entity.dob], ['Gender', entity.gender],
+                ['National ID number', maskNin(entity.nin)], ['ID document', entity.idFile],
+                ['Bank name', entity.bankName], ['Account number', entity.accountNumber],
+                ['Farming category', entity.farmingCategory || entity.cropType], ['Years of experience', entity.experienceYears],
+                ['Main crop', entity.cropType], ['Farm size', entity.farmSize != null ? `${entity.farmSize} ${entity.farmSizeUnit || ''}`.trim() : '-'],
+                ['Consent recorded', entity.consent ? 'Yes' : 'No'], ['Additional information', entity.notes],
+              ].filter(([, value]) => value != null && value !== '') : []),
               ['Assigned reviewer', rec.reviewer || 'Not assigned yet'],
               ['Linked record', entity ? `${entity.id}${linkedUser ? ` · sign-in account ${linkedUser.id}` : ''}` : 'None yet'],
             ]} />
@@ -260,16 +276,18 @@ export default function UserVerificationDetail() {
         </div>
       </div>
 
-      <ConfirmDialog
+      <ReasonDialog
         open={dialog === 'approve'}
         onClose={() => setDialog(null)}
-        onConfirm={async () => { setBusy(true); try { await run('approve'); } finally { setBusy(false); } }}
-        loading={busy}
+        onConfirm={(t) => run('approve', t)}
         tone="green"
         title={`Approve ${name}?`}
         message="Approval confirms identity and contact details. It is not a guarantee about any investment or project."
         summary={approveSummary}
         warning={duplicateWarning ? 'This farmer record has a possible duplicate flag. Compare both records in Farmers and farms before approving.' : null}
+        label="Review note"
+        placeholder="Add a short note for the review record (optional)."
+        required={false}
         confirmLabel="Approve"
       />
       <ReasonDialog
