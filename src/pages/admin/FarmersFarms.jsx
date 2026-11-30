@@ -7,6 +7,7 @@ import { formatDate, formatNaira } from '../../utils/format.js';
 import { maskNin, farmerFlags, farmerAgreement, farmDocState, todayIso, nowIso, lc, slug } from '../../components/adma/helpers.js';
 import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
 import DocumentsTable from '../../components/adma/DocumentsTable.jsx';
+import SubmissionDetails from '../../components/adma/SubmissionDetails.jsx';
 import { DocStatusPill } from '../../components/adma/Parts.jsx';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 import '../../styles/pages/adma.css';
@@ -340,13 +341,7 @@ export default function FarmersFarms() {
       {/* Read-only profile returned by the admin farmer detail endpoint */}
       <Modal open={!!apiDetail} onClose={() => { setApiDetail(null); setApiDetailError(''); }} title={apiDetail ? `${apiDetail.full_name || [apiDetail.first_name, apiDetail.last_name].filter(Boolean).join(' ') || 'Farmer'} (${apiDetail.id})` : ''} wide footer={apiDetail && <><Button variant="outline" onClick={() => setApiDetail(null)}>Close</Button>{['PENDING', 'PENDING_ADMIN', 'UNDER_REVIEW', 'Submitted', 'Under Review'].includes(apiDetail.verification_status) && <><Button variant="danger-outline" onClick={() => { setApiReview({ id: apiDetail.id, name: apiDetail.full_name, approved: false }); setApiDetail(null); }}>Reject</Button><Button onClick={() => { setApiReview({ id: apiDetail.id, name: apiDetail.full_name, approved: true }); setApiDetail(null); }}><BadgeCheck size={16} />Approve</Button></>}</>}>
         {apiDetailLoading ? <p className="muted">Loading farmer profile…</p> : apiDetailError ? <Banner tone="danger">{apiDetailError}</Banner> : apiDetail && <div className="stack">
-          <InfoList compact items={[
-            ['Cooperative', apiDetail.cooperative?.cooperative_name || apiDetail.cooperative_id || '—'], ['Email', apiDetail.email || '—'], ['Phone', apiDetail.phone_number || '—'],
-            ['NIN', maskNin(apiDetail.nin)], ['Date of birth', apiDetail.date_of_birth ? formatDate(apiDetail.date_of_birth) : '—'], ['Gender', apiDetail.gender || '—'],
-            ['Farming category', apiDetail.farming_category || '—'], ['Experience', apiDetail.years_of_experience == null ? '—' : `${apiDetail.years_of_experience} years`],
-            ['Verification status', <StatusPill key="verification">{apiDetail.verification_status || 'Unknown'}</StatusPill>], ['Verification note', apiDetail.verification_note || '—'],
-            ['Bank', [apiDetail.bank_name, apiDetail.account_name, apiDetail.account_number].filter(Boolean).join(' · ') || '—'], ['Registered', apiDetail.created_at ? formatDate(apiDetail.created_at) : '—'],
-          ]} />
+          <SubmissionDetails record={{ ...apiDetail, farms: undefined }} title="Farmer onboarding details and submitted documents" />
           <div><h3>Farms ({(apiDetail.farms || []).length})</h3>{(apiDetail.farms || []).length ? <ul className="stack-sm">{apiDetail.farms.map((farm, index) => <li key={farm.id || index} className="card"><strong>{farm.name || farm.farm_name || `Farm ${index + 1}`}</strong><div className="small muted">{[farm.location, farm.state, farm.lga, farm.farming_category || farm.crop].filter(Boolean).join(' · ') || 'Farm details not provided'}{farm.area_hectares != null || farm.area != null ? ` · ${farm.area_hectares ?? farm.area} ha` : ''}</div></li>)}</ul> : <p className="small muted">No farms recorded.</p>}</div>
         </div>}
       </Modal>

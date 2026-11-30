@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Clock, MailQuestion, BadgeCheck, ArrowRight, Check, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Building2, Clock, MailQuestion, BadgeCheck, ArrowRight, Check, X, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
-import { PageHeader, PageSkeleton, DataTable, StatusPill, Banner, KpiStrip, Progress, LinkButton, Button } from '../../components/ui/index.js';
-import { formatDate, percent } from '../../utils/format.js';
-import { coopReadiness, COOP_STATUSES } from '../../components/adma/helpers.js';
+import { PageHeader, PageSkeleton, DataTable, StatusPill, Banner, KpiStrip, LinkButton, Button, Modal } from '../../components/ui/index.js';
+import { formatDate } from '../../utils/format.js';
+import { COOP_STATUSES } from '../../components/adma/helpers.js';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
+import SubmissionDetails from '../../components/adma/SubmissionDetails.jsx';
 import '../../styles/pages/adma.css';
 
 export default function CooperativeVerification() {
@@ -18,6 +19,7 @@ export default function CooperativeVerification() {
   const [pendingLoading, setPendingLoading] = useState(false);
   const [pendingError, setPendingError] = useState('');
   const [reviewing, setReviewing] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const [reviewBusy, setReviewBusy] = useState(false);
 
   const loadPending = async (page = pendingMeta.page) => {
@@ -55,11 +57,10 @@ export default function CooperativeVerification() {
   };
 
   const rows = useMemo(() => data.cooperatives.map((c) => {
-    const r = coopReadiness(c);
     const last = data.audit.find((a) => a.entityId === c.id);
     const rep = c.representatives?.[0];
     return {
-      ...c, readiness: r, verified: r.verifiedCount, total: r.mandatoryCount,
+      ...c,
       last: last?.at || c.verifiedAt || null, rep,
       text: `${c.name} ${c.regNumber} ${c.state} ${c.lga} ${rep?.name || ''}`,
     };
@@ -82,15 +83,6 @@ export default function CooperativeVerification() {
     },
     { key: 'state', header: 'Location', sortable: true, render: (r) => <div><div>{r.state}</div><div className="cell-sub">{r.lga}</div></div> },
     { key: 'rep', header: 'Lead representative', render: (r) => (r.rep ? <div><div>{r.rep.name}</div><div className="cell-sub">{r.rep.role}</div></div> : '-') },
-    {
-      key: 'verified', header: 'Required documents', sortable: true, sortValue: (r) => r.verified,
-      render: (r) => (
-        <div className="adma-checks">
-          <span><strong>{r.verified}</strong> of {r.total} verified</span>
-          <Progress value={percent(r.verified, r.total)} label={`${r.verified} of ${r.total} required documents verified`} />
-        </div>
-      ),
-    },
     { key: 'status', header: 'Status', sortable: true, render: (r) => <StatusPill>{r.status}</StatusPill> },
     { key: 'last', header: 'Last activity', sortable: true, sortValue: (r) => r.last || '', render: (r) => (r.last ? formatDate(r.last) : <span className="muted">None yet</span>) },
     { key: 'go', header: '', align: 'right', render: (r) => <LinkButton to={`/admin/verification/cooperatives/${r.id}`} variant="outline" size="sm" onClick={(e) => e.stopPropagation()}>Review <ArrowRight size={14} /></LinkButton> },
@@ -100,13 +92,13 @@ export default function CooperativeVerification() {
     <div className="page adma-page">
       <PageHeader
         title="Cooperative verification"
-        subtitle="A cooperative can only submit funding requests after its identity, leadership, land access and payout account are verified."
+        subtitle="Review the cooperative’s submitted onboarding details and files before deciding on verification."
       />
 
       <KpiStrip
         cells={[
           { icon: <Building2 size={18} />, label: 'Submitted', value: count('Submitted'), sub: 'Not yet opened' },
-          { icon: <Clock size={18} />, label: 'Under review', value: count('Under Review'), sub: 'Documents being checked' },
+          { icon: <Clock size={18} />, label: 'Under review', value: count('Under Review'), sub: 'Awaiting a decision' },
           { icon: <MailQuestion size={18} />, label: 'More information needed', value: count('Additional Information Required'), sub: 'Waiting for the cooperative' },
           { icon: <BadgeCheck size={18} />, label: 'Verified', value: `${count('Verified')} of ${rows.length}`, sub: 'Can submit funding requests' },
         ]}
@@ -128,7 +120,7 @@ export default function CooperativeVerification() {
               <td>{[profile.lga, profile.state].filter(Boolean).join(', ') || '—'}</td>
               <td><div>{item.email || '—'}</div><div className="cell-sub">{item.phone_number || profile.phone_number || ''}</div></td>
               <td>{item.created_at ? formatDate(item.created_at) : '—'}</td><td><StatusPill>{item.verification_status || profile.verification_status || 'Pending'}</StatusPill></td>
-              <td style={{ textAlign: 'right' }}><div className="row-wrap" style={{ justifyContent: 'flex-end', gap: 8 }}><Button size="sm" onClick={() => setReviewing({ ...item, approved: true })}><Check size={14} />Approve</Button><Button size="sm" variant="danger-outline" onClick={() => setReviewing({ ...item, approved: false })}><X size={14} />Reject</Button></div></td>
+              <td style={{ textAlign: 'right' }}><div className="row-wrap" style={{ justifyContent: 'flex-end', gap: 8 }}><Button size="sm" variant="outline" onClick={() => setViewing(item)}><Eye size={14} />Details</Button><Button size="sm" onClick={() => setReviewing({ ...item, approved: true })}><Check size={14} />Approve</Button><Button size="sm" variant="danger-outline" onClick={() => setReviewing({ ...item, approved: false })}><X size={14} />Reject</Button></div></td>
             </tr>;
           })}{!pendingLoading && !pendingError && pending.length === 0 && <tr><td colSpan="6" className="muted">No pending cooperative reviews.</td></tr>}</tbody>
         </table></div>{pendingMeta.total_pages > 1 && <div className="pagination-bar"><span className="muted">Page {pendingMeta.page} of {pendingMeta.total_pages}</span><div className="row-wrap"><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page <= 1} onClick={() => loadPending(pendingMeta.page - 1)}><ChevronLeft size={14} />Previous</Button><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page >= pendingMeta.total_pages} onClick={() => loadPending(pendingMeta.page + 1)}>Next<ChevronRight size={14} /></Button></div></div>}</div>
@@ -141,6 +133,10 @@ export default function CooperativeVerification() {
         label="Note" placeholder="Add an optional note for this decision." required={false} minLength={0}
         confirmLabel={reviewing?.approved ? 'Approve cooperative' : 'Reject cooperative'} tone={reviewing?.approved ? 'green' : 'danger'}
       />
+
+      <Modal open={!!viewing} onClose={() => setViewing(null)} title={viewing ? `${viewing.profile?.cooperative_name || viewing.email || 'Cooperative'} · onboarding details` : ''} wide footer={<Button variant="outline" onClick={() => setViewing(null)}>Close</Button>}>
+        {viewing && <SubmissionDetails record={viewing} title="Cooperative onboarding details and submitted documents" />}
+      </Modal>
 
       <DataTable
         rows={rows}

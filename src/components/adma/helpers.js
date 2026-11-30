@@ -144,7 +144,25 @@ export function defaultVerificationDocs(rec) {
     mk('vd-2', 'Proof of address', 'proof-of-address.pdf', false, allVerified),
   ];
 }
-export const verificationDocs = (subject) => subject.rec.documents || defaultVerificationDocs(subject.rec);
+export function verificationDocs(subject) {
+  if (subject.rec.documents?.length) return subject.rec.documents;
+  const entity = subject.entity?.record;
+  if (subject.role === 'investor' && entity) {
+    const sources = [
+      ['idDocument', entity.idType || 'Identification document', true],
+      ['registrationDocument', 'Company registration document', false],
+      ['proofOfAddress', 'Proof of address', false],
+    ];
+    return sources.flatMap(([key, type, isIdentity]) => {
+      const doc = entity[key];
+      return doc?.file ? [{ id: key, type, file: doc.file, status: doc.status || 'Uploaded', isIdentity }] : [];
+    });
+  }
+  if (subject.role === 'farmer' && entity) {
+    return entity.idFile ? [{ id: 'farmer-id', type: 'National identity (NIN slip)', file: entity.idFile, isIdentity: true, status: entity.identityStatus === 'Verified' ? 'Verified' : 'Uploaded' }] : [];
+  }
+  return subject.rec.documents || [];
+}
 
 // The checks list on the detail page. `applies` false rows are shown as not applicable.
 export function verificationChecks(subject) {

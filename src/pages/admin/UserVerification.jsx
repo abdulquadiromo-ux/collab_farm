@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { UserCog, Clock, MailQuestion, BadgeCheck, ArrowRight, Check, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { UserCog, Clock, MailQuestion, BadgeCheck, ArrowRight, Check, X, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
-import { PageHeader, PageSkeleton, DataTable, StatusPill, Avatar, Banner, KpiStrip, Progress, LinkButton, Button } from '../../components/ui/index.js';
-import { formatDate, percent } from '../../utils/format.js';
-import { verificationSubjects, checkSummary, VERIFICATION_STATUSES, ROLE_LABEL } from '../../components/adma/helpers.js';
+import { PageHeader, PageSkeleton, DataTable, StatusPill, Avatar, Banner, KpiStrip, LinkButton, Button, Modal } from '../../components/ui/index.js';
+import { formatDate } from '../../utils/format.js';
+import { verificationSubjects, VERIFICATION_STATUSES, ROLE_LABEL } from '../../components/adma/helpers.js';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
+import SubmissionDetails from '../../components/adma/SubmissionDetails.jsx';
 import '../../styles/pages/adma.css';
 
 export default function UserVerification() {
@@ -20,6 +21,7 @@ export default function UserVerification() {
   const [pendingLoading, setPendingLoading] = useState(false);
   const [pendingError, setPendingError] = useState('');
   const [reviewing, setReviewing] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const [reviewBusy, setReviewBusy] = useState(false);
 
   const loadPending = async (page = pendingMeta.page) => {
@@ -57,8 +59,7 @@ export default function UserVerification() {
   };
 
   const rows = useMemo(() => verificationSubjects(data).map((s) => {
-    const cs = checkSummary(s);
-    return { ...s, passed: cs.passed, total: cs.total, text: `${s.name} ${s.email} ${ROLE_LABEL[s.role] || s.role}` };
+    return { ...s, text: `${s.name} ${s.email} ${ROLE_LABEL[s.role] || s.role}` };
   }).filter((r) => !['investor', 'farmer'].includes(roleFilter) || r.role === roleFilter), [data, roleFilter]);
 
   if (loading) return <PageSkeleton />;
@@ -79,15 +80,6 @@ export default function UserVerification() {
     { key: 'role', header: 'Role', sortable: true, render: (r) => <span className="adma-role">{ROLE_LABEL[r.role] || r.role}</span> },
     { key: 'submittedAt', header: 'Submitted', sortable: true, sortValue: (r) => r.submittedAt || '', render: (r) => (r.submittedAt ? formatDate(r.submittedAt) : <span className="muted">Not recorded</span>) },
     { key: 'status', header: 'Status', sortable: true, render: (r) => <StatusPill>{r.status}</StatusPill> },
-    {
-      key: 'passed', header: 'Checks passed', sortable: true, sortValue: (r) => r.passed / (r.total || 1),
-      render: (r) => (
-        <div className="adma-checks">
-          <span><strong>{r.passed}</strong> of {r.total}</span>
-          <Progress value={percent(r.passed, r.total)} label={`${r.passed} of ${r.total} checks passed`} />
-        </div>
-      ),
-    },
     { key: 'go', header: '', align: 'right', render: (r) => <LinkButton to={`/admin/verification/users/${r.id}`} variant="outline" size="sm" onClick={(e) => e.stopPropagation()}>Review <ArrowRight size={14} /></LinkButton> },
   ];
 
@@ -95,7 +87,7 @@ export default function UserVerification() {
     <div className="page adma-page">
       <PageHeader
         title="User verification"
-        subtitle="Check who people are before they can use the platform. This does not approve any funding."
+        subtitle="Review investor and farmer onboarding details and submitted files before deciding on verification. This does not approve funding."
       />
 
       <KpiStrip
@@ -107,7 +99,7 @@ export default function UserVerification() {
         ]}
       />
 
-      <section className="stack" aria-labelledby="pending-investor-reviews-title" style={{ marginBottom: 24 }}>
+      {roleFilter !== 'farmer' && <section className="stack" aria-labelledby="pending-investor-reviews-title" style={{ marginBottom: 24 }}>
         <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
           <div><h2 id="pending-investor-reviews-title" style={{ margin: 0 }}>Pending investor reviews</h2><p className="small muted">Live submissions awaiting a verification decision.</p></div>
           <span className="small muted">{pendingMeta.total} pending</span>
@@ -118,10 +110,10 @@ export default function UserVerification() {
           <tbody>{pendingLoading ? <tr><td colSpan="5">Loading pending investor reviews…</td></tr> : pending.map((investor) => <tr key={investor.id}>
             <td><div className="cell-person"><Avatar name={`${investor.first_name || ''} ${investor.last_name || ''}`} /><div><div>{`${investor.first_name || ''} ${investor.last_name || ''}`.trim() || investor.email}</div><div className="cell-sub">{investor.email}{investor.phone_number ? ` · ${investor.phone_number}` : ''}</div></div></div></td>
             <td>{investor.investor_type || '—'}</td><td>{investor.created_at ? formatDate(investor.created_at) : '—'}</td><td><StatusPill>{investor.verification_status || 'Pending'}</StatusPill></td>
-            <td style={{ textAlign: 'right' }}><div className="row-wrap" style={{ justifyContent: 'flex-end', gap: 8 }}><Button size="sm" onClick={() => setReviewing({ ...investor, approved: true })}><Check size={14} />Approve</Button><Button size="sm" variant="danger-outline" onClick={() => setReviewing({ ...investor, approved: false })}><X size={14} />Reject</Button></div></td>
+            <td style={{ textAlign: 'right' }}><div className="row-wrap" style={{ justifyContent: 'flex-end', gap: 8 }}><Button size="sm" variant="outline" onClick={() => setViewing(investor)}><Eye size={14} />Details</Button><Button size="sm" onClick={() => setReviewing({ ...investor, approved: true })}><Check size={14} />Approve</Button><Button size="sm" variant="danger-outline" onClick={() => setReviewing({ ...investor, approved: false })}><X size={14} />Reject</Button></div></td>
           </tr>)}{!pendingLoading && !pendingError && pending.length === 0 && <tr><td colSpan="5" className="muted">No pending investor reviews.</td></tr>}</tbody>
         </table></div>{pendingMeta.total_pages > 1 && <div className="pagination-bar"><span className="muted">Page {pendingMeta.page} of {pendingMeta.total_pages}</span><div className="row-wrap"><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page <= 1} onClick={() => loadPending(pendingMeta.page - 1)}><ChevronLeft size={14} />Previous</Button><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page >= pendingMeta.total_pages} onClick={() => loadPending(pendingMeta.page + 1)}>Next<ChevronRight size={14} /></Button></div></div>}</div>
-      </section>
+      </section>}
 
       <ReasonDialog
         open={!!reviewing} onClose={() => !reviewBusy && setReviewing(null)} onConfirm={submitReview}
@@ -130,6 +122,10 @@ export default function UserVerification() {
         label="Note" placeholder="Add an optional note for this decision." required={false} minLength={0}
         confirmLabel={reviewing?.approved ? 'Approve investor' : 'Reject investor'} tone={reviewing?.approved ? 'green' : 'danger'}
       />
+
+      <Modal open={!!viewing} onClose={() => setViewing(null)} title={viewing ? `${[viewing.first_name, viewing.last_name].filter(Boolean).join(' ') || viewing.email || 'Investor'} · onboarding details` : ''} wide footer={<Button variant="outline" onClick={() => setViewing(null)}>Close</Button>}>
+        {viewing && <SubmissionDetails record={viewing} title="Investor onboarding details and submitted documents" />}
+      </Modal>
 
       <DataTable
         key={roleFilter || 'all'}
