@@ -214,7 +214,7 @@ img { max-width: 100%; display: block; }
 /* ---------- banners ---------- */
 .banner { display: flex; gap: var(--s-3); align-items: flex-start; padding: 14px 16px; border-radius: var(--r-md); font-size: 14px; line-height: 1.5; }
 .banner svg { flex: none; margin-top: 2px; }
-.banner--info { background: #eef4ff; color: #1b3f9e; }
+.banner--info { background: var(--grey-100); color: var(--grey-800); }
 .banner--warn { background: var(--yellow-100); color: #7a3e03; }
 .banner--danger { background: var(--red-100); color: #912018; }
 .banner--success { background: var(--green-100); color: #065f3a; }

@@ -1,16 +1,58 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Clock, MailQuestion, BadgeCheck, ArrowRight } from 'lucide-react';
+import { Building2, Clock, MailQuestion, BadgeCheck, ArrowRight, Check, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
-import { PageHeader, PageSkeleton, DataTable, StatusPill, Banner, KpiStrip, Progress, LinkButton } from '../../components/ui/index.js';
+import { PageHeader, PageSkeleton, DataTable, StatusPill, Banner, KpiStrip, Progress, LinkButton, Button } from '../../components/ui/index.js';
 import { formatDate, percent } from '../../utils/format.js';
 import { coopReadiness, COOP_STATUSES } from '../../components/adma/helpers.js';
+import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
+import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
 import '../../styles/pages/adma.css';
 
 export default function CooperativeVerification() {
-  const { data } = useApp();
+  const { data, accessToken, toast } = useApp();
   const navigate = useNavigate();
   const loading = useSimulatedLoad(350);
+  const [pending, setPending] = useState([]);
+  const [pendingMeta, setPendingMeta] = useState({ page: 1, page_size: 12, total: 0, total_pages: 0 });
+  const [pendingLoading, setPendingLoading] = useState(false);
+  const [pendingError, setPendingError] = useState('');
+  const [reviewing, setReviewing] = useState(null);
+  const [reviewBusy, setReviewBusy] = useState(false);
+
+  const loadPending = async (page = pendingMeta.page) => {
+    if (!accessToken) { setPendingError('Sign in with an admin account to load pending cooperative reviews.'); return; }
+    setPendingLoading(true); setPendingError('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/cooperatives/pending?page=${page}&page_size=12`, {
+        headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not load pending cooperative reviews.'));
+      setPending(Array.isArray(payload.items) ? payload.items : []);
+      setPendingMeta({ page: payload.page || page, page_size: payload.page_size || 12, total: payload.total || 0, total_pages: payload.total_pages || 0 });
+    } catch (error) { setPendingError(error.message || 'Could not load pending cooperative reviews.'); }
+    finally { setPendingLoading(false); }
+  };
+
+  useEffect(() => { loadPending(1); }, [accessToken]);
+
+  const submitReview = async (note) => {
+    if (!reviewing || !accessToken) return;
+    setReviewBusy(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/cooperatives/${encodeURIComponent(reviewing.id)}/verification`, {
+        method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approved: reviewing.approved, note: note.trim() || null }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not submit the cooperative review.'));
+      toast(`Cooperative ${reviewing.approved ? 'approved' : 'rejected'} successfully.`);
+      setReviewing(null);
+      await loadPending(pendingMeta.page);
+    } catch (error) { toast(error.message || 'Could not submit the cooperative review.', 'error'); }
+    finally { setReviewBusy(false); }
+  };
 
   const rows = useMemo(() => data.cooperatives.map((c) => {
     const r = coopReadiness(c);
@@ -70,9 +112,35 @@ export default function CooperativeVerification() {
         ]}
       />
 
-      <Banner tone="info" title="Uploaded is not the same as verified">
-        A document counts only once a reviewer has checked it and marked it Verified. A cooperative cannot be verified while any required document is still only uploaded, flagged or missing.
-      </Banner>
+      <section className="stack" aria-labelledby="pending-cooperative-reviews-title" style={{ marginBottom: 24 }}>
+        <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
+          <div><h2 id="pending-cooperative-reviews-title" style={{ margin: 0 }}>Pending cooperative reviews</h2><p className="small muted">Live submissions awaiting a verification decision.</p></div>
+          <span className="small muted">{pendingMeta.total} pending</span>
+        </div>
+        {pendingError && <Banner tone="danger" title="Cooperative reviews unavailable">{pendingError}<Button size="sm" variant="outline" onClick={() => loadPending(pendingMeta.page)}>Try again</Button></Banner>}
+        <div className="table-card"><div className="table-wrap"><table className="data-table">
+          <thead><tr><th>Cooperative</th><th>Location</th><th>Contact</th><th>Submitted</th><th>Status</th><th style={{ textAlign: 'right' }}>Decision</th></tr></thead>
+          <tbody>{pendingLoading ? <tr><td colSpan="6">Loading pending cooperative reviews…</td></tr> : pending.map((item) => {
+            const profile = item.profile || {};
+            const coopName = profile.cooperative_name || `${item.first_name || ''} ${item.last_name || ''}`.trim() || item.email;
+            return <tr key={item.id}>
+              <td><div className="strong">{coopName}</div><div className="cell-sub">{profile.registration_number || 'Registration number not provided'}</div></td>
+              <td>{[profile.lga, profile.state].filter(Boolean).join(', ') || '—'}</td>
+              <td><div>{item.email || '—'}</div><div className="cell-sub">{item.phone_number || profile.phone_number || ''}</div></td>
+              <td>{item.created_at ? formatDate(item.created_at) : '—'}</td><td><StatusPill>{item.verification_status || profile.verification_status || 'Pending'}</StatusPill></td>
+              <td style={{ textAlign: 'right' }}><div className="row-wrap" style={{ justifyContent: 'flex-end', gap: 8 }}><Button size="sm" onClick={() => setReviewing({ ...item, approved: true })}><Check size={14} />Approve</Button><Button size="sm" variant="danger-outline" onClick={() => setReviewing({ ...item, approved: false })}><X size={14} />Reject</Button></div></td>
+            </tr>;
+          })}{!pendingLoading && !pendingError && pending.length === 0 && <tr><td colSpan="6" className="muted">No pending cooperative reviews.</td></tr>}</tbody>
+        </table></div>{pendingMeta.total_pages > 1 && <div className="pagination-bar"><span className="muted">Page {pendingMeta.page} of {pendingMeta.total_pages}</span><div className="row-wrap"><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page <= 1} onClick={() => loadPending(pendingMeta.page - 1)}><ChevronLeft size={14} />Previous</Button><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page >= pendingMeta.total_pages} onClick={() => loadPending(pendingMeta.page + 1)}>Next<ChevronRight size={14} /></Button></div></div>}</div>
+      </section>
+
+      <ReasonDialog
+        open={!!reviewing} onClose={() => !reviewBusy && setReviewing(null)} onConfirm={submitReview}
+        title={`${reviewing?.approved ? 'Approve' : 'Reject'} ${reviewing?.profile?.cooperative_name || reviewing?.first_name || 'cooperative'}?`}
+        message="This decision will update the cooperative’s verification status."
+        label="Note" placeholder="Add an optional note for this decision." required={false} minLength={0}
+        confirmLabel={reviewing?.approved ? 'Approve cooperative' : 'Reject cooperative'} tone={reviewing?.approved ? 'green' : 'danger'}
+      />
 
       <DataTable
         rows={rows}

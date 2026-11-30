@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Users, BadgeCheck, Clock, AlertTriangle, FileText, Eye, Flag, FlagOff, CopyCheck, Power, PowerOff } from 'lucide-react';
 import { useApp, useSimulatedLoad, simulate } from '../../context/AppContext.jsx';
@@ -8,6 +8,7 @@ import { maskNin, farmerFlags, farmerAgreement, farmDocState, todayIso, nowIso, 
 import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
 import DocumentsTable from '../../components/adma/DocumentsTable.jsx';
 import { DocStatusPill } from '../../components/adma/Parts.jsx';
+import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 import '../../styles/pages/adma.css';
 
 // Same-name matches are only a weak hint, so they appear in the record view, not as a table flag.
@@ -29,7 +30,7 @@ function FlagChips({ flags }) {
 }
 
 export default function FarmersFarms() {
-  const { data, user, update, notify, toast } = useApp();
+  const { data, user, update, notify, toast, accessToken } = useApp();
   const loading = useSimulatedLoad(350);
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'farms' ? 'farms' : 'farmers';
@@ -39,6 +40,19 @@ export default function FarmersFarms() {
   const [reasonFor, setReasonFor] = useState(null); // { kind: 'flag'|'unflag'|'dup', farmer }
   const [docsFarm, setDocsFarm] = useState(null); // farm id
   const [toggleFarm, setToggleFarm] = useState(null); // farm
+  const [apiFarmers, setApiFarmers] = useState([]);
+  const [apiFarmersMeta, setApiFarmersMeta] = useState({ page: 1, page_size: 100, total: 0, total_pages: 0 });
+  const [apiFarmersLoading, setApiFarmersLoading] = useState(false);
+  const [apiFarmersError, setApiFarmersError] = useState('');
+  const [pendingFarmers, setPendingFarmers] = useState([]);
+  const [pendingMeta, setPendingMeta] = useState({ page: 1, page_size: 12, total: 0, total_pages: 0 });
+  const [pendingLoading, setPendingLoading] = useState(false);
+  const [pendingError, setPendingError] = useState('');
+  const [apiDetail, setApiDetail] = useState(null);
+  const [apiDetailLoading, setApiDetailLoading] = useState(false);
+  const [apiDetailError, setApiDetailError] = useState('');
+  const [apiReview, setApiReview] = useState(null);
+  const [apiReviewBusy, setApiReviewBusy] = useState(false);
 
   const coops = data.cooperatives;
   const coopName = (id) => coops.find((c) => c.id === id)?.name || id;
@@ -54,6 +68,57 @@ export default function FarmersFarms() {
   const farms = useMemo(() => data.farms.map((f) => ({ ...f, coopName: coopName(f.coopId), text: `${f.name} ${f.location} ${f.crop} ${f.id}`, docCount: (f.documents || []).length })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data.farms, data.cooperatives]);
+
+  const loadAdminFarmers = async (page = apiFarmersMeta.page) => {
+    if (!accessToken) return;
+    setApiFarmersLoading(true); setApiFarmersError('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/farmers?page=${page}&page_size=100`, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not load farmers.'));
+      setApiFarmers(Array.isArray(payload.items) ? payload.items : []);
+      setApiFarmersMeta({ page: payload.page || page, page_size: payload.page_size || 100, total: payload.total || 0, total_pages: payload.total_pages || 0 });
+    } catch (error) { setApiFarmersError(error.message || 'Could not load farmers.'); }
+    finally { setApiFarmersLoading(false); }
+  };
+  const loadPendingFarmers = async (page = pendingMeta.page) => {
+    if (!accessToken) { setPendingError('Sign in with an admin account to load pending farmer reviews.'); return; }
+    setPendingLoading(true); setPendingError('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/farmers/pending?page=${page}&page_size=12`, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not load pending farmer reviews.'));
+      setPendingFarmers(Array.isArray(payload.items) ? payload.items : []);
+      setPendingMeta({ page: payload.page || page, page_size: payload.page_size || 12, total: payload.total || 0, total_pages: payload.total_pages || 0 });
+    } catch (error) { setPendingError(error.message || 'Could not load pending farmer reviews.'); }
+    finally { setPendingLoading(false); }
+  };
+  useEffect(() => { if (accessToken) { loadAdminFarmers(1); loadPendingFarmers(1); } }, [accessToken]);
+  const openApiFarmer = async (farmerId) => {
+    setApiDetailLoading(true); setApiDetailError(''); setApiDetail({ id: farmerId });
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/farmers/${encodeURIComponent(farmerId)}`, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not load farmer details.'));
+      setApiDetail(payload);
+    } catch (error) { setApiDetailError(error.message || 'Could not load farmer details.'); }
+    finally { setApiDetailLoading(false); }
+  };
+  const reviewApiFarmer = async (note) => {
+    if (!apiReview || !accessToken) return;
+    setApiReviewBusy(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/farmers/${encodeURIComponent(apiReview.id)}/verification`, {
+        method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approved: apiReview.approved, note: note.trim() || null }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not submit the farmer review.'));
+      toast(`Farmer ${apiReview.approved ? 'approved' : 'rejected'}.`);
+      setApiReview(null); setApiDetail(payload); await Promise.all([loadAdminFarmers(apiFarmersMeta.page), loadPendingFarmers(pendingMeta.page)]);
+    } catch (error) { toast(error.message || 'Could not submit the farmer review.', 'error'); }
+    finally { setApiReviewBusy(false); }
+  };
 
   if (loading) return <PageSkeleton />;
 
@@ -207,7 +272,32 @@ export default function FarmersFarms() {
       <Tabs items={[{ id: 'farmers', label: 'Farmers', count: live.length }, { id: 'farms', label: 'Farms', count: farms.length }]} value={tab} onChange={setTab} label="Records" auto />
 
       {tab === 'farmers' ? (
-        <DataTable
+        <div className="stack">
+        {!!accessToken && <>
+          <section className="stack" aria-labelledby="pending-farmer-reviews-title">
+            <div className="row-wrap" style={{ justifyContent: 'space-between' }}><div><h2 id="pending-farmer-reviews-title" style={{ margin: 0 }}>Pending farmer reviews</h2><p className="small muted">Farmer registrations awaiting a verification decision.</p></div><span className="small muted">{pendingMeta.total} pending</span></div>
+            {pendingError && <Banner tone="danger" title="Pending farmer reviews unavailable">{pendingError}<Button size="sm" variant="outline" onClick={() => loadPendingFarmers(pendingMeta.page)}>Try again</Button></Banner>}
+            <div className="table-card"><div className="table-wrap"><table className="data-table"><thead><tr><th>Farmer</th><th>Cooperative</th><th>Phone</th><th>Status</th><th>Submitted</th><th style={{ textAlign: 'right' }}>Decision</th></tr></thead><tbody>
+              {pendingLoading ? <tr><td colSpan="6">Loading pending farmer reviews…</td></tr> : pendingFarmers.map((f) => <tr key={f.id}><td><div className="strong">{f.full_name || [f.first_name, f.last_name].filter(Boolean).join(' ') || f.email}</div><div className="cell-sub">{f.email || ''}</div></td><td>{f.cooperative?.cooperative_name || f.cooperative_name || '—'}</td><td>{f.phone_number || '—'}</td><td><StatusPill>{f.verification_status || 'Pending'}</StatusPill></td><td>{f.created_at ? formatDate(f.created_at) : '—'}</td><td style={{ textAlign: 'right' }}><div className="row-wrap" style={{ justifyContent: 'flex-end', gap: 6 }}><Button size="sm" variant="outline" onClick={() => openApiFarmer(f.id)}><Eye size={14} />View</Button><Button size="sm" onClick={() => setApiReview({ id: f.id, name: f.full_name || f.email, approved: true })}><BadgeCheck size={14} />Approve</Button><Button size="sm" variant="danger-outline" onClick={() => setApiReview({ id: f.id, name: f.full_name || f.email, approved: false })}><Flag size={14} />Reject</Button></div></td></tr>)}
+              {!pendingLoading && !pendingError && pendingFarmers.length === 0 && <tr><td colSpan="6" className="muted">No pending farmer reviews.</td></tr>}
+            </tbody></table></div>{pendingMeta.total_pages > 1 && <div className="pagination-bar"><span className="muted">Page {pendingMeta.page} of {pendingMeta.total_pages}</span><div className="row-wrap"><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page <= 1} onClick={() => loadPendingFarmers(pendingMeta.page - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page >= pendingMeta.total_pages} onClick={() => loadPendingFarmers(pendingMeta.page + 1)}>Next</Button></div></div>}</div>
+          </section>
+          <section className="stack" aria-labelledby="admin-farmer-directory-title">
+            <div className="row-wrap" style={{ justifyContent: 'space-between' }}><div><h2 id="admin-farmer-directory-title" style={{ margin: 0 }}>Farmer directory</h2><p className="small muted">Admin read-only profiles, including registered farms.</p></div><span className="small muted">{apiFarmersMeta.total} farmers</span></div>
+            {apiFarmersError && <Banner tone="danger" title="Farmer directory unavailable">{apiFarmersError}<Button size="sm" variant="outline" onClick={() => loadAdminFarmers(apiFarmersMeta.page)}>Try again</Button></Banner>}
+            <DataTable rows={apiFarmers} loading={apiFarmersLoading} columns={[
+              { key: 'full_name', header: 'Farmer', sortable: true, render: (f) => <div><div className="strong">{f.full_name || [f.first_name, f.last_name].filter(Boolean).join(' ')}</div><div className="cell-sub">{f.email || f.id}</div></div> },
+              { key: 'cooperative', header: 'Cooperative', render: (f) => f.cooperative?.cooperative_name || f.cooperative_name || '—' },
+              { key: 'phone_number', header: 'Phone', render: (f) => f.phone_number || '—' },
+              { key: 'farming_category', header: 'Category', render: (f) => f.farming_category || '—' },
+              { key: 'farms', header: 'Farms', render: (f) => (f.farms || []).length },
+              { key: 'verification_status', header: 'Verification', render: (f) => <StatusPill>{f.verification_status || 'Unknown'}</StatusPill> },
+              { key: 'view', header: '', align: 'right', render: (f) => <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); openApiFarmer(f.id); }}><Eye size={14} />View profile</Button> },
+            ]} rowKey="id" pageSize={10} searchKeys={(f) => `${f.full_name || ''} ${f.first_name || ''} ${f.last_name || ''} ${f.email || ''} ${f.phone_number || ''} ${f.farming_category || ''}`} searchPlaceholder="Search farmers" totalLabel="farmers" emptyTitle="No farmers found" emptyText="Farmers will appear here when available from the admin API." onRowClick={(f) => openApiFarmer(f.id)} />
+            {apiFarmersMeta.total_pages > 1 && <div className="pagination-bar"><span className="muted">Server page {apiFarmersMeta.page} of {apiFarmersMeta.total_pages}</span><div className="row-wrap"><Button size="sm" variant="outline" disabled={apiFarmersLoading || apiFarmersMeta.page <= 1} onClick={() => loadAdminFarmers(apiFarmersMeta.page - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={apiFarmersLoading || apiFarmersMeta.page >= apiFarmersMeta.total_pages} onClick={() => loadAdminFarmers(apiFarmersMeta.page + 1)}>Next</Button></div></div>}
+          </section>
+        </>}
+        {!accessToken && <DataTable
           key="farmers"
           rows={farmers}
           columns={farmerCols}
@@ -225,7 +315,8 @@ export default function FarmersFarms() {
             { key: 'status', allLabel: 'Any status', options: ['Verified', 'Pending', 'Suspended', 'Removed'] },
             { key: 'flags', allLabel: 'Any flags', options: [{ value: 'duplicate', label: 'Possible duplicates' }, { value: 'review', label: 'Flagged for review' }, { value: 'none', label: 'No flags' }], match: (r, v) => (v === 'none' ? tableFlags(r.flags).length === 0 : r.flags.some((x) => x.kind === v)) },
           ]}
-        />
+        />}
+        </div>
       ) : (
         <DataTable
           key="farms"
@@ -245,6 +336,20 @@ export default function FarmersFarms() {
           ]}
         />
       )}
+
+      {/* Read-only profile returned by the admin farmer detail endpoint */}
+      <Modal open={!!apiDetail} onClose={() => { setApiDetail(null); setApiDetailError(''); }} title={apiDetail ? `${apiDetail.full_name || [apiDetail.first_name, apiDetail.last_name].filter(Boolean).join(' ') || 'Farmer'} (${apiDetail.id})` : ''} wide footer={apiDetail && <><Button variant="outline" onClick={() => setApiDetail(null)}>Close</Button>{['PENDING', 'PENDING_ADMIN', 'UNDER_REVIEW', 'Submitted', 'Under Review'].includes(apiDetail.verification_status) && <><Button variant="danger-outline" onClick={() => { setApiReview({ id: apiDetail.id, name: apiDetail.full_name, approved: false }); setApiDetail(null); }}>Reject</Button><Button onClick={() => { setApiReview({ id: apiDetail.id, name: apiDetail.full_name, approved: true }); setApiDetail(null); }}><BadgeCheck size={16} />Approve</Button></>}</>}>
+        {apiDetailLoading ? <p className="muted">Loading farmer profile…</p> : apiDetailError ? <Banner tone="danger">{apiDetailError}</Banner> : apiDetail && <div className="stack">
+          <InfoList compact items={[
+            ['Cooperative', apiDetail.cooperative?.cooperative_name || apiDetail.cooperative_id || '—'], ['Email', apiDetail.email || '—'], ['Phone', apiDetail.phone_number || '—'],
+            ['NIN', maskNin(apiDetail.nin)], ['Date of birth', apiDetail.date_of_birth ? formatDate(apiDetail.date_of_birth) : '—'], ['Gender', apiDetail.gender || '—'],
+            ['Farming category', apiDetail.farming_category || '—'], ['Experience', apiDetail.years_of_experience == null ? '—' : `${apiDetail.years_of_experience} years`],
+            ['Verification status', <StatusPill key="verification">{apiDetail.verification_status || 'Unknown'}</StatusPill>], ['Verification note', apiDetail.verification_note || '—'],
+            ['Bank', [apiDetail.bank_name, apiDetail.account_name, apiDetail.account_number].filter(Boolean).join(' · ') || '—'], ['Registered', apiDetail.created_at ? formatDate(apiDetail.created_at) : '—'],
+          ]} />
+          <div><h3>Farms ({(apiDetail.farms || []).length})</h3>{(apiDetail.farms || []).length ? <ul className="stack-sm">{apiDetail.farms.map((farm, index) => <li key={farm.id || index} className="card"><strong>{farm.name || farm.farm_name || `Farm ${index + 1}`}</strong><div className="small muted">{[farm.location, farm.state, farm.lga, farm.farming_category || farm.crop].filter(Boolean).join(' · ') || 'Farm details not provided'}{farm.area_hectares != null || farm.area != null ? ` · ${farm.area_hectares ?? farm.area} ha` : ''}</div></li>)}</ul> : <p className="small muted">No farms recorded.</p>}</div>
+        </div>}
+      </Modal>
 
       {/* Farmer record */}
       <Modal
@@ -297,6 +402,14 @@ export default function FarmersFarms() {
         summary={verifying ? [['Farmer', `${verifying.name} (${verifying.id})`], ['Cooperative', verifying.coopName], ['National ID number', maskNin(verifying.nin)], ['Result', 'Identity and status become Verified']] : null}
         warning={dupWarn ? 'This record has a possible duplicate. Compare it with the other record before verifying.' : null}
         confirmLabel="Verify identity"
+      />
+
+      <ReasonDialog
+        open={!!apiReview} onClose={() => !apiReviewBusy && setApiReview(null)} onConfirm={reviewApiFarmer}
+        title={`${apiReview?.approved ? 'Approve' : 'Reject'} ${apiReview?.name || 'farmer'}?`}
+        message="This decision updates the farmer’s verification status."
+        label="Review note" placeholder="Add an optional note for this decision." required={false} minLength={0}
+        confirmLabel={apiReview?.approved ? 'Approve farmer' : 'Reject farmer'} tone={apiReview?.approved ? 'green' : 'danger'}
       />
 
       {/* Flag, clear, duplicate */}

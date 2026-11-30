@@ -1,18 +1,60 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { UserCog, Clock, MailQuestion, BadgeCheck, ArrowRight } from 'lucide-react';
+import { UserCog, Clock, MailQuestion, BadgeCheck, ArrowRight, Check, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
-import { PageHeader, PageSkeleton, DataTable, StatusPill, Avatar, Banner, KpiStrip, Progress, LinkButton } from '../../components/ui/index.js';
+import { PageHeader, PageSkeleton, DataTable, StatusPill, Avatar, Banner, KpiStrip, Progress, LinkButton, Button } from '../../components/ui/index.js';
 import { formatDate, percent } from '../../utils/format.js';
 import { verificationSubjects, checkSummary, VERIFICATION_STATUSES, ROLE_LABEL } from '../../components/adma/helpers.js';
+import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
+import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
 import '../../styles/pages/adma.css';
 
 export default function UserVerification() {
-  const { data } = useApp();
+  const { data, accessToken, toast } = useApp();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const roleFilter = searchParams.get('role');
   const loading = useSimulatedLoad(350);
+  const [pending, setPending] = useState([]);
+  const [pendingMeta, setPendingMeta] = useState({ page: 1, page_size: 12, total: 0, total_pages: 0 });
+  const [pendingLoading, setPendingLoading] = useState(false);
+  const [pendingError, setPendingError] = useState('');
+  const [reviewing, setReviewing] = useState(null);
+  const [reviewBusy, setReviewBusy] = useState(false);
+
+  const loadPending = async (page = pendingMeta.page) => {
+    if (!accessToken) { setPendingError('Sign in with an admin account to load pending investor reviews.'); return; }
+    setPendingLoading(true); setPendingError('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/investors/pending?page=${page}&page_size=12`, {
+        headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not load pending investor reviews.'));
+      setPending(Array.isArray(payload.items) ? payload.items : []);
+      setPendingMeta({ page: payload.page || page, page_size: payload.page_size || 12, total: payload.total || 0, total_pages: payload.total_pages || 0 });
+    } catch (error) { setPendingError(error.message || 'Could not load pending investor reviews.'); }
+    finally { setPendingLoading(false); }
+  };
+
+  useEffect(() => { loadPending(1); }, [accessToken]);
+
+  const submitReview = async (note) => {
+    if (!reviewing || !accessToken) return;
+    setReviewBusy(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/investors/${encodeURIComponent(reviewing.id)}/verification`, {
+        method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approved: reviewing.approved, note: note.trim() || null }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not submit the investor review.'));
+      toast(`Investor ${reviewing.approved ? 'approved' : 'rejected'} successfully.`);
+      setReviewing(null);
+      await loadPending(pendingMeta.page);
+    } catch (error) { toast(error.message || 'Could not submit the investor review.', 'error'); }
+    finally { setReviewBusy(false); }
+  };
 
   const rows = useMemo(() => verificationSubjects(data).map((s) => {
     const cs = checkSummary(s);
@@ -65,9 +107,29 @@ export default function UserVerification() {
         ]}
       />
 
-      <Banner tone="info" title="What a check means">
-        Identity and contact checks are done by CollabFarm reviewers. Sanctions and screening are done by the regulated financial partner and appear on the person&apos;s page once reported. Investors must also pass eligibility and tick the risk acknowledgement themselves.
-      </Banner>
+      <section className="stack" aria-labelledby="pending-investor-reviews-title" style={{ marginBottom: 24 }}>
+        <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
+          <div><h2 id="pending-investor-reviews-title" style={{ margin: 0 }}>Pending investor reviews</h2><p className="small muted">Live submissions awaiting a verification decision.</p></div>
+          <span className="small muted">{pendingMeta.total} pending</span>
+        </div>
+        {pendingError && <Banner tone="danger" title="Investor reviews unavailable">{pendingError}<Button size="sm" variant="outline" onClick={() => loadPending(pendingMeta.page)}>Try again</Button></Banner>}
+        <div className="table-card"><div className="table-wrap"><table className="data-table">
+          <thead><tr><th>Investor</th><th>Type</th><th>Submitted</th><th>Status</th><th style={{ textAlign: 'right' }}>Decision</th></tr></thead>
+          <tbody>{pendingLoading ? <tr><td colSpan="5">Loading pending investor reviews…</td></tr> : pending.map((investor) => <tr key={investor.id}>
+            <td><div className="cell-person"><Avatar name={`${investor.first_name || ''} ${investor.last_name || ''}`} /><div><div>{`${investor.first_name || ''} ${investor.last_name || ''}`.trim() || investor.email}</div><div className="cell-sub">{investor.email}{investor.phone_number ? ` · ${investor.phone_number}` : ''}</div></div></div></td>
+            <td>{investor.investor_type || '—'}</td><td>{investor.created_at ? formatDate(investor.created_at) : '—'}</td><td><StatusPill>{investor.verification_status || 'Pending'}</StatusPill></td>
+            <td style={{ textAlign: 'right' }}><div className="row-wrap" style={{ justifyContent: 'flex-end', gap: 8 }}><Button size="sm" onClick={() => setReviewing({ ...investor, approved: true })}><Check size={14} />Approve</Button><Button size="sm" variant="danger-outline" onClick={() => setReviewing({ ...investor, approved: false })}><X size={14} />Reject</Button></div></td>
+          </tr>)}{!pendingLoading && !pendingError && pending.length === 0 && <tr><td colSpan="5" className="muted">No pending investor reviews.</td></tr>}</tbody>
+        </table></div>{pendingMeta.total_pages > 1 && <div className="pagination-bar"><span className="muted">Page {pendingMeta.page} of {pendingMeta.total_pages}</span><div className="row-wrap"><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page <= 1} onClick={() => loadPending(pendingMeta.page - 1)}><ChevronLeft size={14} />Previous</Button><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page >= pendingMeta.total_pages} onClick={() => loadPending(pendingMeta.page + 1)}>Next<ChevronRight size={14} /></Button></div></div>}</div>
+      </section>
+
+      <ReasonDialog
+        open={!!reviewing} onClose={() => !reviewBusy && setReviewing(null)} onConfirm={submitReview}
+        title={`${reviewing?.approved ? 'Approve' : 'Reject'} ${reviewing?.first_name || 'investor'} ${reviewing?.last_name || ''}?`}
+        message="This decision will update the investor’s verification status."
+        label="Note" placeholder="Add an optional note for this decision." required={false} minLength={0}
+        confirmLabel={reviewing?.approved ? 'Approve investor' : 'Reject investor'} tone={reviewing?.approved ? 'green' : 'danger'}
+      />
 
       <DataTable
         key={roleFilter || 'all'}

@@ -36,6 +36,9 @@ export default function CooperativeVerificationDetail() {
   const r = coopReadiness(coop);
   const farmers = data.farmers.filter((f) => f.coopId === coop.id && f.status !== 'Removed');
   const farms = data.farms.filter((f) => f.coopId === coop.id);
+  const payoutNameOk = !coop.bank || String(coop.bank.accountName || '').trim().toLowerCase() === String(coop.name || '').trim().toLowerCase();
+  const payoutState = !coop.bank ? 'Not uploaded' : payoutNameOk ? 'Verified' : 'Rejected';
+  const landState = farms.some((f) => f.landAccess === 'Verified') ? 'Verified' : farms.some((f) => ['Uploaded', 'Pending'].includes(f.landAccess)) ? 'Uploaded' : 'Not uploaded';
   const reviewable = ['Submitted', 'Under Review', 'Additional Information Required'].includes(status);
   const docsActionable = ['Submitted', 'Under Review', 'Additional Information Required', 'Verified', 'Suspended'].includes(status);
   const notes = coop.reviewNotes || [];
@@ -104,7 +107,7 @@ export default function CooperativeVerificationDetail() {
 
   const readyItems = [
     ...r.rows.filter((x) => x.mandatory).map((x) => ({ label: x.type, ok: x.status === 'Verified', hint: x.missing ? 'Not uploaded' : x.status === 'Verified' ? undefined : x.status === 'Rejected' ? 'Flagged, needs a new upload' : 'Uploaded, not yet verified' })),
-    { label: 'Payout account name matches the registered name', ok: r.payout.nameOk },
+    { label: 'Payout account name matches the registered name', ok: payoutNameOk },
   ];
 
   const requestInitial = askText || (r.problems.length ? `Please sort out the following: ${r.problems.map((p) => p.replace(/:.*/, '')).slice(0, 4).join('; ')}.` : '');
@@ -167,14 +170,14 @@ export default function CooperativeVerificationDetail() {
             <div className="adma-checkgrid">
               <div className="adma-checkbox">
                 <div className="row" style={{ gap: 8 }}><MapPin size={18} /><strong>Land-access evidence</strong></div>
-                <DocStatusPill status={r.land.state} />
+                <DocStatusPill status={landState} />
                 <p className="small muted">Proof that the cooperative has the right to farm the land, such as a lease, title or community consent letter. {farms.length} farm{farms.length === 1 ? '' : 's'} on record: {farms.filter((f) => f.landAccess === 'Verified').length} with land access verified.</p>
               </div>
               <div className="adma-checkbox">
                 <div className="row" style={{ gap: 8 }}><Landmark size={18} /><strong>Payout account</strong></div>
-                <DocStatusPill status={r.payout.state} />
+                <DocStatusPill status={payoutState} />
                 <p className="small muted">
-                  {coop.bank ? <>Account ending <strong>{coop.bank.last4}</strong> at {coop.bank.name}. Account name {r.payout.nameOk ? 'matches' : 'does not match'} the registered name.</> : 'No payout account on record.'} Only the last 4 digits are shown.
+                  {coop.bank ? <>Account ending <strong>{coop.bank.last4 || '—'}</strong> at {coop.bank.name || 'bank not recorded'}. Account name {payoutNameOk ? 'matches' : 'does not match'} the registered name.</> : 'No payout account on record.'} Only the last 4 digits are shown.
                 </p>
               </div>
               <div className="adma-checkbox">
