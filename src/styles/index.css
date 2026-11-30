@@ -344,6 +344,20 @@ img { max-width: 100%; display: block; }
 .chat-msg { max-width: 85%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.5; }
 .chat-msg--bot { background: var(--primary-50); align-self: flex-start; }
 .chat-msg--me { background: var(--primary-500); color: var(--white); align-self: flex-end; }
+.chat-msg { min-width: 0; overflow-wrap: anywhere; }
+.chat-msg__markdown { min-width: 0; }
+.chat-msg__markdown > :first-child { margin-top: 0; }
+.chat-msg__markdown > :last-child { margin-bottom: 0; }
+.chat-msg__markdown p { margin: 0 0 12px; line-height: 1.65; }
+.chat-msg__markdown h1, .chat-msg__markdown h2, .chat-msg__markdown h3, .chat-msg__markdown h4 { margin: 16px 0 8px; font-size: 1.05em; line-height: 1.35; }
+.chat-msg__markdown ul, .chat-msg__markdown ol { margin: 8px 0 14px; padding-left: 22px; }
+.chat-msg__markdown li { padding-left: 2px; line-height: 1.6; }
+.chat-msg__markdown li + li { margin-top: 6px; }
+.chat-msg__markdown li > ul, .chat-msg__markdown li > ol { margin: 6px 0 4px; }
+.chat-msg__markdown blockquote { margin: 10px 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--primary-300); color: var(--grey-800); }
+.chat-msg__markdown pre { max-width: 100%; overflow-x: auto; padding: 10px; border-radius: 8px; background: rgba(255,255,255,.75); }
+.chat-msg__markdown code { overflow-wrap: anywhere; }
+.chat-msg__markdown a { color: var(--primary-700); text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------- public site ---------- */
 .public-nav { position: sticky; top: 0; z-index: 50; background: rgba(247, 247, 247, 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--grey-200); }

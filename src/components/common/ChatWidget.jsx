@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { Bot, Send, X } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
 import { useApp } from '../../context/AppContext.jsx';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 
@@ -80,7 +81,11 @@ export function ChatWidget() {
             <button className="kebab" style={{ color: '#fff' }} onClick={() => setOpen(false)} aria-label="Close assistant"><X size={18} /></button>
           </div>
           <div className="stack-sm" style={{ padding: 16, overflowY: 'auto', flex: 1, minHeight: 200 }}>
-            {msgs.map((m, i) => <div key={i} className={`chat-msg chat-msg--${m.from}`}>{m.text}</div>)}
+            {msgs.map((m, i) => (
+              <div key={i} className={`chat-msg chat-msg--${m.from}`}>
+                {m.from === 'bot' ? <div className="chat-msg__markdown"><ReactMarkdown>{m.text}</ReactMarkdown></div> : m.text}
+              </div>
+            ))}
             {busy && <div className="chat-msg chat-msg--bot" role="status">Thinking…</div>}
             {error && <p className="small" role="alert" style={{ color: 'var(--red-700)', margin: 0 }}>{error}</p>}
             <div ref={end} />
