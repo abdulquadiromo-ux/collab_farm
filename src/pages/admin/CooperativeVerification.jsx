@@ -14,6 +14,7 @@ export default function CooperativeVerification() {
   const { data, accessToken, toast } = useApp();
   const navigate = useNavigate();
   const loading = useSimulatedLoad(350);
+  const [allCooperatives, setAllCooperatives] = useState([]);
   const [pending, setPending] = useState([]);
   const [pendingMeta, setPendingMeta] = useState({ page: 1, page_size: 12, total: 0, total_pages: 0 });
   const [pendingLoading, setPendingLoading] = useState(false);
@@ -39,6 +40,32 @@ export default function CooperativeVerification() {
 
   useEffect(() => { loadPending(1); }, [accessToken]);
 
+  useEffect(() => {
+    if (!accessToken) return undefined;
+    const controller = new AbortController();
+    const loadAll = async () => {
+      try {
+        const headers = { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' };
+        const records = [];
+        let totalPages = 1;
+        for (let page = 1; page <= totalPages; page += 1) {
+          const response = await fetch(`${API_BASE_URL}/admin/cooperatives?page=${page}&page_size=100`, { headers, signal: controller.signal });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not load the cooperative list.'));
+          const body = payload.data || payload;
+          const items = Array.isArray(body) ? body : Array.isArray(body.items) ? body.items : Array.isArray(body.cooperatives) ? body.cooperatives : [];
+          records.push(...items);
+          totalPages = Number(body.total_pages || body.pages || payload.total_pages || 1) || 1;
+        }
+        setAllCooperatives(records);
+      } catch {
+        if (!controller.signal.aborted) setAllCooperatives([]);
+      }
+    };
+    loadAll();
+    return () => controller.abort();
+  }, [accessToken]);
+
   const submitReview = async (note) => {
     if (!reviewing || !accessToken) return;
     setReviewBusy(true);
@@ -56,15 +83,32 @@ export default function CooperativeVerification() {
     finally { setReviewBusy(false); }
   };
 
-  const rows = useMemo(() => data.cooperatives.map((c) => {
-    const last = data.audit.find((a) => a.entityId === c.id);
-    const rep = c.representatives?.[0];
+  const rows = useMemo(() => {
+    const records = new Map(data.cooperatives.map((coop) => [String(coop.id), coop]));
+    allCooperatives.forEach((coop) => {
+      const id = coop.id || coop.cooperative_id || coop.cooperative?.id;
+      if (id != null) records.set(String(id), { ...records.get(String(id)), ...coop, id: String(id) });
+    });
+    return [...records.values()].map((c) => {
+    const rawStatus = String(c.verification_status || c.cooperative_verification_status || c.profile?.verification_status || c.status || '').toLowerCase().replace(/[\s-]+/g, '_');
+    const isVerified = ['verified', 'approved', 'approved_admin', 'approved_by_admin', 'open_for_funding', 'active'].includes(rawStatus)
+      || rawStatus.startsWith('approved_') || rawStatus.endsWith('_verified');
+    const status = isVerified
+      ? 'Verified'
+      : rawStatus.includes('reject') ? 'Rejected'
+        : rawStatus.includes('suspend') ? 'Suspended'
+          : rawStatus.includes('review') ? 'Under Review'
+            : rawStatus.includes('submit') ? 'Submitted' : 'Not verified';
     return {
       ...c,
-      last: last?.at || c.verifiedAt || null, rep,
-      text: `${c.name} ${c.regNumber} ${c.state} ${c.lga} ${rep?.name || ''}`,
+      name: c.cooperative_name || c.name || c.profile?.cooperative_name || 'Unnamed cooperative',
+      state: c.state || c.profile?.state || '',
+      created: c.created_at || c.createdAt || c.registered_at || c.registeredAt || null,
+      status,
+      text: `${c.cooperative_name || c.name || c.profile?.cooperative_name || ''} ${c.regNumber || c.registration_number || c.profile?.registration_number || ''} ${c.state || c.profile?.state || ''}`,
     };
-  }), [data.cooperatives, data.audit]);
+    });
+  }, [data.cooperatives, allCooperatives]);
 
   if (loading) return <PageSkeleton />;
 
@@ -74,15 +118,10 @@ export default function CooperativeVerification() {
   const columns = [
     {
       key: 'name', header: 'Cooperative', sortable: true,
-      render: (r) => (
-        <div>
-          <div className="strong">{r.name}</div>
-          <div className="cell-sub">{r.regNumber}</div>
-        </div>
-      ),
+      render: (r) => <div className="strong">{r.name}</div>,
     },
-    { key: 'state', header: 'Location', sortable: true, render: (r) => <div><div>{r.state}</div><div className="cell-sub">{r.lga}</div></div> },
-    { key: 'rep', header: 'Lead representative', render: (r) => (r.rep ? <div><div>{r.rep.name}</div><div className="cell-sub">{r.rep.role}</div></div> : '-') },
+    { key: 'state', header: 'State', sortable: true },
+    { key: 'created', header: 'Date created', sortable: true, sortValue: (r) => r.created || '', render: (r) => (r.created ? formatDate(r.created) : <span className="muted">—</span>) },
     { key: 'status', header: 'Status', sortable: true, render: (r) => <StatusPill>{r.status}</StatusPill> },
     { key: 'last', header: 'Last activity', sortable: true, sortValue: (r) => r.last || '', render: (r) => (r.last ? formatDate(r.last) : <span className="muted">None yet</span>) },
     { key: 'go', header: '', align: 'right', render: (r) => <LinkButton to={`/admin/verification/cooperatives/${r.id}`} variant="outline" size="sm" onClick={(e) => e.stopPropagation()}>Review <ArrowRight size={14} /></LinkButton> },
@@ -147,7 +186,7 @@ export default function CooperativeVerification() {
         searchPlaceholder="Search by name, registration number or state"
         totalLabel="cooperatives"
         onRowClick={(r) => navigate(`/admin/verification/cooperatives/${r.id}`)}
-        defaultSort={{ key: 'last', dir: 'desc' }}
+        defaultSort={{ key: 'created', dir: 'desc' }}
         emptyTitle="No cooperatives registered yet"
         emptyText="Cooperatives appear here when they register."
         filters={[
