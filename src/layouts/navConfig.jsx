@@ -48,7 +48,7 @@ export const NAV = {
       { to: '/admin', label: 'Overview', icon: I(LayoutDashboard), end: true },
       { label: 'User Verification', children: [
         { to: '/admin/verification/users?role=investor', label: 'Investors', icon: I(UserCog) },
-        { to: '/admin/verification/users?role=farmer', label: 'Farmers', icon: I(Sprout) },
+        { to: '/admin/farmers-farms', label: 'Farmers', icon: I(Sprout) },
         { to: '/admin/verification/cooperatives', label: 'Cooperatives', icon: I(Building2) },
       ] },
       { to: '/admin/applications', label: 'Funding Applications', icon: I(ClipboardList) },
@@ -64,7 +64,6 @@ export const NAV = {
       { to: '/admin/reports', label: 'Reports', icon: I(FileBarChart) },
     ],
     more: [
-      { to: '/admin/farmers-farms', label: 'Farmer and Farm Records', icon: I(Sprout) },
       { to: '/admin/notifications', label: 'Notifications', icon: I(Bell) },
     ],
     bottom: [

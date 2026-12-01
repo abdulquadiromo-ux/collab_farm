@@ -126,6 +126,10 @@ export default function FarmersFarms() {
   const fmr = farmers.find((f) => f.id === record) || null;
   const docsFarmRec = farms.find((f) => f.id === docsFarm) || null;
   const live = farmers.filter((f) => f.status !== 'Removed');
+  const farmersOnRecord = accessToken ? apiFarmersMeta.total : live.length;
+  const verifiedFarmerCount = accessToken
+    ? apiFarmers.filter((f) => ['VERIFIED', 'APPROVED', 'APPROVED_ADMIN', 'APPROVED_BY_ADMIN'].includes(String(f.verification_status || '').toUpperCase().replace(/[\s-]+/g, '_'))).length
+    : live.filter((f) => f.identityStatus === 'Verified').length;
   const coopOptions = coops.map((c) => ({ value: c.id, label: c.name }));
 
   const setTab = (id) => setParams(id === 'farmers' ? {} : { tab: id }, { replace: true });
@@ -259,9 +263,9 @@ export default function FarmersFarms() {
 
       <KpiStrip
         cells={[
-          { icon: <Users size={18} />, label: 'Farmers on record', value: live.length, sub: `${farms.length} farms` },
-          { icon: <BadgeCheck size={18} />, label: 'Identity verified', value: live.filter((f) => f.identityStatus === 'Verified').length, sub: 'Checked by a reviewer' },
-          { icon: <Clock size={18} />, label: 'Identity pending', value: live.filter((f) => f.identityStatus === 'Pending').length, sub: 'Not active in a project yet' },
+          { icon: <Users size={18} />, label: 'Farmers on record', value: farmersOnRecord, sub: `${accessToken ? apiFarmers.reduce((count, f) => count + (f.farms || []).length, 0) : farms.length} farms` },
+          { icon: <BadgeCheck size={18} />, label: 'Verified farmers', value: verifiedFarmerCount, sub: 'Approved by a reviewer' },
+          { icon: <Clock size={18} />, label: 'Pending verification', value: accessToken ? pendingMeta.total : live.filter((f) => f.identityStatus === 'Pending').length, sub: 'Awaiting an admin decision' },
           { icon: <AlertTriangle size={18} />, label: 'Possible duplicates', value: live.filter((f) => f.hasDup).length, sub: 'To compare and clear' },
         ]}
       />

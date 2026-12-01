@@ -68,6 +68,11 @@ export default function FarmingProgress() {
       .map((r) => ({ ...r, pkgName: pkgById[r.packageId]?.name || '-' })),
     [data.expenses, packageIds, pkgFilter, pkgById],
   );
+  const milestoneReviewCounts = useMemo(() => ({
+    pending: milestoneRows.filter((m) => m.status === 'Under Review').length,
+    approved: milestoneRows.filter((m) => m.status === 'Approved').length,
+    changes: milestoneRows.filter((m) => m.returned).length,
+  }), [milestoneRows]);
 
   const confirmDeliver = async () => {
     setSaving(true);
@@ -96,6 +101,10 @@ export default function FarmingProgress() {
       render: (m) => (<div><div>{formatDate(m.dueDate)}</div>{m.late && <div className="cell-sub danger-text">Past due</div>}</div>),
     },
     { key: 'status', header: 'Status', render: (m) => (<div className="stack-sm" style={{ alignItems: 'flex-start', gap: 4 }}><StatusPill>{m.status}</StatusPill>{m.returned && <span className="cell-sub">Returned for changes</span>}</div>) },
+    { key: 'adminDecision', header: 'Admin review', render: (m) => {
+      const decision = m.status === 'Approved' ? 'Approved' : m.returned ? 'Changes requested' : m.status === 'Under Review' ? 'In review' : 'Not submitted';
+      return <div><StatusPill>{decision}</StatusPill>{m.reviewedBy && <div className="cell-sub">By {m.reviewedBy}</div>}{m.reviewNotes && <div className="cell-sub admb-clamp">{m.reviewNotes}</div>}</div>;
+    } },
     { key: 'evidenceCount', header: 'Evidence', sortable: true, align: 'center', render: (m) => `${m.evidenceCount} ${m.evidenceCount === 1 ? 'file' : 'files'}` },
     { key: 'submittedBy', header: 'Submitted by', render: (m) => m.submittedBy || <span className="muted">Not submitted</span> },
     {
@@ -153,6 +162,12 @@ export default function FarmingProgress() {
       <Banner tone="green" title="Why this page matters">
         Funding is released in stages (tranches). Each stage opens only when a reviewer approves the evidence for the stage before it. Photos and GPS points help, but a reviewer decides. A late report is recorded as a delay and is not treated as misconduct, and a genuine crop failure is assessed separately from fraud.
       </Banner>
+
+      <KpiStrip columns={3} cells={[
+        { icon: <Truck size={18} />, label: 'Awaiting admin review', value: milestoneReviewCounts.pending, sub: 'Evidence submitted' },
+        { icon: <PackageCheck size={18} />, label: 'Approved by admin', value: milestoneReviewCounts.approved, sub: 'Approval does not release funds' },
+        { icon: <Receipt size={18} />, label: 'Changes requested', value: milestoneReviewCounts.changes, sub: 'Reviewer notes are available on each milestone' },
+      ]} />
 
       <Card>
         <CardHeader title="Package progress" subtitle="Milestones approved and where each package is on the T1 to T4 funding chain." />

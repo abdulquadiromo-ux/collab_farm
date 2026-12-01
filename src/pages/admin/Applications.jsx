@@ -12,6 +12,16 @@ const packageLabel = (key = '') => key
   .replace(/\b\w/g, (letter) => letter.toUpperCase())
   .replace(/^Whats Included$/, "What's Included");
 
+const PACKAGE_LABELS = {
+  expected_roi: 'Expected return on investment', expected_roi_pct: 'Expected return on investment', expectedRoiPct: 'Expected return on investment',
+  cooperative_share: 'Cooperative share', cooperative_share_pct: 'Cooperative share', cooperativeShare: 'Cooperative share', coopSharePct: 'Cooperative share',
+  current_tranche: 'Current tranche', currentTranche: 'Current tranche', package_type: 'Package type', fund_amount: 'Funding amount',
+  minimum_funding_target: 'Minimum funding target', funding_closes_on: 'Funding closes', farming_cycle: 'Farming cycle', short_description: 'Description',
+  expected_return_min: 'Minimum expected return', expected_return_max: 'Maximum expected return',
+};
+const packageFieldLabel = (key) => PACKAGE_LABELS[key] || packageLabel(key);
+const EDITABLE_PACKAGE_FIELDS = new Set(['expected_roi', 'expected_roi_pct', 'expectedRoiPct', 'cooperative_share', 'cooperative_share_pct', 'cooperativeShare', 'coopSharePct']);
+
 const formatCategory = (category = '') => ({
   CROP_FARMING: 'Crop Farming',
   CROP: 'Crop Farming',
@@ -149,12 +159,12 @@ export default function Applications() {
     if (action === 'REJECT' && packageNote.trim().length < 10) { toast('Add a note of at least 10 characters to explain the rejection.', 'error'); return; }
     setPackageDecisionBusy(true);
     try {
+      const original = packageDetail.apiPayload || packageDetail;
+      const changes = Object.fromEntries(Object.entries(packageDraft)
+        .filter(([key, value]) => EDITABLE_PACKAGE_FIELDS.has(key) && JSON.stringify(value) !== JSON.stringify(original[key])));
       const response = await fetch(`${API_BASE_URL}/admin/packages/${encodeURIComponent(packageDetail.id)}/review`, {
         method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, note: packageNote.trim() || null, changes: Object.fromEntries(Object.entries(packageDraft).filter(([key]) => !['funding_plan', 'financial_summary', 'farmers', 'farmers_count', 'farmersCount', 'assigned_farmers', 'investors', 'investors_count', 'investorsCount', 'whats_included', 'cooperative_verification_status', 'cooperativeVerificationStatus', 'cooperative_verified', 'cooperativeVerified', 'cooperative_year_established', 'cooperativeYearEstablished', 'verified_farmers_count', 'verifiedFarmersCount'].includes(key)).map(([key, value]) => {
-          if (typeof packageDetail[key] === 'object' && typeof value === 'string') { try { return [key, JSON.parse(value)]; } catch { return [key, packageDetail[key]]; } }
-          return [key, value];
-        })) }),
+        body: JSON.stringify({ action, note: packageNote.trim() || null, changes }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not submit the package review.'));
@@ -215,7 +225,7 @@ export default function Applications() {
             <td><div className="strong">{item.title || 'Untitled package'}</div><div className="cell-sub">{item.package_type || '—'}</div></td>
             <td><div>{item.cooperative_name || '—'}</div><div className="cell-sub">{item.cooperative_verification_status || ''}</div></td>
             <td><strong>{Number.isFinite(Number(item.fund_amount)) ? formatNaira(Number(item.fund_amount)) : '—'}</strong></td>
-            <td>{item.category || '—'}</td><td>{item.created_at ? formatDate(item.created_at) : item.submitted_at ? formatDate(item.submitted_at) : '—'}</td>
+            <td>{item.category ? formatCategory(item.category) : '—'}</td><td>{item.created_at ? formatDate(item.created_at) : item.submitted_at ? formatDate(item.submitted_at) : '—'}</td>
             <td><StatusPill>{item.review_status || item.status || 'Pending'}</StatusPill></td>
             <td style={{ textAlign: 'right' }}><Button size="sm" onClick={() => openPackage(item, true)}><Eye size={14} />View and review</Button></td>
           </tr>)}{!pendingLoading && !pendingError && pendingPackages.length === 0 && <tr><td colSpan="7" className="muted">No packages are pending admin review.</td></tr>}</tbody>
@@ -233,14 +243,14 @@ export default function Applications() {
             { key: 'name', header: 'Package', sortable: true, render: (r) => <div className="strong">{r.name}</div> },
             { key: 'coopName', header: 'Cooperative', sortable: true },
             { key: 'amount', header: 'Funding amount', align: 'left', sortable: true, render: (r) => <strong>{formatNaira(r.amount)}</strong> },
-            { key: 'category', header: 'Category', sortable: true },
+            { key: 'category', header: 'Category', sortable: true, render: (r) => formatCategory(r.category) },
             { key: 'status', header: 'Status', sortable: true, render: (r) => <StatusPill>{String(r.status).replaceAll('_', ' ')}</StatusPill> },
             { key: 'view', header: '', align: 'right', render: (r) => <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); openPackage(r, isPendingPackage(r)); }}><Eye size={14} />View</Button> },
           ]}
           rowKey="id" pageSize={10} searchKeys={['search']} searchPlaceholder="Search packages or cooperatives" totalLabel="packages"
           onRowClick={(r) => openPackage(r, isPendingPackage(r))}
           filters={[
-            { key: 'category', allLabel: 'All categories', options: [...new Set(allPackages.map((p) => p.category).filter((x) => x !== '—'))].sort() },
+            { key: 'category', allLabel: 'All categories', options: [...new Set(allPackages.map((p) => p.category).filter((x) => x !== '—'))].sort().map((value) => ({ value, label: formatCategory(value) })) },
             { key: 'coopName', allLabel: 'All cooperatives', options: [...new Set(allPackages.map((p) => p.coopName).filter((x) => x !== '—'))].sort() },
             { key: 'status', allLabel: 'All statuses', options: [...new Set(allPackages.map((p) => p.status))].sort() },
           ]}
@@ -251,26 +261,28 @@ export default function Applications() {
       <Modal open={!!packageDetail} wide onClose={() => { if (!packageDecisionBusy) { setPackageDetail(null); setPackageDraft(null); } }} title={packageDetail?.name || 'Package details'}>
         {packageDetail && packageDraft && <div className="modal__body stack">
           <div className="row-wrap"><StatusPill>{String(packageDetail.review_status || packageDetail.current_status || packageDetail.status || 'Unknown').replaceAll('_', ' ')}</StatusPill><span className="small muted">Cooperative: {packageDetail.cooperative_name || packageDetail.coopName || '—'}</span><span className="small muted">Submitted: {packageDetail.created_at || packageDetail.submitted_at ? formatDate(packageDetail.created_at || packageDetail.submitted_at) : '—'}</span></div>
-          <h3 style={{ marginBottom: 0 }}>{packageDetail.__editable ? 'Package information (editable)' : 'Package information'}</h3>
+          <h3 style={{ marginBottom: 0 }}>Package information</h3>
+          {packageDetail.__editable && <p className="small muted">Only expected return on investment and cooperative share can be changed. You can approve the package as submitted if no changes are needed.</p>}
           <div className="form-grid">
-            {Object.entries(packageDraft).filter(([key, value]) => !['id', 'cooperative_id', 'coopId', 'cooperative_name', 'created_at', 'updated_at', 'review_status', 'current_status', 'status', 'apiPayload', '__apiBacked', 'farmers_count', 'farmersCount', 'investors_count', 'investorsCount', 'assigned_farmers', 'investors', 'cooperative_verification_status', 'cooperativeVerificationStatus', 'cooperative_verified', 'cooperativeVerified', 'cooperative_year_established', 'cooperativeYearEstablished', 'verified_farmers_count', 'verifiedFarmersCount'].includes(key) && value != null).map(([key, value]) => {
-              const label = packageLabel(key);
-              if (['funding_plan', 'financial_summary', 'farmers', 'whats_included'].includes(key)) return <section key={key} style={{ gridColumn: '1 / -1' }}>
+            {Object.entries(packageDraft).filter(([key, value]) => !['id', 'cooperative_id', 'coopId', 'cooperative_name', 'created_at', 'updated_at', 'review_status', 'current_status', 'status', 'apiPayload', '__apiBacked', 'funding_plan', 'financial_summary', 'farmers', 'farmers_count', 'farmersCount', 'assigned_farmers', 'investors', 'investors_count', 'investorsCount', 'cooperative_verification_status', 'cooperativeVerificationStatus', 'cooperative_verified', 'cooperativeVerified', 'cooperative_year_established', 'cooperativeYearEstablished', 'verified_farmers_count', 'verifiedFarmersCount'].includes(key) && value != null).map(([key, value]) => {
+              const label = packageFieldLabel(key);
+              if (['funding_plan', 'whats_included'].includes(key)) return <section key={key} style={{ gridColumn: '1 / -1' }}>
                 <h4 className="field__label" style={{ marginBottom: 10 }}>{label}</h4>
                 <PackageSection kind={key} value={value} />
               </section>;
+              if (packageDetail.__editable && EDITABLE_PACKAGE_FIELDS.has(key)) return <TextField key={key} label={label} type="number" min="0" step="0.01" value={value} onChange={(e) => setPackageDraft((d) => ({ ...d, [key]: e.target.value === '' ? '' : Number(e.target.value) }))} />;
               if (typeof packageDetail[key] === 'object') {
                 const json = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
                 return <div key={key} style={{ gridColumn: '1 / -1' }}>
-                  {packageDetail.__editable ? <TextAreaField label={label} rows={Math.min(12, Math.max(4, json.split('\n').length))} value={typeof value === 'string' ? value : json} onChange={(e) => setPackageDraft((d) => ({ ...d, [key]: e.target.value }))} /> : <div><div className="field__label">{label}</div><PackageValue value={value} field={key} /></div>}
+                  <div><div className="field__label">{label}</div><PackageValue value={value} field={key} /></div>
                 </div>;
               }
               if (typeof value === 'string' && /^https?:\/\//i.test(value) && /(document|file|url|image|proof|attachment)/i.test(key)) return <div key={key}><div className="field__label">{label}</div><PackageValue value={value} field={key} /></div>;
-              return packageDetail.__editable ? <TextField key={key} label={label} type={/date/.test(key) ? 'date' : typeof value === 'number' ? 'number' : 'text'} value={value} onChange={(e) => setPackageDraft((d) => ({ ...d, [key]: typeof value === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value }))} /> : <div key={key}><div className="field__label">{label}</div><PackageValue value={value} field={key} /></div>;
+              return <div key={key}><div className="field__label">{label}</div><PackageValue value={value} field={key} /></div>;
             })}
           </div>
           {packageDetail.__editable && <>
-            <TextAreaField label="Review note" hint="A note is required when rejecting the package." rows={3} value={packageNote} onChange={(e) => setPackageNote(e.target.value)} placeholder="Add a note for the cooperative" />
+            <TextAreaField label="Review note" hint="A note is required when rejecting. Changes to other package details are not accepted." rows={3} value={packageNote} onChange={(e) => setPackageNote(e.target.value)} placeholder="Add a note for the cooperative" />
             <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
               <Button variant="danger-outline" loading={packageDecisionBusy} onClick={() => decidePackage('REJECT')}><X size={14} />Reject</Button>
               <Button loading={packageDecisionBusy} onClick={() => decidePackage('APPROVE')}><Check size={14} />Approve</Button>

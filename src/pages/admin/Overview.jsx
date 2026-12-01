@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Building2, Wallet, Banknote, Scale, ClipboardList, UserCog, TrendingUp, AlertTriangle, MessageSquareWarning, ArrowRight, Landmark, ShieldCheck, FileBarChart, ScrollText, Info } from 'lucide-react';
+import { Users, Building2, PackageCheck, BadgeCheck, Banknote, Scale, ClipboardList, UserCog, TrendingUp, AlertTriangle, MessageSquareWarning, ArrowRight, Landmark, FileBarChart, ScrollText, Info } from 'lucide-react';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
-import { Card, CardHeader, KpiCard, KpiStrip, PageHeader, PageSkeleton, Banner, Progress, Avatar, LinkButton, EmptyState } from '../../components/ui/index.js';
+import { Card, CardHeader, KpiCard, PageHeader, PageSkeleton, Banner, Avatar, LinkButton, EmptyState } from '../../components/ui/index.js';
 import { DonutChart, BarChart } from '../../components/charts/Charts.jsx';
 import { formatNaira, formatNumber, percent, relativeTime } from '../../utils/format.js';
 import { platformStats, packageStatusGroups, adminFunctionOf } from '../../components/adma/helpers.js';
@@ -32,24 +32,22 @@ export default function Overview() {
 
   const myFn = adminFunctionOf(user);
 
-  const confirmedPct = percent(s.confirmed, s.committed);
   const disbursedPct = percent(s.disbursed, s.confirmed);
-  const reconciledPct = percent(s.reconciled, s.disbursed);
+  const reconciledPct = percent(s.reconciled, s.confirmed);
   const bars = [
-    { label: 'Committed', value: 100, tone: 'gold' },
-    { label: 'Confirmed', value: confirmedPct, tone: 'green' },
-    { label: 'Disbursed', value: percent(s.disbursed, s.committed), tone: 'green' },
-    { label: 'Reconciled', value: percent(s.reconciled, s.committed), tone: 'gold' },
+    { label: 'Invested', value: s.confirmed > 0 ? 100 : 0, tone: 'gold' },
+    { label: 'Disbursed', value: disbursedPct, tone: 'green' },
+    { label: 'Reconciled', value: reconciledPct, tone: 'green' },
   ];
 
   const q = s.queues;
   const queues = [
     { icon: <UserCog size={20} />, label: 'Users awaiting verification', count: q.users, hint: 'Registrations to check', to: '/admin/verification/users' },
-    { icon: <Building2 size={20} />, label: 'Cooperatives under review', count: q.coops, hint: 'Documents to verify', to: '/admin/verification/cooperatives' },
+    { icon: <Building2 size={20} />, label: 'Cooperatives awaiting review', count: q.coops, hint: 'Documents to verify', to: '/admin/verification/cooperatives' },
     { icon: <ClipboardList size={20} />, label: 'Applications to review', count: q.applications, hint: 'Funding requests and budget changes', to: '/admin/applications' },
     { icon: <TrendingUp size={20} />, label: 'Milestones awaiting approval', count: q.milestones, hint: 'Evidence to check', to: '/admin/milestones' },
     { icon: <Banknote size={20} />, label: 'Disbursements awaiting approval', count: q.disbursements, hint: q.needSecond ? `${q.needSecond} need a second approver` : 'Payments to authorise', to: '/admin/disbursements' },
-    { icon: <Scale size={20} />, label: 'Reconciliation exceptions', count: q.reconciliation, hint: 'Records that do not yet match the partner', to: '/admin/reconciliation' },
+    { icon: <Scale size={20} />, label: 'Reconciliations', count: q.reconciliation, hint: 'Records to match against the partner', to: '/admin/reconciliation' },
     { icon: <AlertTriangle size={20} />, label: 'Open risk cases', count: q.risk, hint: q.riskEscalated ? `${q.riskEscalated} escalated` : 'Cases being reviewed', to: '/admin/risk-alerts' },
     { icon: <MessageSquareWarning size={20} />, label: 'Open complaints', count: q.complaints, hint: 'Waiting for triage or a reply', to: '/admin/complaints' },
   ];
@@ -75,35 +73,18 @@ export default function Overview() {
 
       <div className="kpi-grid">
         <KpiCard icon={<Users size={18} />} label="Registered users" value={formatNumber(s.totalUsers)}>
-          <ul className="adma-split">
-            {s.byRole.map((r) => <li key={r.label}><span>{r.label}</span><strong>{formatNumber(r.value)}</strong></li>)}
-          </ul>
+          <div className="cell-sub">Across all user roles</div>
         </KpiCard>
-        <KpiCard icon={<Building2 size={18} />} label="Verified cooperatives" value={`${s.verifiedCoops} of ${s.totalCoops}`}>
-          <Progress value={percent(s.verifiedCoops, s.totalCoops)} label="Verified cooperatives" />
-          <div className="cell-sub">{s.totalCoops - s.verifiedCoops} not yet verified. Investors verified: {s.verifiedInvestors} of {s.totalInvestors}.</div>
+        <KpiCard icon={<Building2 size={18} />} label="Verified cooperatives" value={formatNumber(s.verifiedCoops)}>
+          <div className="cell-sub">Of {formatNumber(s.totalCoops)} registered</div>
         </KpiCard>
-        <KpiCard icon={<Wallet size={18} />} label="Commitments vs confirmed receipts" value={formatNaira(s.committed)} tone="gold">
-          <Progress value={confirmedPct} tone="dark" label="Confirmed share of commitments" />
-          <div className="cell-sub">Confirmed received by the partner: <strong>{formatNaira(s.confirmed)}</strong> ({confirmedPct}%). Still waiting: {formatNaira(Math.max(0, s.committed - s.confirmed))}.</div>
+        <KpiCard icon={<BadgeCheck size={18} />} label="Verified investors" value={formatNumber(s.verifiedInvestors)}>
+          <div className="cell-sub">Of {formatNumber(s.totalInvestors)} registered</div>
         </KpiCard>
-        <KpiCard icon={<Banknote size={18} />} label="Amount disbursed and reconciled" value={formatNaira(s.disbursed)}>
-          <Progress value={reconciledPct} tone="dark" label="Reconciled share of disbursements" />
-          <div className="cell-sub">Reconciled with the partner: <strong>{formatNaira(s.reconciled)}</strong> ({reconciledPct}%). Reconciled means our record and the partner&apos;s record agree.</div>
+        <KpiCard icon={<PackageCheck size={18} />} label="Verified packages" value={formatNumber(s.verifiedPackages)}>
+          <div className="cell-sub">Approved and available projects</div>
         </KpiCard>
       </div>
-
-      <KpiStrip
-        columns={6}
-        cells={[
-          { icon: <ClipboardList size={18} />, label: 'Projects submitted', value: s.projects.submitted, sub: 'Waiting for a decision' },
-          { icon: <ShieldCheck size={18} />, label: 'Approved', value: s.projects.approved, sub: 'Approved or open for funding' },
-          { icon: <TrendingUp size={18} />, label: 'Active', value: s.projects.active, sub: 'Money released, farming under way' },
-          { icon: <Landmark size={18} />, label: 'Completed', value: s.projects.completed, sub: 'Harvest and settlement done' },
-          { icon: <AlertTriangle size={18} />, label: 'Paused or suspended', value: s.projects.suspended, sub: 'New payments on hold' },
-          { icon: <Wallet size={18} />, label: 'Outstanding obligations', value: formatNaira(s.outstanding, { compact: true }), sub: `${formatNaira(s.outstanding)} due, of which ${formatNaira(s.outstandingOverdue)} overdue` },
-        ]}
-      />
 
       <section aria-labelledby="queue-title" className="stack">
         <div>
@@ -124,9 +105,9 @@ export default function Overview() {
               {groups.length ? <DonutChart data={groups.map((g) => ({ ...g, display: String(g.value) }))} total={String(data.packages.length)} size={200} /> : <EmptyState title="No packages yet" />}
             </div>
             <div>
-              <h3 className="adma-minor">Committed, confirmed, disbursed</h3>
+              <h3 className="adma-minor">Invested, disbursed, reconciled</h3>
               <BarChart data={bars} height={240} unit="%" />
-              <p className="caption muted">Each bar is a share of total commitments. Committed {formatNaira(s.committed)}, confirmed {formatNaira(s.confirmed)}, disbursed {formatNaira(s.disbursed)}, reconciled {formatNaira(s.reconciled)}.</p>
+              <p className="caption muted">Invested {formatNaira(s.confirmed)}; disbursed {formatNaira(s.disbursed)}; reconciled {formatNaira(s.reconciled)}. Bars show each amount as a share of confirmed investment.</p>
             </div>
           </div>
           <div className="adma-glossary">
@@ -156,14 +137,6 @@ export default function Overview() {
         </Card>
       </div>
 
-      <Card tone="green" className="adma-sod">
-        <CardHeader title="Separation of duties" subtitle="Different administrators review, approve and authorise payments." />
-        <ol className="adma-chain" aria-label="Approval chain">
-          {['Cooperative submits', 'Project reviewer approves', 'Milestone reviewer checks evidence', 'Payment approver authorises', 'Financial partner pays and confirms', 'System reconciles'].map((step, i) => (
-            <li key={step}><span className="adma-chain__n">{i + 1}</span>{step}</li>
-          ))}
-        </ol>
-      </Card>
     </div>
   );
 }

@@ -371,8 +371,11 @@ export function platformStats(data) {
   const distOutstanding = sum(data.distributions.filter((d) => d.status !== 'Confirmed'), (d) => Math.max(0, d.amountDue - d.amountPaid));
   const distOverdue = sum(data.distributions.filter((d) => d.status === 'Overdue'), (d) => Math.max(0, d.amountDue - d.amountPaid));
   const farmerOwed = sum(data.obligations.filter((o) => o.type === 'Repayment' && o.status !== 'Confirmed'), (o) => o.amount);
-  const verifiedCoops = data.cooperatives.filter((c) => c.status === 'Verified').length;
-  const verifiedInvestors = data.investors.filter((i) => i.status === 'Verified').length;
+  const isVerified = (status) => ['VERIFIED', 'APPROVED', 'APPROVED_ADMIN', 'APPROVED_BY_ADMIN'].includes(String(status || '').toUpperCase().replace(/[\s-]+/g, '_'));
+  const verifiedCoops = data.cooperatives.filter((c) => isVerified(c.verification_status || c.status)).length;
+  const verifiedInvestors = data.investors.filter((i) => isVerified(i.verification_status || i.status)).length;
+  const verifiedPackageStatuses = new Set(['VERIFIED', 'APPROVED', 'APPROVED_ADMIN', 'APPROVED_BY_ADMIN', 'OPEN_FOR_FUNDING', 'FUNDING_TARGET_REACHED', 'READY_FOR_DISBURSEMENT', 'ACTIVE', 'PAUSED', 'COMPLETED']);
+  const verifiedPackages = data.packages.filter((p) => [p.current_status, p.review_status, p.status].some((status) => verifiedPackageStatuses.has(String(status || '').toUpperCase().replace(/[\s-]+/g, '_')))).length;
 
   const queues = {
     users: verificationSubjects(data).filter((s) => ['Submitted', 'Under Review'].includes(s.status)).length,
@@ -386,7 +389,7 @@ export function platformStats(data) {
     riskEscalated: data.riskCases.filter((r) => r.status === 'Escalated').length,
     complaints: data.complaints.filter((c) => c.status !== 'Resolved').length,
   };
-  return { byRole, totalUsers: sum(byRole, (r) => r.value), verifiedCoops, totalCoops: data.cooperatives.length, verifiedInvestors, totalInvestors: data.investors.length, projects, committed, confirmed, disbursed, reconciled, outstanding: distOutstanding + farmerOwed, outstandingOverdue: distOverdue, queues };
+  return { byRole, totalUsers: sum(byRole, (r) => r.value), verifiedCoops, totalCoops: data.cooperatives.length, verifiedInvestors, totalInvestors: data.investors.length, verifiedPackages, projects, committed, confirmed, disbursed, reconciled, outstanding: distOutstanding + farmerOwed, outstandingOverdue: distOverdue, queues };
 }
 
 // Funding pipeline grouping used by the donut.
