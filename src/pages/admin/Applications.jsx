@@ -129,7 +129,7 @@ export default function Applications() {
 
   const allPackages = useMemo(() => {
     const coopName = (pkg) => pkg.cooperative_name || data.cooperatives.find((c) => c.id === (pkg.cooperative_id || pkg.coopId))?.name || '—';
-    const source = [...data.packages, ...apiPackages, ...pendingPackages];
+    const source = [...apiPackages, ...pendingPackages, ...data.packages];
     const seen = new Set();
     return source.filter((pkg) => pkg?.id && !seen.has(String(pkg.id)) && seen.add(String(pkg.id))).map((pkg) => ({
       ...pkg, coopName: coopName(pkg), name: pkg.title || pkg.name || 'Untitled package',
@@ -156,7 +156,7 @@ export default function Applications() {
 
   const decidePackage = async (action) => {
     if (!packageDetail || !accessToken) return;
-    if (action === 'REJECT' && packageNote.trim().length < 10) { toast('Add a note of at least 10 characters to explain the rejection.', 'error'); return; }
+    if (['REJECT', 'PROPOSE_EDITS'].includes(action) && packageNote.trim().length < 10) { toast(`Add a note of at least 10 characters to ${action === 'REJECT' ? 'explain the rejection' : 'describe the requested changes'}.`, 'error'); return; }
     setPackageDecisionBusy(true);
     try {
       const original = packageDetail.apiPayload || packageDetail;
@@ -169,7 +169,7 @@ export default function Applications() {
       };
       // The review endpoint validates `changes` as a full package payload, even
       // when the reviewer only wants to approve the existing values.
-      const changes = {
+      const packageChanges = {
         title: packageValue('title', 'name'),
         package_type: packageValue('package_type', 'tier'),
         category: packageValue('category'),
@@ -183,6 +183,7 @@ export default function Applications() {
         expected_output: packageValue('expected_output', 'expectedOutput'),
         expected_return_min: packageValue('expected_return_min', 'return_low', 'returnLow'),
         expected_return_max: packageValue('expected_return_max', 'return_high', 'returnHigh'),
+        farming_cycle: packageValue('farming_cycle', 'farmingCycle'),
         short_description: packageValue('short_description', 'description'),
         tenure_months: packageValue('tenure_months', 'tenureMonths'),
         expected_roi: packageValue('expected_roi', 'expected_roi_pct', 'expectedRoiPct'),
@@ -190,13 +191,23 @@ export default function Applications() {
         whats_included: packageValue('whats_included', 'budget'),
         farmers: packageValue('farmers', 'assigned_farmers'),
       };
+      const editableChanges = Object.fromEntries(Object.entries(packageDraft)
+        .filter(([key, value]) => EDITABLE_PACKAGE_FIELDS.has(key) && JSON.stringify(value) !== JSON.stringify(original[key])));
+      const changes = Object.keys(editableChanges).length || action === 'PROPOSE_EDITS' ? packageChanges : null;
       const response = await fetch(`${API_BASE_URL}/admin/packages/${encodeURIComponent(packageDetail.id)}/review`, {
         method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, note: packageNote.trim() || null, changes }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not submit the package review.'));
-      toast(`Package ${action === 'APPROVE' ? 'approved' : 'rejected'}.`);
+      const reviewedPackage = payload.data || payload;
+      setApiPackages((current) => {
+        const exists = current.some((item) => String(item.id) === String(packageDetail.id));
+        return exists
+          ? current.map((item) => String(item.id) === String(packageDetail.id) ? { ...item, ...reviewedPackage } : item)
+          : [{ ...reviewedPackage, __apiBacked: true }, ...current];
+      });
+      toast(action === 'APPROVE' ? 'Package approved.' : action === 'REJECT' ? 'Package rejected.' : 'Changes requested from the cooperative.');
       setPendingPackages((current) => current.filter((item) => String(item.id) !== String(packageDetail.id)));
       setPendingMeta((current) => ({ ...current, total: Math.max(0, current.total - 1) }));
       setPackageDetail(null); setPackageDraft(null); setPackageNote('');
@@ -209,7 +220,7 @@ export default function Applications() {
     setPackageDetail({ ...pkg, __editable: editable });
     setPackageDraft({ ...(pkg.apiPayload || pkg) });
     setPackageNote('');
-    if (pkg.__apiBacked || pendingPackages.some((item) => String(item.id) === String(pkg.id))) {
+    if (pkg.__apiBacked) {
       try {
         const response = await fetch(`${API_BASE_URL}/packages/${encodeURIComponent(pkg.id)}`, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } });
         const payload = await response.json().catch(() => ({}));
@@ -310,8 +321,9 @@ export default function Applications() {
             })}
           </div>
           {packageDetail.__editable && <>
-            <TextAreaField label="Review note" hint="A note is required when rejecting. Changes to other package details are not accepted." rows={3} value={packageNote} onChange={(e) => setPackageNote(e.target.value)} placeholder="Add a note for the cooperative" />
+            <TextAreaField label="Review note" hint="A note is required when rejecting or requesting changes. Only expected return and cooperative share can be changed." rows={3} value={packageNote} onChange={(e) => setPackageNote(e.target.value)} placeholder="Add a note for the cooperative" />
             <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
+              <Button variant="outline" loading={packageDecisionBusy} onClick={() => decidePackage('PROPOSE_EDITS')}>Request changes</Button>
               <Button variant="danger-outline" loading={packageDecisionBusy} onClick={() => decidePackage('REJECT')}><X size={14} />Reject</Button>
               <Button loading={packageDecisionBusy} onClick={() => decidePackage('APPROVE')}><Check size={14} />Approve</Button>
             </div>

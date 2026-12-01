@@ -20,6 +20,9 @@ export default function UserVerification() {
   const [pendingMeta, setPendingMeta] = useState({ page: 1, page_size: 12, total: 0, total_pages: 0 });
   const [pendingLoading, setPendingLoading] = useState(false);
   const [pendingError, setPendingError] = useState('');
+  const [allInvestors, setAllInvestors] = useState([]);
+  const [investorDirectoryLoading, setInvestorDirectoryLoading] = useState(false);
+  const [investorDirectoryError, setInvestorDirectoryError] = useState('');
   const [reviewing, setReviewing] = useState(null);
   const [viewing, setViewing] = useState(null);
   const [reviewBusy, setReviewBusy] = useState(false);
@@ -42,6 +45,43 @@ export default function UserVerification() {
 
   useEffect(() => { loadPending(1); }, [accessToken]);
 
+  useEffect(() => {
+    if (!accessToken || roleFilter !== 'investor') return undefined;
+    const controller = new AbortController();
+    const loadInvestors = async () => {
+      setInvestorDirectoryLoading(true);
+      setInvestorDirectoryError('');
+      try {
+        const headers = { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' };
+        const records = [];
+        let page = 1;
+        let totalPages = 1;
+        while (page <= totalPages) {
+          const response = await fetch(`${API_BASE_URL}/admin/investors?page=${page}&page_size=100`, { headers, signal: controller.signal });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not load all investors.'));
+          const body = payload.data || payload;
+          const items = Array.isArray(body) ? body : Array.isArray(body.items) ? body.items : Array.isArray(body.investors) ? body.investors : [];
+          records.push(...items);
+          const reportedPages = Number(body.total_pages || body.pages || payload.total_pages || 0);
+          const total = Number(body.total || payload.total || 0);
+          totalPages = Math.max(page, reportedPages || Math.ceil(total / 100) || 1);
+          page += 1;
+        }
+        if (!controller.signal.aborted) setAllInvestors(records);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setAllInvestors([]);
+          setInvestorDirectoryError(error.message || 'Could not load all investors.');
+        }
+      } finally {
+        if (!controller.signal.aborted) setInvestorDirectoryLoading(false);
+      }
+    };
+    loadInvestors();
+    return () => controller.abort();
+  }, [accessToken, roleFilter]);
+
   const submitReview = async (note) => {
     if (!reviewing || !accessToken) return;
     setReviewBusy(true);
@@ -60,11 +100,25 @@ export default function UserVerification() {
     finally { setReviewBusy(false); }
   };
 
-  const rows = useMemo(() => verificationSubjects(data).map((s) => {
+  const rows = useMemo(() => {
+    if (roleFilter === 'investor') return allInvestors.map((investor) => {
+      const email = investor.email || investor.profile?.email || '';
+      const reviewed = reviewedInvestors[String(email).toLowerCase()];
+      const status = normaliseVerificationStatus(reviewed?.verification_status || investor.verification_status || investor.status) || reviewed?.verification_status || investor.verification_status || investor.status || 'Unknown';
+      const name = [investor.first_name || investor.profile?.first_name, investor.last_name || investor.profile?.last_name].filter(Boolean).join(' ')
+        || investor.full_name || investor.name || email || 'Unnamed investor';
+      return {
+        id: investor.id || investor.investor_id || investor.profile?.id,
+        name, email, role: 'investor', submittedAt: investor.created_at || investor.registered_at || investor.createdAt || null,
+        status, text: `${name} ${email} Investor`,
+      };
+    });
+    return verificationSubjects(data).map((s) => {
     const reviewed = s.role === 'investor' ? reviewedInvestors[String(s.email || '').toLowerCase()] : null;
     const status = reviewed ? (normaliseVerificationStatus(reviewed.verification_status) || reviewed.verification_status || s.status) : s.status;
     return { ...s, status, text: `${s.name} ${s.email} ${ROLE_LABEL[s.role] || s.role}` };
-  }).filter((r) => !['investor', 'farmer'].includes(roleFilter) || r.role === roleFilter), [data, roleFilter, reviewedInvestors]);
+    }).filter((r) => !['investor', 'farmer'].includes(roleFilter) || r.role === roleFilter);
+  }, [allInvestors, data, roleFilter, reviewedInvestors]);
 
   if (loading) return <PageSkeleton />;
 
@@ -84,7 +138,9 @@ export default function UserVerification() {
     { key: 'role', header: 'Role', sortable: true, render: (r) => <span className="adma-role">{ROLE_LABEL[r.role] || r.role}</span> },
     { key: 'submittedAt', header: 'Submitted', sortable: true, sortValue: (r) => r.submittedAt || '', render: (r) => (r.submittedAt ? formatDate(r.submittedAt) : <span className="muted">Not recorded</span>) },
     { key: 'status', header: 'Status', sortable: true, render: (r) => <StatusPill>{r.status}</StatusPill> },
-    { key: 'go', header: '', align: 'right', render: (r) => <LinkButton to={`/admin/verification/users/${r.id}`} variant="outline" size="sm" onClick={(e) => e.stopPropagation()}>Review <ArrowRight size={14} /></LinkButton> },
+    { key: 'go', header: '', align: 'right', render: (r) => roleFilter === 'investor'
+      ? <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); const investor = allInvestors.find((item) => String(item.id || item.investor_id || item.profile?.id) === String(r.id)); if (investor) setViewing(investor); }}>Details</Button>
+      : <LinkButton to={`/admin/verification/users/${r.id}`} variant="outline" size="sm" onClick={(e) => e.stopPropagation()}>Review <ArrowRight size={14} /></LinkButton> },
   ];
 
   return (
@@ -119,6 +175,8 @@ export default function UserVerification() {
         </table></div>{pendingMeta.total_pages > 1 && <div className="pagination-bar"><span className="muted">Page {pendingMeta.page} of {pendingMeta.total_pages}</span><div className="row-wrap"><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page <= 1} onClick={() => loadPending(pendingMeta.page - 1)}><ChevronLeft size={14} />Previous</Button><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page >= pendingMeta.total_pages} onClick={() => loadPending(pendingMeta.page + 1)}>Next<ChevronRight size={14} /></Button></div></div>}</div>
       </section>}
 
+      {roleFilter === 'investor' && investorDirectoryError && <Banner tone="danger" title="Investor directory unavailable">{investorDirectoryError}</Banner>}
+
       <ReasonDialog
         open={!!reviewing} onClose={() => !reviewBusy && setReviewing(null)} onConfirm={submitReview}
         title={`${reviewing?.approved ? 'Approve' : 'Reject'} ${reviewing?.first_name || 'investor'} ${reviewing?.last_name || ''}?`}
@@ -134,20 +192,25 @@ export default function UserVerification() {
       <DataTable
         key={roleFilter || 'all'}
         rows={rows}
+        loading={roleFilter === 'investor' && investorDirectoryLoading}
         columns={columns}
         rowKey="id"
         pageSize={10}
         searchKeys={["text"]}
         searchPlaceholder="Search by name or email"
-        totalLabel="people"
-        onRowClick={open}
+        totalLabel={roleFilter === 'investor' ? 'investors' : 'people'}
+        onRowClick={roleFilter === 'investor'
+          ? (row) => { const investor = allInvestors.find((item) => String(item.id || item.investor_id || item.profile?.id) === String(row.id)); if (investor) setViewing(investor); }
+          : open}
         defaultSort={{ key: 'submittedAt', dir: 'desc' }}
-        emptyTitle="No registrations to verify"
-        emptyText="New investor and farmer registrations will appear here."
-        filters={[
-          { key: 'role', allLabel: 'All roles', options: [{ value: 'investor', label: 'Investor' }, { value: 'farmer', label: 'Farmer' }, { value: 'cooperative', label: 'Cooperative' }] },
-          { key: 'status', allLabel: 'All statuses', options: VERIFICATION_STATUSES },
-        ]}
+        emptyTitle={roleFilter === 'investor' ? 'No investors found' : 'No registrations to verify'}
+        emptyText={roleFilter === 'investor' ? 'All platform investors will appear here.' : 'New investor and farmer registrations will appear here.'}
+        filters={roleFilter === 'investor'
+          ? [{ key: 'status', allLabel: 'All statuses', options: [...VERIFICATION_STATUSES, 'Draft'] }]
+          : [
+            { key: 'role', allLabel: 'All roles', options: [{ value: 'investor', label: 'Investor' }, { value: 'farmer', label: 'Farmer' }, { value: 'cooperative', label: 'Cooperative' }] },
+            { key: 'status', allLabel: 'All statuses', options: VERIFICATION_STATUSES },
+          ]}
       />
     </div>
   );
