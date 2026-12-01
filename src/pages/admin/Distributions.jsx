@@ -70,7 +70,7 @@ export default function Distributions() {
 
   const columns = [
     {
-      key: 'ref', header: 'Distribution', sortable: true, render: (d) => (
+      key: 'ref', header: 'Settlement', sortable: true, render: (d) => (
         <div>
           <button type="button" className="strong admb-linkbtn" onClick={(e) => { e.stopPropagation(); open(d.id); }}>{d.ref}</button>
           <div className="cell-sub"><PkgLink id={d.packageId} name={d.pkgLabel} /></div>
@@ -131,23 +131,23 @@ export default function Distributions() {
 
   return (
     <div className="page">
-      <PageHeader title="Distributions" subtitle="Check, approve and record what investors are paid back. Each payment follows the signed agreement." />
+      <PageHeader title="Settlement" subtitle="Check, approve and record what investors are paid back. Each payment follows the signed agreement." />
       <ActingAs user={user} />
 
-      <Banner tone="info" title="Three rules for every distribution">
+      <Banner tone="info" title="Three rules for every settlement">
         Repayment of capital is not profit. A recorded sale is not money received until the financial partner confirms it. Amounts follow the agreement and are never a guaranteed return.
       </Banner>
 
       <KpiStrip cells={[
-        { icon: <CalendarClock size={18} />, label: 'Due', value: formatNaira(sum(dueRows, (d) => outstanding(d))), sub: `${dueRows.length} distribution${dueRows.length === 1 ? '' : 's'} not yet late` },
-        { icon: <CheckCircle2 size={18} />, label: 'Paid', value: formatNaira(sum(paidRows, (d) => d.amountPaid || 0)), sub: `${paidRows.length} distribution${paidRows.length === 1 ? '' : 's'} confirmed` },
-        { icon: <AlertTriangle size={18} />, label: 'Overdue', value: formatNaira(sum(lateRows, (d) => outstanding(d))), sub: `${lateRows.length} distribution${lateRows.length === 1 ? '' : 's'} late` },
+        { icon: <CalendarClock size={18} />, label: 'Due', value: formatNaira(sum(dueRows, (d) => outstanding(d))), sub: `${dueRows.length} settlement${dueRows.length === 1 ? '' : 's'} not yet late` },
+        { icon: <CheckCircle2 size={18} />, label: 'Paid', value: formatNaira(sum(paidRows, (d) => d.amountPaid || 0)), sub: `${paidRows.length} settlement${paidRows.length === 1 ? '' : 's'} confirmed` },
+        { icon: <AlertTriangle size={18} />, label: 'Overdue', value: formatNaira(sum(lateRows, (d) => outstanding(d))), sub: `${lateRows.length} settlement${lateRows.length === 1 ? '' : 's'} late` },
         { icon: <Scale size={18} />, label: 'Disputed', value: formatNaira(sum(disputedRows, (d) => d.disputed || 0)), sub: `${disputedRows.length} open dispute${disputedRows.length === 1 ? '' : 's'}` },
       ]}
       />
 
       <Glossary terms={[
-        ['Distribution', 'Money paid back to an investor under the signed agreement. It is either a capital repayment or a profit share.'],
+        ['Settlement', 'Money paid back to an investor under the signed agreement. It is either a capital repayment or a profit share.'],
         ['Capital repayment', 'The investor\'s own money coming back. It is not profit and not a return.'],
         ['Profit share', 'A share of distributable profit, worked out from sales and costs that have been confirmed. It can be lower than hoped, and is not guaranteed.'],
         ['Distributable profit', 'Confirmed sales, less eligible costs and other deductions such as buyer deductions and reserves.'],
@@ -161,9 +161,9 @@ export default function Distributions() {
         columns={columns}
         rows={filtered}
         pageSize={8}
-        totalLabel="distributions"
-        emptyTitle="No distributions match"
-        emptyText="Try clearing a filter. Distributions appear here when a project's repayment or profit share falls due."
+        totalLabel="settlements"
+        emptyTitle="No settlements match"
+        emptyText="Try clearing a filter. Settlements appear here when a project's repayment or profit share falls due."
         onRowClick={(d) => open(d.id)}
         toolbarLeft={<SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder="Search reference, project or investor" />}
         toolbarExtra={(

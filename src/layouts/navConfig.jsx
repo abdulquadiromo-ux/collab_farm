@@ -59,7 +59,7 @@ export const NAV = {
       { to: '/admin/monitoring', label: 'Project Monitoring', icon: I(Activity) },
       { to: '/admin/risk-alerts', label: 'Risk Alerts', icon: I(AlertTriangle) },
       { to: '/admin/complaints', label: 'Complaints', icon: I(MessageSquareWarning) },
-      { to: '/admin/distributions', label: 'Distributions', icon: I(Landmark) },
+      { to: '/admin/distributions', label: 'Settlement', icon: I(Landmark) },
       { to: '/admin/audit-logs', label: 'Audit Logs', icon: I(ScrollText) },
       { to: '/admin/reports', label: 'Reports', icon: I(FileBarChart) },
     ],
