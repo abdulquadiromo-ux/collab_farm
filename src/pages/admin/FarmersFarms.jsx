@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Users, BadgeCheck, Clock, AlertTriangle, FileText, Eye, Flag, FlagOff, CopyCheck, Power, PowerOff } from 'lucide-react';
 import { useApp, useSimulatedLoad, simulate } from '../../context/AppContext.jsx';
-import { PageHeader, PageSkeleton, DataTable, StatusPill, Avatar, Banner, KpiStrip, Tabs, Button, ConfirmDialog, Modal, InfoList, KebabMenu } from '../../components/ui/index.js';
+import { PageHeader, PageSkeleton, DataTable, StatusPill, Avatar, Banner, KpiStrip, Tabs, Button, ConfirmDialog, Modal, InfoList, KebabMenu, SearchInput, FilterSelect } from '../../components/ui/index.js';
 import { formatDate, formatNaira } from '../../utils/format.js';
 import { maskNin, farmerFlags, farmerAgreement, farmDocState, todayIso, nowIso, lc, slug } from '../../components/adma/helpers.js';
 import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
@@ -42,9 +42,12 @@ export default function FarmersFarms() {
   const [docsFarm, setDocsFarm] = useState(null); // farm id
   const [toggleFarm, setToggleFarm] = useState(null); // farm
   const [apiFarmers, setApiFarmers] = useState([]);
-  const [apiFarmersMeta, setApiFarmersMeta] = useState({ page: 1, page_size: 100, total: 0, total_pages: 0 });
+  const [apiFarmersMeta, setApiFarmersMeta] = useState({ page: 1, page_size: 12, total: 0, total_pages: 0 });
   const [apiFarmersLoading, setApiFarmersLoading] = useState(false);
   const [apiFarmersError, setApiFarmersError] = useState('');
+  const [adminSearch, setAdminSearch] = useState('');
+  const [adminFarmingCategory, setAdminFarmingCategory] = useState('');
+  const [adminCooperativeId, setAdminCooperativeId] = useState('');
   const [pendingFarmers, setPendingFarmers] = useState([]);
   const [pendingMeta, setPendingMeta] = useState({ page: 1, page_size: 12, total: 0, total_pages: 0 });
   const [pendingLoading, setPendingLoading] = useState(false);
@@ -74,11 +77,15 @@ export default function FarmersFarms() {
     if (!accessToken) return;
     setApiFarmersLoading(true); setApiFarmersError('');
     try {
-      const response = await fetch(`${API_BASE_URL}/admin/farmers?page=${page}&page_size=100`, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } });
+      const query = new URLSearchParams({ page: String(page), page_size: '12' });
+      if (adminSearch.trim()) query.set('search', adminSearch.trim());
+      if (adminFarmingCategory) query.set('farming_category', adminFarmingCategory);
+      if (adminCooperativeId) query.set('cooperative_id', adminCooperativeId);
+      const response = await fetch(`${API_BASE_URL}/admin/farmers?${query}`, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not load farmers.'));
       setApiFarmers(Array.isArray(payload.items) ? payload.items : []);
-      setApiFarmersMeta({ page: payload.page || page, page_size: payload.page_size || 100, total: payload.total || 0, total_pages: payload.total_pages || 0 });
+      setApiFarmersMeta({ page: payload.page || page, page_size: payload.page_size || 12, total: payload.total || 0, total_pages: payload.total_pages || 0 });
     } catch (error) { setApiFarmersError(error.message || 'Could not load farmers.'); }
     finally { setApiFarmersLoading(false); }
   };
@@ -94,7 +101,12 @@ export default function FarmersFarms() {
     } catch (error) { setPendingError(error.message || 'Could not load pending farmer reviews.'); }
     finally { setPendingLoading(false); }
   };
-  useEffect(() => { if (accessToken) { loadAdminFarmers(1); loadPendingFarmers(1); } }, [accessToken]);
+  useEffect(() => { if (accessToken) loadPendingFarmers(1); }, [accessToken]);
+  useEffect(() => {
+    if (!accessToken) return undefined;
+    const timer = setTimeout(() => loadAdminFarmers(1), 300);
+    return () => clearTimeout(timer);
+  }, [accessToken, adminSearch, adminFarmingCategory, adminCooperativeId]);
   const openApiFarmer = async (farmerId) => {
     setApiDetailLoading(true); setApiDetailError(''); setApiDetail({ id: farmerId });
     try {
@@ -298,7 +310,10 @@ export default function FarmersFarms() {
               { key: 'farms', header: 'Farms', render: (f) => (f.farms || []).length },
               { key: 'verification_status', header: 'Verification', render: (f) => <StatusPill>{f.verification_status || 'Unknown'}</StatusPill> },
               { key: 'view', header: '', align: 'right', render: (f) => <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); openApiFarmer(f.id); }}><Eye size={14} />View profile</Button> },
-            ]} rowKey="id" pageSize={10} searchKeys={(f) => `${f.full_name || ''} ${f.first_name || ''} ${f.last_name || ''} ${f.email || ''} ${f.phone_number || ''} ${f.farming_category || ''}`} searchPlaceholder="Search farmers" totalLabel="farmers" emptyTitle="No farmers found" emptyText="Farmers will appear here when available from the admin API." onRowClick={(f) => openApiFarmer(f.id)} />
+            ]} rowKey="id" pageSize={12} hideFooter toolbarLeft={<div className="row-wrap"><SearchInput value={adminSearch} onChange={setAdminSearch} placeholder="Search farmers" /><FilterSelect label="Farming category" allLabel="All categories" value={adminFarmingCategory} onChange={setAdminFarmingCategory} options={[
+              { value: 'crop_farming', label: 'Crop farming' }, { value: 'livestock', label: 'Livestock' }, { value: 'poultry', label: 'Poultry' },
+              { value: 'fishery', label: 'Fishery' }, { value: 'mixed_farming', label: 'Mixed farming' }, { value: 'others', label: 'Others' },
+            ]} /><FilterSelect label="Cooperative" allLabel="All cooperatives" value={adminCooperativeId} onChange={setAdminCooperativeId} options={coopOptions} /></div>} totalLabel="farmers" emptyTitle="No farmers found" emptyText="Farmers will appear here when available from the admin API." onRowClick={(f) => openApiFarmer(f.id)} />
             {apiFarmersMeta.total_pages > 1 && <div className="pagination-bar"><span className="muted">Server page {apiFarmersMeta.page} of {apiFarmersMeta.total_pages}</span><div className="row-wrap"><Button size="sm" variant="outline" disabled={apiFarmersLoading || apiFarmersMeta.page <= 1} onClick={() => loadAdminFarmers(apiFarmersMeta.page - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={apiFarmersLoading || apiFarmersMeta.page >= apiFarmersMeta.total_pages} onClick={() => loadAdminFarmers(apiFarmersMeta.page + 1)}>Next</Button></div></div>}
           </section>
         </>}
@@ -346,7 +361,7 @@ export default function FarmersFarms() {
       <Modal open={!!apiDetail} onClose={() => { setApiDetail(null); setApiDetailError(''); }} title={apiDetail ? `${apiDetail.full_name || [apiDetail.first_name, apiDetail.last_name].filter(Boolean).join(' ') || 'Farmer'} (${apiDetail.id})` : ''} wide footer={apiDetail && <><Button variant="outline" onClick={() => setApiDetail(null)}>Close</Button>{['PENDING', 'PENDING_ADMIN', 'UNDER_REVIEW', 'Submitted', 'Under Review'].includes(apiDetail.verification_status) && <><Button variant="danger-outline" onClick={() => { setApiReview({ id: apiDetail.id, name: apiDetail.full_name, approved: false }); setApiDetail(null); }}>Reject</Button><Button onClick={() => { setApiReview({ id: apiDetail.id, name: apiDetail.full_name, approved: true }); setApiDetail(null); }}><BadgeCheck size={16} />Approve</Button></>}</>}>
         {apiDetailLoading ? <p className="muted">Loading farmer profile…</p> : apiDetailError ? <Banner tone="danger">{apiDetailError}</Banner> : apiDetail && <div className="stack">
           <SubmissionDetails record={{ ...apiDetail, farms: undefined }} title="Farmer onboarding details and submitted documents" />
-          <div><h3>Farms ({(apiDetail.farms || []).length})</h3>{(apiDetail.farms || []).length ? <ul className="stack-sm">{apiDetail.farms.map((farm, index) => <li key={farm.id || index} className="card"><strong>{farm.name || farm.farm_name || `Farm ${index + 1}`}</strong><div className="small muted">{[farm.location, farm.state, farm.lga, farm.farming_category || farm.crop].filter(Boolean).join(' · ') || 'Farm details not provided'}{farm.area_hectares != null || farm.area != null ? ` · ${farm.area_hectares ?? farm.area} ha` : ''}</div></li>)}</ul> : <p className="small muted">No farms recorded.</p>}</div>
+          <div className="stack-sm"><h3>Farms ({(apiDetail.farms || []).length})</h3>{(apiDetail.farms || []).length ? apiDetail.farms.map((farm, index) => <div key={farm.id || index} className="card"><SubmissionDetails record={farm} title={farm.name || farm.farm_name || `Farm ${index + 1}`} /></div>) : <p className="small muted">No farms recorded.</p>}</div>
         </div>}
       </Modal>
 
