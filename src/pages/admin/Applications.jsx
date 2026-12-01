@@ -160,8 +160,36 @@ export default function Applications() {
     setPackageDecisionBusy(true);
     try {
       const original = packageDetail.apiPayload || packageDetail;
-      const changes = Object.fromEntries(Object.entries(packageDraft)
-        .filter(([key, value]) => EDITABLE_PACKAGE_FIELDS.has(key) && JSON.stringify(value) !== JSON.stringify(original[key])));
+      const packageValue = (...keys) => {
+        for (const key of keys) {
+          if (packageDraft[key] !== undefined && packageDraft[key] !== null) return packageDraft[key];
+          if (original[key] !== undefined && original[key] !== null) return original[key];
+        }
+        return null;
+      };
+      // The review endpoint validates `changes` as a full package payload, even
+      // when the reviewer only wants to approve the existing values.
+      const changes = {
+        title: packageValue('title', 'name'),
+        package_type: packageValue('package_type', 'tier'),
+        category: packageValue('category'),
+        fund_amount: packageValue('fund_amount', 'amount'),
+        start_date: packageValue('start_date', 'startDate'),
+        end_date: packageValue('end_date', 'endDate'),
+        funding_closes_on: packageValue('funding_closes_on', 'closing_date', 'closingDate'),
+        minimum_funding_target: packageValue('minimum_funding_target', 'min_target', 'minTarget'),
+        maximum_investment: packageValue('maximum_investment', 'max_investment', 'maxInvestment'),
+        minimum_investment: packageValue('minimum_investment', 'min_investment', 'minInvestment'),
+        expected_output: packageValue('expected_output', 'expectedOutput'),
+        expected_return_min: packageValue('expected_return_min', 'return_low', 'returnLow'),
+        expected_return_max: packageValue('expected_return_max', 'return_high', 'returnHigh'),
+        short_description: packageValue('short_description', 'description'),
+        tenure_months: packageValue('tenure_months', 'tenureMonths'),
+        expected_roi: packageValue('expected_roi', 'expected_roi_pct', 'expectedRoiPct'),
+        cooperative_share: packageValue('cooperative_share', 'cooperative_share_pct', 'cooperativeShare', 'coopSharePct'),
+        whats_included: packageValue('whats_included', 'budget'),
+        farmers: packageValue('farmers', 'assigned_farmers'),
+      };
       const response = await fetch(`${API_BASE_URL}/admin/packages/${encodeURIComponent(packageDetail.id)}/review`, {
         method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, note: packageNote.trim() || null, changes }),

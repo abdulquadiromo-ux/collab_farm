@@ -2,7 +2,13 @@ export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'https://test-
 
 export function apiErrorMessage(payload, fallback) {
   if (typeof payload?.detail === 'string') return payload.detail;
-  if (Array.isArray(payload?.detail)) return payload.detail.map((item) => item.msg).filter(Boolean).join(' ');
+  if (Array.isArray(payload?.detail)) {
+    const errors = payload.detail.map((item) => {
+      const field = Array.isArray(item.loc) ? item.loc.filter((part) => part !== 'body').join('.') : '';
+      return [field, item.msg].filter(Boolean).join(': ');
+    }).filter(Boolean);
+    if (errors.length) return `${errors.slice(0, 4).join('; ')}${errors.length > 4 ? `; and ${errors.length - 4} more issue${errors.length - 4 === 1 ? '' : 's'}` : ''}`;
+  }
   if (typeof payload?.message === 'string') return payload.message;
   return fallback;
 }
