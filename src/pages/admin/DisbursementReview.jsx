@@ -286,7 +286,6 @@ export default function DisbursementReview() {
         summary={paySummary([['Destination', d.destination], ['Idempotency key', d.idempotencyKey]])}
         confirmLabel="Send instruction"
       />
-      <ConfirmDialog
       <ReasonModal
         open={rejectOpen}
         onClose={() => setRejectOpen(false)}
