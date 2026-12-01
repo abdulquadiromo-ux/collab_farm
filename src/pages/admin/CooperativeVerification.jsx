@@ -15,6 +15,9 @@ export default function CooperativeVerification() {
   const navigate = useNavigate();
   const loading = useSimulatedLoad(350);
   const [allCooperatives, setAllCooperatives] = useState([]);
+  const [directoryLoading, setDirectoryLoading] = useState(false);
+  const [directoryError, setDirectoryError] = useState('');
+  const [directoryReload, setDirectoryReload] = useState(0);
   const [pending, setPending] = useState([]);
   const [pendingMeta, setPendingMeta] = useState({ page: 1, page_size: 12, total: 0, total_pages: 0 });
   const [pendingLoading, setPendingLoading] = useState(false);
@@ -44,6 +47,8 @@ export default function CooperativeVerification() {
     if (!accessToken) return undefined;
     const controller = new AbortController();
     const loadAll = async () => {
+      setDirectoryLoading(true);
+      setDirectoryError('');
       try {
         const headers = { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' };
         const records = [];
@@ -58,13 +63,18 @@ export default function CooperativeVerification() {
           totalPages = Number(body.total_pages || body.pages || payload.total_pages || 1) || 1;
         }
         setAllCooperatives(records);
-      } catch {
-        if (!controller.signal.aborted) setAllCooperatives([]);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setAllCooperatives([]);
+          setDirectoryError(error.message || 'Could not load the cooperative directory.');
+        }
+      } finally {
+        if (!controller.signal.aborted) setDirectoryLoading(false);
       }
     };
     loadAll();
     return () => controller.abort();
-  }, [accessToken]);
+  }, [accessToken, directoryReload]);
 
   const submitReview = async (note) => {
     if (!reviewing || !accessToken) return;
@@ -153,6 +163,8 @@ export default function CooperativeVerification() {
         ]}
       />
 
+      {directoryError && <Banner tone="danger" title="Cooperative directory unavailable">{directoryError}<Button size="sm" variant="outline" onClick={() => setDirectoryReload((key) => key + 1)}>Try again</Button></Banner>}
+
       <section className="stack" aria-labelledby="pending-cooperative-reviews-title" style={{ marginBottom: 24 }}>
         <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
           <div><h2 id="pending-cooperative-reviews-title" style={{ margin: 0 }}>Pending cooperative reviews</h2><p className="small muted">Live submissions awaiting a verification decision.</p></div>
@@ -189,6 +201,7 @@ export default function CooperativeVerification() {
 
       <DataTable
         rows={rows}
+        loading={directoryLoading}
         columns={columns}
         rowKey="id"
         pageSize={10}

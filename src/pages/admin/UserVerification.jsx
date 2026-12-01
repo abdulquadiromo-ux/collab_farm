@@ -93,7 +93,8 @@ export default function UserVerification() {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not submit the investor review.'));
       toast(`Investor ${reviewing.approved ? 'approved' : 'rejected'} successfully.`);
-      setReviewedInvestors((current) => ({ ...current, [String(payload.email || reviewing.email || '').toLowerCase()]: payload }));
+      const reviewed = payload.data || payload;
+      setReviewedInvestors((current) => ({ ...current, [String(reviewed.email || reviewing.email || '').toLowerCase()]: reviewed }));
       setReviewing(null);
       await loadPending(pendingMeta.page);
     } catch (error) { toast(error.message || 'Could not submit the investor review.', 'error'); }

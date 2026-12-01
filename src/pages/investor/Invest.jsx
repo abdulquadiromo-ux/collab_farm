@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, Download, HandCoins, ShieldAlert } from 'lucide-react';
-import { Breadcrumb, Button, Card, CardHeader, Checkbox, ConfirmDialog, InfoList, MoneyField, PageHeader, PageSkeleton, Progress, Stepper, StatusPill, TextField, Timeline } from '../../components/ui/index.js';
+import { Banner, Breadcrumb, Button, Card, CardHeader, Checkbox, ConfirmDialog, InfoList, MoneyField, PageHeader, PageSkeleton, Progress, Stepper, StatusPill, TextField, Timeline } from '../../components/ui/index.js';
 import { LinkButton } from '../../components/ui/Button.jsx';
 import { formatNaira, formatDate, formatDateTime } from '../../utils/format.js';
 import { packageFunding } from '../../utils/rules.js';
@@ -131,6 +131,7 @@ export default function Invest() {
     <div className="page">
       <Breadcrumb items={[{ label: 'Funding Packages', to: '/investor/packages' }, { label: pkg.name, to: `/investor/packages/${pkg.id}` }, { label: 'Invest' }]} />
       <PageHeader title={`Invest in ${pkg.name}`} subtitle="Four short steps to submit your investment." />
+      {requestError && <Banner tone="danger" title="Investment request failed">{requestError}</Banner>}
 
       <Card><Stepper steps={STEPS} current={step} /></Card>
 

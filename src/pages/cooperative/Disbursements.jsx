@@ -6,15 +6,23 @@ import { PageHeader, KpiStrip, DataTable, Avatar, Button, EmptyState, Modal, Inf
 import RowMenu from '../../components/coopc/RowMenu.jsx';
 import { useCoop } from '../../components/coopc/helpers.js';
 import { formatNaira, formatDate } from '../../utils/format.js';
-import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
+import { API_BASE_URL, apiErrorMessage, authenticatedApiRequest } from '../../utils/api.js';
+import banks from '../../../banks.json';
 import '../../styles/pages/coopc.css';
 import '../../styles/pages/coopb.css';
 
 const PAGE_SIZE = 10;
 const STATUSES = ['PENDING', 'REVIEWING', 'DISBURSED', 'REJECTED', 'COMPLETED', 'FAILED'];
 const PACKAGE_TYPES = ['CROP_FARMING', 'FISHERY', 'MIXED_FARMING', 'LIVESTOCK', 'POULTRY', 'CUSTOM'];
+const normaliseBankName = (value) => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+const bankCodeByName = new Map(banks.map(({ name, code }) => [normaliseBankName(name), code]));
 const label = (value) => String(value || '—').replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 const amount = (value) => Number(value) || 0;
+
+function cooperativeProfileFrom(response) {
+  return response?.data?.cooperative || response?.data?.profile || response?.data?.user
+    || response?.cooperative || response?.profile || response?.user || response?.data || response || {};
+}
 
 function mapDisbursement(item = {}) {
   const farmer = item.farmer || {};
@@ -42,7 +50,7 @@ function mapDisbursement(item = {}) {
 
 export default function Disbursements() {
   const { accessToken, toast } = useApp();
-  const { packages } = useCoop();
+  const { coop, packages } = useCoop();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [metrics, setMetrics] = useState(null);
@@ -163,6 +171,26 @@ export default function Disbursements() {
     if (!accessToken) { setRequestError('Your session expired. Sign in again to request a tranche.'); return; }
     setRequestBusy(true); setRequestError('');
     try {
+      const profileResponse = await authenticatedApiRequest('/onboard/profile/me', { accessToken });
+      const profile = cooperativeProfileFrom(profileResponse);
+      const bank = profile.bank || profile.payout_account || profile.payout || {};
+      const accountNumber = String(profile.account_number || profile.accountNumber || bank.account_number || bank.accountNumber || '').trim();
+      const bankName = String(profile.bank_name || profile.bankName || bank.name || coop?.bank?.name || '').trim();
+      if (!/^\d{10}$/.test(accountNumber)) {
+        throw new Error('Your 10-digit cooperative account number is unavailable. Update your payout details before requesting a tranche.');
+      }
+      const bankCode = bankCodeByName.get(normaliseBankName(bankName));
+      if (!bankCode) {
+        throw new Error(`The onboarding bank "${bankName || 'unknown'}" does not have a supported bank code.`);
+      }
+      const resolvedAccount = await authenticatedApiRequest('/wallet/resolve-account', {
+        accessToken,
+        method: 'POST',
+        body: { account_number: accountNumber, bank_code: bankCode },
+      });
+      if (resolvedAccount?.account_number !== accountNumber || resolvedAccount?.bank_code !== bankCode || !resolvedAccount?.account_name) {
+        throw new Error('The bank returned account details that did not match your onboarding details. Check your payout details and try again.');
+      }
       const response = await fetch(`${API_BASE_URL}/disbursements/request`, {
         method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({ package_id: requestPackage, notes: requestNotes.trim() || null }),
