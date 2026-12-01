@@ -59,10 +59,23 @@ export default function PackageDetail() {
         {canInvest ? (
           <LinkButton to={`/investor/packages/${pkg.id}/invest`} size="lg">Invest <ChevronRight size={18} /></LinkButton>
         ) : (
-          <Button size="lg" disabled aria-disabled="true" title="Investing is not available right now. See the reasons below.">Invest <ChevronRight size={18} /></Button>
+          <Button size="lg" disabled aria-disabled="true" aria-describedby="investment-eligibility-reasons" title={gate.map((reason) => reason.text).join(' ')}>Invest <ChevronRight size={18} /></Button>
         )}
       </div>
 
+      {!canInvest && (
+        <Card id="investment-eligibility-reasons" tone="tint" className="mt-4">
+          <CardHeader title="Why you can’t invest yet" subtitle="Resolve the following items to make an investment in this package." />
+          <ul className="stack-sm" style={{ margin: 0, paddingLeft: 20 }}>
+            {gate.map((reason) => (
+              <li key={reason.id}>
+                <span>{reason.text}</span>
+                {reason.to && <span> <Link to={reason.to} className="strong">{reason.toLabel || 'Resolve this issue'}</Link></span>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
 
 

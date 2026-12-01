@@ -59,7 +59,7 @@ export function packageSix(pkg, data) {
 export function investGate(investor, pkg) {
   const reasons = [];
   if (!investor) {
-    reasons.push({ id: 'noinv', text: 'No investor profile was found for this account.' });
+    reasons.push({ id: 'noinv', text: 'No investor profile was found for this account.', to: '/onboarding/investor', toLabel: 'Complete investor profile' });
     return reasons;
   }
   if (investor.status !== 'Verified') reasons.push({ id: 'unverified', text: `Your investor account is ${investor.status}. Only verified investors can commit funds.`, to: '/onboarding/investor', toLabel: 'Review profile' });
