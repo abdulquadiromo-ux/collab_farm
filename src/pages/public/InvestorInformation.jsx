@@ -1,36 +1,18 @@
-import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowRight, Check, EyeOff } from 'lucide-react';
 import '../../styles/pages/pub.css';
 import { useApp } from '../../context/AppContext.jsx';
-import { Banner, StatusPill, Tabs } from '../../components/ui/index.js';
-import { formatNaira } from '../../utils/format.js';
-import { sixAmounts } from '../../utils/rules.js';
+import { Banner } from '../../components/ui/index.js';
 import { useDocTitle, useHashScroll, useJoinLinks } from '../../components/pub/hooks.js';
 import { CtaBand, PubHero, PubSection, RulesBox } from '../../components/pub/PubChrome.jsx';
 import { ProfitCalculator } from '../../components/pub/ProfitCalculator.jsx';
 import { AGREEMENTS, INVESTOR_CANNOT_SEE, INVESTOR_CAN_SEE, INVESTOR_STEPS, RISKS, SIX_AMOUNTS_PLAIN } from '../../components/pub/content.jsx';
 
-// Three sample investments that show the amounts at different points in a project's life.
-const SAMPLES = [
-  { id: 'inv-r2', tab: 'Just committed' },
-  { id: 'inv-r1', tab: 'Funded and active' },
-  { id: 'inv-r3', tab: 'Completed' },
-];
-
 export default function InvestorInformation() {
   useDocTitle('Investor information');
   useHashScroll();
-  const { data, role } = useApp();
+  const { role } = useApp();
   const { signedIn, investorTo } = useJoinLinks();
-  const [sampleId, setSampleId] = useState(SAMPLES[0].id);
-
-  const tabs = useMemo(() => SAMPLES.filter((s) => data.investments.some((i) => i.id === s.id)).map((s) => ({ id: s.id, label: s.tab })), [data.investments]);
-  const activeId = tabs.some((t) => t.id === sampleId) ? sampleId : tabs[0]?.id;
-  const sample = data.investments.find((i) => i.id === activeId);
-  const samplePkg = sample ? data.packages.find((p) => p.id === sample.packageId) : null;
-  const amounts = sample ? sixAmounts(sample) : [];
-  const pending = data.platformSettings?.pendingDecisions || [];
 
   const ctaTo = role === 'investor' ? '/investor/packages' : investorTo;
   const ctaLabel = role === 'investor' ? 'Browse funding packages' : signedIn ? 'Go to my dashboard' : 'Register as an investor';
@@ -87,33 +69,19 @@ export default function InvestorInformation() {
         </div>
       </PubSection>
 
-      <PubSection id="amounts" title="The six amounts, explained simply" sub="We track six amounts separately because they are different things. Choose an example to see how they change." tone="tint">
-        {sample ? (
-          <>
-            <Tabs items={tabs} value={activeId} onChange={setSampleId} auto label="Sample investments" />
-            <div className="pub-sample">
-              <span className="small muted">Example from sample data:</span>
-              <strong>{samplePkg?.name || 'Funding package'}</strong>
-              <StatusPill>{sample.status}</StatusPill>
-              <span className="small muted">{sample.ref}</span>
-            </div>
-            <ol className="pub-six">
-              {amounts.map((a, i) => (
-                <li key={a.key} className="card card--pad pub-six__item">
-                  <span className="pub-six__n" aria-hidden="true">{i + 1}</span>
-                  <h3>{a.label}</h3>
-                  <p className="pub-six__value">{formatNaira(a.value)}</p>
-                  <p className="small muted">{SIX_AMOUNTS_PLAIN[a.key]}</p>
-                </li>
-              ))}
-            </ol>
-            <Banner tone="green" title="Why they can differ">
-              A commitment can exist while nothing has been confirmed received. Only the confirmed amount can be made available, and only paid-out money counts as disbursed.
-            </Banner>
-          </>
-        ) : (
-          <Banner tone="info">Sample investments are not available right now.</Banner>
-        )}
+      <PubSection id="amounts" title="Investment amounts, explained" sub="Each amount has a different meaning and is shown separately in your account." tone="tint">
+        <ol className="pub-six">
+          {Object.entries(SIX_AMOUNTS_PLAIN).map(([key, description], index) => (
+            <li key={key} className="card card--pad pub-six__item">
+              <span className="pub-six__n" aria-hidden="true">{index + 1}</span>
+              <h3>{key.replace(/\b\w/g, (letter) => letter.toUpperCase())}</h3>
+              <p className="small muted">{description}</p>
+            </li>
+          ))}
+        </ol>
+        <Banner tone="green" title="Why amounts can differ">
+          A commitment can exist while nothing has been confirmed received. Only the confirmed amount can be made available, and only paid-out money counts as disbursed.
+        </Banner>
       </PubSection>
 
       <PubSection id="agreements" title="The three agreements" sub="Every agreement is versioned, signed with a typed name and kept. A signed version is never overwritten." tone="white">
@@ -155,12 +123,6 @@ export default function InvestorInformation() {
           <div className="card card--pad pub-model">
             <h3>The funding model and return structure are set in each agreement</h3>
             <p>Whether a package is a loan, profit sharing or harvest participation, and how any amount due is worked out, is written in the signed Investor Funding Agreement. The terms shown on this site are examples and can be configured. Repayment of your capital is never confused with profit.</p>
-            {pending.length > 0 && (
-              <>
-                <p className="small strong">Still being confirmed for the platform</p>
-                <ul className="tag-list" aria-label="Decisions still being confirmed">{pending.map((d) => <li key={d} className="pub-tagitem">{d}</li>)}</ul>
-              </>
-            )}
             {role === 'investor' && <p className="small"><Link to="/investor/risk-disclosures" className="pub-link">Open my risk disclosures<ArrowRight size={14} /></Link></p>}
           </div>
         </div>

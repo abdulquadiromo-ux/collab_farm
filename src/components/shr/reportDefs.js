@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { formatNaira, formatNumber, percent, formatDateShort } from '../../utils/format.js';
 import { sum } from '../../utils/rules.js';
-import { DEMO_NOW, ageInDays, byId, visiblePackages } from './shrUtils.js';
+import { APP_NOW, ageInDays, byId, visiblePackages } from './shrUtils.js';
 
 const APPROVED = ['Approved', 'Open for Funding', 'Funding Target Reached', 'Ready for Disbursement', 'Active', 'Completed'];
 const isApproved = (p) => APPROVED.includes(p.status);
@@ -433,7 +433,7 @@ function disbursedReconciled(ctx) {
 
 function delays(ctx) {
   const { data } = ctx;
-  const rows = data.milestones.filter((m) => ctx.ids.has(m.packageId) && m.status !== 'Approved' && (m.status === 'Delayed' || (m.dueDate && new Date(m.dueDate) < DEMO_NOW)) && ctx.statusOk(m.status) && ctx.inRange(m.dueDate)).map((m) => ({
+  const rows = data.milestones.filter((m) => ctx.ids.has(m.packageId) && m.status !== 'Approved' && (m.status === 'Delayed' || (m.dueDate && new Date(m.dueDate) < APP_NOW)) && ctx.statusOk(m.status) && ctx.inRange(m.dueDate)).map((m) => ({
     id: m.id, name: m.title, package: ctx.name(m.packageId), due: m.dueDate, days: ageInDays(m.dueDate), status: m.status, submitted: m.submittedAt || '', basis: 'Confirmed',
   }));
   const byPkg = {};
@@ -503,7 +503,7 @@ function activity(ctx) {
 function variances(ctx) {
   const { data } = ctx;
   const rows = [];
-  data.milestones.filter((m) => ctx.ids.has(m.packageId) && !m.submittedAt && m.dueDate && new Date(m.dueDate) < DEMO_NOW).forEach((m) => rows.push({ id: m.id, issue: 'Missing report', package: ctx.name(m.packageId), detail: `${m.title}: no evidence submitted`, amount: null, since: m.dueDate, status: 'Open', basis: 'Confirmed' }));
+  data.milestones.filter((m) => ctx.ids.has(m.packageId) && !m.submittedAt && m.dueDate && new Date(m.dueDate) < APP_NOW).forEach((m) => rows.push({ id: m.id, issue: 'Missing report', package: ctx.name(m.packageId), detail: `${m.title}: no evidence submitted`, amount: null, since: m.dueDate, status: 'Open', basis: 'Confirmed' }));
   data.harvests.filter((h) => ctx.ids.has(h.packageId) && h.status === 'Pending' && !h.evidence).forEach((h) => rows.push({ id: h.id, issue: 'Missing report', package: ctx.name(h.packageId), detail: `${h.crop}: harvest not recorded`, amount: null, since: '', status: 'Open', basis: 'Confirmed' }));
   data.reconciliation.filter((r) => ctx.ids.has(r.packageId) && r.internal !== r.provider).forEach((r) => rows.push({ id: r.id, issue: 'Unexplained variance', package: ctx.name(r.packageId), detail: `${r.type}. ${r.note || 'No note'}`, amount: Math.abs(r.internal - r.provider), since: r.reconciledAt || '', status: r.status, basis: r.status === 'Confirmed' ? 'Confirmed' : 'User-submitted' }));
   data.expenses.filter((e) => ctx.ids.has(e.packageId) && e.status === 'Pending').forEach((e) => rows.push({ id: e.id, issue: 'Unconfirmed expense', package: ctx.name(e.packageId), detail: e.description, amount: e.amount, since: e.date, status: e.status, basis: 'User-submitted' }));

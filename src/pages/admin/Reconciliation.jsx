@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Scale, CheckCircle2, Clock, RefreshCw, XCircle, Upload, Flag } from 'lucide-react';
+import { useMemo } from 'react';
+import { Scale, CheckCircle2, Clock, RefreshCw, XCircle, Flag } from 'lucide-react';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
 import { PageHeader, Card, KpiStrip, DataTable, StatusPill, Banner, SearchInput, FilterSelect, Button, PageSkeleton } from '../../components/ui/index.js';
 import { formatNaira, formatDateShort } from '../../utils/format.js';
@@ -7,7 +7,6 @@ import { sum } from '../../utils/rules.js';
 import { useQueryState, pkgName } from '../../components/admb/lib.js';
 import { Glossary, InfoLine, DiffAmount, PkgLink } from '../../components/admb/ui.jsx';
 import ReconDetail from '../../components/admb/ReconDetail.jsx';
-import StatementImport from '../../components/admb/StatementImport.jsx';
 import '../../styles/pages/admb.css';
 
 const TYPES = ['Investor receipt', 'Disbursement to supplier', 'Disbursement to farmers', 'Sale receipt'];
@@ -17,7 +16,6 @@ export default function Reconciliation() {
   const loading = useSimulatedLoad(350);
   const { data } = useApp();
   const [f, setF] = useQueryState(['q', 'status', 'type', 'pkg', 'diff', 'open']);
-  const [importOpen, setImportOpen] = useState(false);
   const [sixPkg, setSixPkg] = useState('');
 
   const rows = useMemo(() => data.reconciliation.map((r) => ({ ...r, diff: r.internal - r.provider, pkgLabel: pkgName(data, r.packageId) })), [data]);
@@ -80,7 +78,6 @@ export default function Reconciliation() {
       <PageHeader
         title="Funding and payment reconciliation"
         subtitle="Match what our records say with what the financial partner reports."
-        actions={<Button variant="outline-green" onClick={() => setImportOpen(true)}><Upload size={18} />Import partner statement (simulation)</Button>}
       />
 
       <Banner tone="info" title="What reconciliation means">
@@ -137,7 +134,6 @@ export default function Reconciliation() {
       <InfoLine>Open differences are shown in red with words as well as colour. Select a row to see both sides, then confirm, mark an exception or request a partner statement.</InfoLine>
 
       {f.open && <ReconDetail id={f.open} onClose={() => setF('open', '')} />}
-      <StatementImport open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   );
 }

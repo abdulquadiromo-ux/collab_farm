@@ -3,8 +3,8 @@
 import { ROLE_META } from '../../data/people.js';
 import { formatDateShort, formatDateTime, toDate } from '../../utils/format.js';
 
-// The demo data is dated around this moment (see relativeTime in utils/format.js).
-export const DEMO_NOW = new Date('2026-10-30T12:30:00');
+
+export const APP_NOW = new Date();
 export const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 export const DAY = 86400000;
 
@@ -18,7 +18,7 @@ export function whenLabel(at) {
   return formatDateTime(at);
 }
 
-export function ageInDays(from, to = DEMO_NOW) {
+export function ageInDays(from, to = APP_NOW) {
   const d = toDate(from);
   if (!d) return 0;
   return Math.max(0, Math.floor((startOfDay(to) - startOfDay(d)) / DAY));
@@ -28,7 +28,7 @@ export function ageInDays(from, to = DEMO_NOW) {
 export function dayBucket(at) {
   const d = toDate(at);
   if (!d) return 'Earlier';
-  const today = startOfDay(DEMO_NOW).getTime();
+  const today = startOfDay(APP_NOW).getTime();
   const t = startOfDay(d).getTime();
   if (t >= today) return 'Today';
   if (t >= today - DAY) return 'Yesterday';

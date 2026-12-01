@@ -1,19 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, Banknote, BarChart3 as BarChart3Icon, Printer, ShieldCheck, TrendingUp as TrendingUpIcon, Wheat } from 'lucide-react';
 import { Button, Card, CardHeader, EmptyState, PageHeader, PageSkeleton, StatusPill } from '../../components/ui/index.js';
 import { LinkButton } from '../../components/ui/Button.jsx';
-import { BarChart, DonutChart } from '../../components/charts/Charts.jsx';
-import { ROI_SERIES } from '../../data/governance.js';
+import { DonutChart } from '../../components/charts/Charts.jsx';
 import { formatNaira, formatDate, relativeTime, cx } from '../../utils/format.js';
 import { useInvestor } from '../../components/inv/useInvestor.js';
 import { useInvestorDashboardApi } from '../../components/inv/useInvestorDashboardApi.js';
-import { InvSelect } from '../../components/inv/InvSelect.jsx';
 import { KpiLink } from '../../components/inv/Common.jsx';
 import { appNow, cropOf, downloadCsv } from '../../components/inv/invData.js';
 import '../../styles/pages/inv.css';
-
-const ROI_WINDOWS = [{ value: '6m', label: 'In 6 months' }, { value: '12m', label: 'In 12 months' }];
 
 function greeting() {
   const h = appNow().getHours();
@@ -28,7 +24,6 @@ const rowDate = (item) => firstValue(item, ['date', 'created_at', 'investment_da
 export default function Dashboard() {
   const { dashboard, loading: dashboardLoading } = useInvestorDashboardApi();
   const { data, user, investments, pkgById, coopById, update } = useInvestor();
-  const [win, setWin] = useState('6m');
 
   const notifications = useMemo(() => data.notifications.filter((n) => n.role === 'investor').sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))), [data.notifications]);
 
@@ -97,15 +92,6 @@ export default function Dashboard() {
         </Card>
       ) : (
         <div className="grid-main inv-grid">
-          <Card>
-            <CardHeader
-              title="Accumulative ROI"
-              subtitle="Illustrative sample, based on estimates. Not a promise of return."
-              action={<InvSelect label="Period" value={win} onChange={setWin} options={ROI_WINDOWS} />}
-            />
-            <div className="inv-chart-wrap"><BarChart data={ROI_SERIES[win]} height={290} /></div>
-            <p className="caption muted mt-2">Gold and green bars are sample monthly estimates. Your real return depends on harvest, prices and the signed agreements.</p>
-          </Card>
           <Card>
             <CardHeader title="Portfolio Allocation by Crop" action={<LinkButton to="/investor/investments" variant="outline-green" size="sm">View Details</LinkButton>} />
           {dashboardBreakdown.length > 0 ? (

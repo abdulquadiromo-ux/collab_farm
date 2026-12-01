@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext.jsx';
 import { formatNumber } from '../../utils/format.js';
 
 // "Today" in the demo world. It matches the default clock in utils/format.js (relativeTime).
-export const TODAY = '2026-10-30';
+export const TODAY = new Date().toISOString().slice(0, 10);
 
 // Whole days from today to an ISO date (negative when the date is in the past).
 export function daysFromToday(iso) {

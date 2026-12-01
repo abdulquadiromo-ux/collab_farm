@@ -118,24 +118,7 @@ const ALIASES = {
 };
 
 export function templateCsv() {
-  return toCsv([BULK_HEADERS, ['Amina Yusuf', '30011223344', '0803 555 0101', 'Female', 'Maize', '4', 'Acres', 'amina@example.com']]);
-}
-
-// Built-in sample used by the "Use sample file" button. It deliberately includes a few bad rows so the
-// validation preview can be seen. The duplicate-of-existing row only appears when the cooperative already has a farmer.
-export function sampleCsv(existing = []) {
-  const rows = [
-    BULK_HEADERS,
-    ['Amina Yusuf', '30011223344', '0803 555 0101', 'Female', 'Maize', '4', 'Acres', 'amina.yusuf@example.com'],
-    ['Chinedu Okeke', '30011223355', '0805 555 0102', 'Male', 'Cassava', '6', 'Acres', ''],
-    ['', '30011223366', '0806 555 0103', 'Female', 'Rice', '3', 'Acres', ''],
-    ['Ibrahim Sule', '1234567890', '0807 555 0104', 'Male', 'Sorghum', '5', 'Acres', ''],
-    ['Funmilayo Adeyemi', '30011223344', '0808 555 0105', 'Female', 'Yam', '2', 'Acres', ''],
-    ['Sade Bakare', '30011223377', '0809 555 0106', 'Female', 'Groundnut', '7', 'Acres', ''],
-    ['Tunde Alabi', '30011223388', '0803', 'Male', 'Tomato', '2', 'Acres', ''],
-  ];
-  if (existing[0]) rows.splice(5, 0, ['Existing Member Copy', existing[0].nin, '0810 555 0107', 'Male', 'Maize', '3', 'Acres', '']);
-  return toCsv(rows);
+  return toCsv([BULK_HEADERS]);
 }
 
 // Reads parsed rows into candidate farmers and checks every row. Never throws.

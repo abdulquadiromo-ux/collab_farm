@@ -1,38 +1,24 @@
 import { useId, useMemo, useState } from 'react';
-import { Calculator, RotateCcw } from 'lucide-react';
-import { Banner, Button, MoneyField } from '../ui/index.js';
+import { Calculator } from 'lucide-react';
+import { Banner, MoneyField } from '../ui/index.js';
 import { formatNaira } from '../../utils/format.js';
 import { profitShare } from '../../utils/rules.js';
-import { PROFIT_ILLUSTRATION } from '../../data/operations.js';
 
 const MAX = 1000000000;
-const PRESETS = [
-  { id: 'prd', label: 'Illustration from the guide', values: { verifiedSales: PROFIT_ILLUSTRATION.verifiedSales, eligibleCosts: PROFIT_ILLUSTRATION.eligibleCosts, otherDeductions: PROFIT_ILLUSTRATION.otherDeductions, pct: PROFIT_ILLUSTRATION.investorSharePct } },
-  { id: 'weak', label: 'Weak harvest', values: { verifiedSales: 9000000, eligibleCosts: 8500000, otherDeductions: 300000, pct: PROFIT_ILLUSTRATION.investorSharePct } },
-  { id: 'fail', label: 'Crop failure', values: { verifiedSales: 3000000, eligibleCosts: 10000000, otherDeductions: 0, pct: PROFIT_ILLUSTRATION.investorSharePct } },
-];
 
 const clampMoney = (v) => (v === '' ? '' : Math.min(MAX, Math.max(0, Number(v) || 0)));
 
 /**
- * Illustration only. Uses profitShare() from utils/rules.js, the same function the platform uses for distributions.
- * It shows profit sharing only. Repayment of capital is separate and is set in the signed agreement.
+ * Calculates a profit share from figures entered by the visitor.
  */
 export function ProfitCalculator() {
   const uid = useId();
-  const start = PRESETS[0].values;
-  const [sales, setSales] = useState(start.verifiedSales);
-  const [costs, setCosts] = useState(start.eligibleCosts);
-  const [other, setOther] = useState(start.otherDeductions);
-  const [pct, setPct] = useState(start.pct);
-  const [mine, setMine] = useState(10);
-  const [preset, setPreset] = useState('prd');
-
-  const apply = (p) => {
-    setSales(p.values.verifiedSales); setCosts(p.values.eligibleCosts); setOther(p.values.otherDeductions); setPct(p.values.pct);
-    setPreset(p.id);
-  };
-  const touch = (setter) => (v) => { setter(clampMoney(v)); setPreset(''); };
+  const [sales, setSales] = useState('');
+  const [costs, setCosts] = useState('');
+  const [other, setOther] = useState('');
+  const [pct, setPct] = useState(0);
+  const [mine, setMine] = useState(0);
+  const touch = (setter) => (v) => setter(clampMoney(v));
 
   const calc = useMemo(() => {
     const s = Number(sales) || 0; const c = Number(costs) || 0; const o = Number(other) || 0;
@@ -51,19 +37,12 @@ export function ProfitCalculator() {
         <span className="pub-icon pub-icon--gold" aria-hidden="true"><Calculator size={22} /></span>
         <div>
           <h3>Profit share calculator</h3>
-          <p className="small muted">See how a profit share is worked out, step by step. Change the numbers or try a preset.</p>
+          <p className="small muted">Enter sales, approved costs and agreement shares to calculate a profit share.</p>
         </div>
       </div>
 
       <div className="pub-calc__flag" role="note">
-        <strong>Illustration only, not a promise.</strong> These are example numbers. Real amounts depend on the harvest, the market and the terms of your signed agreement.
-      </div>
-
-      <div className="pub-calc__presets" role="group" aria-label="Example scenarios">
-        {PRESETS.map((p) => (
-          <button key={p.id} type="button" className="pub-chipbtn" aria-pressed={preset === p.id} onClick={() => apply(p)}>{p.label}</button>
-        ))}
-        <button type="button" className="pub-chipbtn pub-chipbtn--ghost" onClick={() => apply(PRESETS[0])}><RotateCcw size={14} aria-hidden="true" />Reset</button>
+        <strong>Calculation only.</strong> Results depend on confirmed sales, approved costs and the terms of the signed agreement. This is not a promise of returns.
       </div>
 
       <div className="pub-calc__grid">
@@ -74,14 +53,14 @@ export function ProfitCalculator() {
 
           <div className="field">
             <label className="field__label" htmlFor={`${uid}-pct`}>Investors' agreed share of profit: <strong>{pct}%</strong></label>
-            <input id={`${uid}-pct`} className="pub-range" type="range" min="0" max="100" step="1" value={pct} onChange={(e) => { setPct(Number(e.target.value)); setPreset(''); }} aria-valuetext={`${pct} percent`} />
+            <input id={`${uid}-pct`} className="pub-range" type="range" min="0" max="100" step="1" value={pct} onChange={(e) => setPct(Number(e.target.value))} aria-valuetext={`${pct} percent`} />
             <span className="field__hint">Set in each agreement. All investors in a package share this together.</span>
           </div>
 
           <div className="field">
             <label className="field__label" htmlFor={`${uid}-mine`}>Your part of all investor funds: <strong>{mine}%</strong></label>
-            <input id={`${uid}-mine`} className="pub-range" type="range" min="1" max="100" step="1" value={mine} onChange={(e) => setMine(Number(e.target.value))} aria-valuetext={`${mine} percent`} />
-            <span className="field__hint">For example, if you fund one tenth of the package, this is 10%.</span>
+            <input id={`${uid}-mine`} className="pub-range" type="range" min="0" max="100" step="1" value={mine} onChange={(e) => setMine(Number(e.target.value))} aria-valuetext={`${mine} percent`} />
+            <span className="field__hint">Enter your share of all confirmed investor contributions.</span>
           </div>
         </div>
 

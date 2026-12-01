@@ -3,10 +3,10 @@ import { toDate } from '../../utils/format.js';
 import { budgetReconciles, allocationCheck, sum, needsSecondApprover } from '../../utils/rules.js';
 
 // ---------- time ----------
-// The demo clock matches relativeTime() in utils/format.js so ages stay stable between reloads.
-export const DEMO_NOW = new Date('2026-10-30T12:30:00');
+
+export const APP_NOW = new Date();
 const DAY = 86400000;
-export function daysSince(input, now = DEMO_NOW) {
+export function daysSince(input, now = APP_NOW) {
   const d = toDate(input);
   if (!d) return null;
   return Math.max(0, Math.floor((now - d) / DAY));
@@ -44,14 +44,6 @@ export const maskNin = (nin) => {
   if (s.length <= 3) return s || '-';
   return `${'•'.repeat(Math.min(8, s.length - 3))}${s.slice(-3)}`;
 };
-
-// Sample "last sign in" so the table looks alive. Deterministic, clearly labelled as a sample in the UI.
-export function sampleLastSignIn(id) {
-  let h = 0;
-  for (let i = 0; i < String(id).length; i += 1) h = (h * 31 + String(id).charCodeAt(i)) % 9973;
-  const mins = (h % 2880) + 20;
-  return new Date(DEMO_NOW.getTime() - mins * 60000).toISOString();
-}
 
 // ---------- verification of people ----------
 export const VERIFICATION_STATUSES = ['Submitted', 'Under Review', 'Additional Information Required', 'Verified', 'Rejected', 'Suspended'];

@@ -64,7 +64,7 @@ export function toDate(input) {
   const d = input instanceof Date ? input : new Date(input);
   return Number.isNaN(d.getTime()) ? null : d;
 }
-export function relativeTime(input, now = new Date('2026-10-30T12:30:00')) {
+export function relativeTime(input, now = new Date()) {
   const d = toDate(input);
   if (!d) return '';
   const mins = Math.round((now - d) / 60000);

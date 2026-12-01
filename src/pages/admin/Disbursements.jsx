@@ -8,6 +8,7 @@ import { disbursementLabel } from '../../utils/status.js';
 import { sum } from '../../utils/rules.js';
 import { useQueryState, nextStepText, approvalPlan, disbursementAccess, committedToday, pkgName, resolveTranche, trancheLabel } from '../../components/admb/lib.js';
 import { Glossary, ActingAs, PkgLink } from '../../components/admb/ui.jsx';
+import { PLATFORM_SETTINGS } from '../../data/governance.js';
 import '../../styles/pages/admb.css';
 
 const STATUSES = ['Pending', 'Reviewing', 'Disbursed', 'Rejected'];
@@ -18,7 +19,7 @@ export default function Disbursements() {
   const { data, user } = useApp();
   const navigate = useNavigate();
   const [f, setF] = useQueryState(['q', 'status', 'type', 'pkg']);
-  const limits = data.platformSettings.approvalLimits;
+  const limits = { ...PLATFORM_SETTINGS.approvalLimits, ...(data.platformSettings?.approvalLimits || {}) };
 
   const rows = useMemo(() => data.disbursements.map((d) => {
     const plan = approvalPlan(d, limits);

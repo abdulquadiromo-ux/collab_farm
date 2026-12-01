@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Check, KeyRound, LogOut, Lightbulb, ShieldCheck, X } from 'lucide-react';
+import { Check, KeyRound, LogOut, Lightbulb, X } from 'lucide-react';
 import { useApp, simulate } from '../../context/AppContext.jsx';
 import { Avatar, Banner, Button, Card, CardHeader, ConfirmDialog, InfoList, StatusPill, TextField } from '../ui/index.js';
-import { PasswordModal, SAMPLE_DEVICES } from './SettingsPanels.jsx';
+import { PasswordModal } from './SettingsPanels.jsx';
 import { RolePill } from './ShrBits.jsx';
 import { isoNow, mergeUserPrefs, userPrefs, validEmail, validPhone } from './shrUtils.js';
 
@@ -125,7 +125,7 @@ export function SessionsCard() {
   const [ask, setAsk] = useState(false);
   const [pw, setPw] = useState(false);
   const [busy, setBusy] = useState(false);
-  const devices = SAMPLE_DEVICES.filter((d) => d.current || !prefs.otherSessionsEndedAt);
+  const devices = Array.isArray(user.sessions) ? user.sessions : [];
 
   const signOutOthers = async () => {
     setBusy(true);
@@ -138,12 +138,13 @@ export function SessionsCard() {
 
   return (
     <Card>
-      <CardHeader title="Where you are signed in" subtitle="Sample sessions for this demo." />
+      <CardHeader title="Where you are signed in" subtitle="Sessions reported for your account." />
       <ul className="shr-devices">
-        {devices.map((d) => { const Icon = d.icon; return (
-          <li key={d.id}><Icon size={22} /><div><div className="strong small">{d.name}{d.current && <span className="chip" style={{ marginLeft: 8, background: 'var(--primary-50)', color: 'var(--primary-700)' }}>Current</span>}</div><div className="caption muted">{d.place} &middot; {d.when}</div></div></li>
-        ); })}
+        {devices.map((d) => (
+          <li key={d.id}><div><div className="strong small">{d.name}{d.current && <span className="chip" style={{ marginLeft: 8, background: 'var(--primary-50)', color: 'var(--primary-700)' }}>Current</span>}</div><div className="caption muted">{[d.location, d.lastActiveAt && new Date(d.lastActiveAt).toLocaleString()].filter(Boolean).join(' · ')}</div></div></li>
+        ))}
       </ul>
+      {devices.length === 0 && <p className="small muted">Session details are not available.</p>}
       <div className="row-wrap shr-mt">
         <Button variant="outline" onClick={() => setAsk(true)} disabled={devices.length < 2}><LogOut size={16} />Sign out other devices</Button>
         <Button variant="outline" onClick={() => setPw(true)}><KeyRound size={16} />Change Password</Button>
@@ -169,7 +170,6 @@ export function SecurityTips() {
       <ul className="shr-tips">
         {TIPS.map((t) => <li key={t}><Lightbulb size={16} /><span>{t}</span></li>)}
       </ul>
-      <p className="caption muted"><ShieldCheck size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />Nothing you type here is sent anywhere in this demo.</p>
     </Card>
   );
 }

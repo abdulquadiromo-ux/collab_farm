@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Download, KeyRound, Monitor, Smartphone, UserX, X } from 'lucide-react';
+import { Check, Download, KeyRound, UserX, X } from 'lucide-react';
 import { useApp, simulate } from '../../context/AppContext.jsx';
 import { Avatar, Banner, Button, Card, CardHeader, ConfirmDialog, InfoList, Modal, PasswordField, SelectField, SettingRow, StatusPill } from '../ui/index.js';
 import { RolePill } from './ShrBits.jsx';
@@ -186,12 +186,6 @@ export function PasswordModal({ open, onClose }) {
   );
 }
 
-export const SAMPLE_DEVICES = [
-  { id: 's1', name: 'This device', place: 'Abuja, Nigeria', when: 'Active now', icon: Monitor, current: true },
-  { id: 's2', name: 'Phone, Chrome', place: 'Abuja, Nigeria', when: 'Yesterday, 6:40 PM', icon: Smartphone },
-  { id: 's3', name: 'Laptop, Firefox', place: 'Kaduna, Nigeria', when: '24 Oct 2026', icon: Monitor },
-];
-
 export function SecuritySettings() {
   const { data, user, role, audit, notify, toast, patchData } = useApp();
   const prefs = userPrefs(data, user.id);
@@ -257,9 +251,6 @@ const CURRENCY = [
   { value: 'compact', label: 'Short amount', fn: (n) => formatNaira(n, { compact: true }) },
   { value: 'code', label: 'With currency code', fn: (n) => formatNaira(n).replace(NAIRA, 'NGN ') },
 ];
-const SAMPLE_DATE = '2026-10-27T09:30:00';
-const SAMPLE_AMOUNT = 1250000;
-
 export function PreferenceSettings() {
   const { data, user, role } = useApp();
   const save = useSave();
@@ -282,10 +273,9 @@ export function PreferenceSettings() {
         <CardHeader title="Language and display" subtitle={farmer ? 'Choose the language you read best. Your agreement summary is also provided in plain language.' : 'How text, dates and amounts are shown to you.'} />
         <div className="form-grid">
           <SelectField label="Language" value={draft.language} onChange={(e) => setDraft((d) => ({ ...d, language: e.target.value }))} options={LANGS} hint="Translations are used where they exist. Agreements are always available in English." />
-          {!farmer && <SelectField label="Date format" value={draft.dateFormat} onChange={(e) => setDraft((d) => ({ ...d, dateFormat: e.target.value }))} options={DATE_FORMATS.map((x) => ({ value: x.value, label: `${x.label}: ${x.fn(SAMPLE_DATE)}` }))} />}
-          {!farmer && <SelectField label="Currency display" value={draft.currency} onChange={(e) => setDraft((d) => ({ ...d, currency: e.target.value }))} options={CURRENCY.map((x) => ({ value: x.value, label: `${x.label}: ${x.fn(SAMPLE_AMOUNT)}` }))} hint="The amount is always in naira." />}
+          {!farmer && <SelectField label="Date format" value={draft.dateFormat} onChange={(e) => setDraft((d) => ({ ...d, dateFormat: e.target.value }))} options={DATE_FORMATS.map((x) => ({ value: x.value, label: x.label }))} />}
+          {!farmer && <SelectField label="Currency display" value={draft.currency} onChange={(e) => setDraft((d) => ({ ...d, currency: e.target.value }))} options={CURRENCY.map((x) => ({ value: x.value, label: x.label }))} hint="The amount is always in naira." />}
         </div>
-        {!farmer && <div className="shr-preview"><span className="small muted">Preview</span><span>{df.fn(SAMPLE_DATE)}</span><span>{cf.fn(SAMPLE_AMOUNT)}</span></div>}
       </Card>
       <SaveBar dirty={dirty} saving={saving} onSave={doSave} onReset={() => setDraft(initial)} />
     </div>

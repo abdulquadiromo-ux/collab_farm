@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
-import { MapPin, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { Card, CardHeader, Banner, Button, SelectField, TextAreaField, TextField, FileDrop } from '../ui/index.js';
 import { useApp, simulate, newId } from '../../context/AppContext.jsx';
 import { isoNow } from './farmerData.js';
-
-const SAMPLE_GPS = '8.9420 N, 7.0830 E (sample location near Gwagwalada)';
 
 // "Submit progress report". The report becomes farmer evidence on the related milestone, so the cooperative can see it.
 // preset: { key, note, nonce } lets another part of the page prefill the form.
@@ -102,7 +100,7 @@ export default function ProgressReportForm({ ctx, preset, onSent }) {
           multiple
           files={files}
           onFiles={setFiles}
-          accept="JPG or PNG, up to 5MB. Photos stay on this device in this demo."
+          accept="JPG or PNG, up to 5 MB."
           prompt="Tap to add a photo"
         />
         <div className="stack-sm">
@@ -111,11 +109,8 @@ export default function ProgressReportForm({ ctx, preset, onSent }) {
             value={gps}
             onChange={(e) => setGps(e.target.value)}
             placeholder="Coordinates or a landmark near your farm"
-            hint="You can type a place or use the sample location to see how it works."
+            hint="Enter the coordinates or a nearby landmark, if available."
           />
-          <div>
-            <Button variant="outline-green" className="farm-btn" onClick={() => setGps(SAMPLE_GPS)}><MapPin size={18} />Use sample location</Button>
-          </div>
         </div>
         <div className="farm-actions">
           <Button type="submit" size="lg" className="farm-btn" loading={saving}><Send size={18} />Send report</Button>

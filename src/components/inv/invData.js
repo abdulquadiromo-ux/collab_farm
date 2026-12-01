@@ -2,14 +2,8 @@
 import { sum } from '../../utils/rules.js';
 
 // ---------- time ----------
-// The demo data is written as if "today" is 30 Oct 2026. Use a fixed anchor so closing dates and overdue
-// checks stay consistent with the seed, and so records created in the session always sort after it.
-const LOAD_TIME = Date.now();
-export const APP_TODAY = new Date('2026-10-30T12:30:00');
-export function appNow() {
-  const real = new Date();
-  return real > APP_TODAY ? real : new Date(APP_TODAY.getTime() + (Date.now() - LOAD_TIME));
-}
+export const APP_TODAY = new Date();
+export const appNow = () => new Date();
 export const nowIso = () => appNow().toISOString();
 const endOfDay = (d) => new Date(`${d}T23:59:59`);
 export const isClosed = (pkg) => !!pkg.closingDate && endOfDay(pkg.closingDate) < appNow();

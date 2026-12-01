@@ -58,6 +58,14 @@ export function AppProvider({ children }) {
   useEffect(() => { safeRemove('collabfarm-demo-state-v1'); safeRemove('collabfarm-demo-session-v1'); }, []);
   const [data, setData] = useState(() => {
     const saved = safeGet(STORAGE_KEY);
+    const fixtureId = (id) => /^(?:u-(?:coop|inv|admin\d*|farmer)|coop-\d+|inv-\d+|pkg-\d+|dis-\d+|f-\d{3})$/i.test(String(id || ''));
+    const containsFixtures = saved && ['users', 'cooperatives', 'investors', 'packages', 'disbursements', 'farmers'].some((key) =>
+      Array.isArray(saved[key]) && saved[key].some((record) => fixtureId(record?.id)),
+    );
+    if (containsFixtures) {
+      safeRemove(STORAGE_KEY);
+      return emptyData();
+    }
     return saved && saved.packages ? { ...emptyData(), ...saved } : emptyData();
   });
   const [sessionUserId, setSessionUserId] = useState(() => safeGet(SESSION_KEY));

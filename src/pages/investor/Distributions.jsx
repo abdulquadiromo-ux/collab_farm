@@ -3,9 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, CircleDollarSign, Download, Gavel, Hourglass, Landmark } from 'lucide-react';
 import { Button, Card, CardHeader, DataTable, InfoList, KpiStrip, MoneyField, Modal, PageHeader, PageSkeleton, SearchInput, SelectField, StatusPill, TextAreaField } from '../../components/ui/index.js';
 import { newId, simulate, useSimulatedLoad } from '../../context/AppContext.jsx';
-import { PROFIT_ILLUSTRATION } from '../../data/operations.js';
 import { formatNaira, formatDateShort } from '../../utils/format.js';
-import { profitShare } from '../../utils/rules.js';
 import { useInvestor } from '../../components/inv/useInvestor.js';
 import { InvSelect } from '../../components/inv/InvSelect.jsx';
 import { downloadCsv, nowIso, sumBy } from '../../components/inv/invData.js';
@@ -95,7 +93,6 @@ export default function Distributions() {
 
   const outstanding = sumBy(mine, (d) => d.amountDue - d.amountPaid);
   const overdue = mine.filter((d) => d.status === 'Overdue');
-  const illustration = profitShare(PROFIT_ILLUSTRATION);
 
   const exportCsv = () => downloadCsv('distributions.csv', [
     { header: 'Reference', value: (d) => d.ref },
@@ -140,26 +137,14 @@ export default function Distributions() {
       ]}
       />
 
-      <div className="grid-2" style={{ alignItems: 'start' }}>
-        <Card tone="tint">
+      <Card tone="tint">
           <CardHeader title="Repayment of capital is not profit" />
           <ul className="stack-sm small" style={{ margin: 0, paddingLeft: 20 }}>
             <li><strong>Principal repayment</strong> is your original money coming back. Getting it back does not mean you made a profit.</li>
             <li><strong>Profit distribution</strong> is your agreed share of profit left after approved costs and reserves. There may be none.</li>
             <li>An overdue payment is reviewed under your agreement. It is not a finding of fraud.</li>
           </ul>
-        </Card>
-        <Card>
-          <CardHeader title="How a profit share is worked out" subtitle="Illustration only. Not a default and not a promise." />
-          <InfoList compact items={[
-            ['Verified sales', formatNaira(PROFIT_ILLUSTRATION.verifiedSales)],
-            ['Less eligible costs', formatNaira(PROFIT_ILLUSTRATION.eligibleCosts)],
-            ['Less other deductions', formatNaira(PROFIT_ILLUSTRATION.otherDeductions)],
-            ['Distributable profit', formatNaira(illustration.distributable)],
-            [`Investors' agreed share (${PROFIT_ILLUSTRATION.investorSharePct}%)`, formatNaira(illustration.investorShare)],
-          ]} />
-        </Card>
-      </div>
+      </Card>
 
       <DataTable
         rows={rows}

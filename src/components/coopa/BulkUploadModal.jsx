@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, Download, FileSpreadsheet, TriangleAlert } from 'lucide-react';
 import { Banner, Button, Checkbox, Modal, StatusPill } from '../ui/index.js';
 import { useApp, simulate } from '../../context/AppContext.jsx';
-import { useStableCallback, parseCsv, validateBulk, templateCsv, sampleCsv, downloadCsv, maskNin, nextFarmerId } from './helpers.js';
+import { useStableCallback, parseCsv, validateBulk, templateCsv, downloadCsv, maskNin, nextFarmerId } from './helpers.js';
 
 const MAX_BYTES = 1024 * 1024;
 
@@ -116,7 +116,6 @@ export function BulkUploadModal({ open, onClose, coop, farmers, verified }) {
           </div>
           {error && <Banner tone="danger">{error}</Banner>}
           <div className="row-wrap between">
-            <Button variant="outline-green" size="sm" onClick={() => load(sampleCsv(farmers), 'sample-farmers.csv')}>Use sample file</Button>
             <button type="button" className="link-btn row small" style={{ gap: 6 }} onClick={() => downloadCsv('farmer-upload-template.csv', templateCsv())}>
               <Download size={16} />Download template
             </button>

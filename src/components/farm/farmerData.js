@@ -1,25 +1,12 @@
-// Farmer portal data layer (group `farm`). Everything is derived from the store through useApp().
-// A farmer only ever sees their own record: data.farmers.find(f => f.id === user.farmerId).
-//
-// Known seed quirks handled here (reported to the integrator):
-// - The seed farmer record for f-003 is not named like the demo user (Aisha Bello) and has no allocation,
-//   while the contract, inputs, obligations and disbursements for f-003 all belong to Aisha on pkg-1.
-//   So the display name comes from the signed in user and the package is resolved from the farmer's own
-//   allocation, then their agreement, then their obligations, then their input records.
-// - No per-farmer allocation record exists in the store, so the approved amount is the farmer's
-//   `allocatedAmount` when set, otherwise the value of their inputs plus a small illustrative cash support.
+// Farmer portal data layer. Values are derived only from records in the app store.
 
 import { useMemo } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { sum } from '../../utils/rules.js';
 
-// The demo clock is fixed (same base as relativeTime in utils/format.js) so due dates stay stable.
-export const TODAY = new Date('2026-10-30T12:30:00');
-export const TODAY_ISO = '2026-10-30';
+export const TODAY = new Date();
+export const TODAY_ISO = TODAY.toISOString().slice(0, 10);
 const DAY_MS = 86400000;
-
-// Illustrative cash support for labour when the store holds no per-farmer cash amount.
-export const SAMPLE_LABOUR_SUPPORT = 90000;
 
 export const isoNow = () => new Date().toISOString();
 
@@ -68,15 +55,8 @@ export function downloadText(filename, text) {
 export const TASK_TEMPLATES = [
   { key: 'land', title: 'Prepare your land', detail: 'Clear, plough and ridge your plot so it is ready for planting.' },
   { key: 'plant', title: 'Plant your crop', detail: 'Plant with the seeds you received and add fertiliser as advised.' },
-  // The 5 November date comes from the seeded notification "Submit a crop maintenance progress report by 5 November".
-  { key: 'maintain', title: 'Look after your crop', detail: 'Weed, add fertiliser and protect the crop from pests. Send a progress report.', farmerDue: '2026-11-05' },
+  { key: 'maintain', title: 'Look after your crop', detail: 'Weed, add fertiliser and protect the crop from pests. Send a progress report.' },
   { key: 'harvest', title: 'Harvest and store your crop', detail: 'Harvest, weigh and store your crop. Then tell us how much you harvested.' },
-];
-
-// Sample history for the demo farmer so feedback can be seen. They are shown only when the milestone exists.
-const SAMPLE_REPORTS = [
-  { id: 'fr-sample-1', farmerId: 'f-003', milestoneId: 'ms-1', activity: 'Prepare your land', note: 'I ploughed and ridged my plot. It is about 4 acres.', photos: ['ridged-plot.jpg'], gps: '', submittedAt: '2026-06-02T10:00:00', reportStatus: 'Accepted', feedback: 'Thank you. Your photo matches the inspection report.', feedbackBy: 'Green Fields Cooperative', sample: true },
-  { id: 'fr-sample-2', farmerId: 'f-003', milestoneId: 'ms-2', activity: 'Plant your crop', note: 'I planted 500 yam setts and applied 4 bags of NPK fertiliser.', photos: ['planting-day.jpg'], gps: '8.9420, 7.0830', submittedAt: '2026-06-23T09:15:00', reportStatus: 'Accepted', feedback: 'Well done. The numbers match your input record.', feedbackBy: 'Green Fields Cooperative', sample: true },
 ];
 
 const toReport = (e, m) => ({
@@ -92,7 +72,6 @@ const toReport = (e, m) => ({
   status: e.reportStatus || (e.verified ? 'Accepted' : 'Submitted'),
   feedback: e.feedback || '',
   feedbackBy: e.feedbackBy || '',
-  sample: !!e.sample,
 });
 
 function collectReports(milestones, farmerId) {
@@ -100,10 +79,6 @@ function collectReports(milestones, farmerId) {
   milestones.forEach((m) => (m.evidence || []).forEach((e) => {
     if (e.type === 'Farmer progress report' && e.farmerId === farmerId) out.push(toReport(e, m));
   }));
-  SAMPLE_REPORTS.forEach((s) => {
-    const m = milestones.find((x) => x.id === s.milestoneId);
-    if (m && s.farmerId === farmerId && !out.some((r) => r.id === s.id)) out.push(toReport(s, m));
-  });
   return out.sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)));
 }
 
@@ -115,7 +90,7 @@ function buildTasks(milestones, reports, harvestReports) {
     const rs = m ? reports.filter((r) => r.milestoneId === m.id) : [];
     const latest = rs[0] || null;
     const key = tpl ? tpl.key : `step-${i + 1}`;
-    const dueDate = tpl?.farmerDue && m?.status !== 'Approved' ? tpl.farmerDue : (m?.dueDate || null);
+    const dueDate = m?.dueDate || null;
     let status;
     if (m?.status === 'Approved' || latest?.status === 'Accepted') status = 'Completed';
     else if (latest?.status === 'More information needed') status = 'More information needed';
@@ -178,7 +153,7 @@ function buildAllocation({ farmer, pkg, inputs, payments, milestones }) {
   const inKindValue = sum(items, (i) => i.cost);
   const inKindReceived = sum(items.filter((i) => i.delivered || i.farmerConfirmed), (i) => i.cost);
   const base = Number(farmer.allocatedAmount) || 0;
-  const cashPlanned = base > 0 ? Math.max(0, base - inKindValue) : SAMPLE_LABOUR_SUPPORT;
+  const cashPlanned = base > 0 ? Math.max(0, base - inKindValue) : 0;
   const approved = base > 0 ? Math.max(base, inKindValue) : inKindValue + cashPlanned;
   const cashPayments = payments.filter((p) => p.packageId === pkg.id);
   const cashPaid = sum(cashPayments.filter((p) => p.status === 'Disbursed'), (p) => p.amount);

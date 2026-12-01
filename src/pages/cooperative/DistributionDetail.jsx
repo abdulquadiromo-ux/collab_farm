@@ -116,13 +116,8 @@ export default function DistributionDetail() {
             <CardHeader
               title="How the amount due was worked out"
               subtitle="Each row shows what it means and where the figure comes from, so a reviewer can trace it."
-              action={calc.illustrative ? <span className="chip nowrap" style={{ background: 'var(--gold-100)', color: 'var(--grey-900)', borderColor: 'var(--gold-500)' }}>Illustrative figures</span> : undefined}
             />
-            {calc.illustrative && (
-              <Banner tone="warn" className="mt-2">
-                The pool figures in rows 1 to 3 use the PRD example because this package does not yet have confirmed sales and confirmed costs. They show the method, not a promise of returns. The real figures are attached before an admin approves payment.
-              </Banner>
-            )}
+            {!calc.available && <Banner tone="warn" className="mt-2">A profit calculation is not available until confirmed sales, confirmed costs and the agreed investor share are recorded.</Banner>}
             <div className="coopc-calc-wrap mt-4">
               <table className="coopc-calc">
                 <thead>
@@ -140,12 +135,12 @@ export default function DistributionDetail() {
                 </tbody>
               </table>
             </div>
-            {calc.check.ok ? (
+            {!calc.available ? null : calc.check.ok ? (
               <Banner tone="success" className="mt-4">The worked figure matches the amount due on the record.</Banner>
             ) : (
               <Banner tone="info" className="mt-4">
                 The worked figure differs from the record by {formatNaira(Math.abs(calc.check.difference))}.{' '}
-                {calc.illustrative ? 'That is expected while pool figures are illustrative.' : 'The reviewer will ask for an explanation.'} An admin compares the final calculation sheet before any payment is approved.
+                The reviewer will ask for an explanation. An admin compares the final calculation sheet before any payment is approved.
               </Banner>
             )}
           </Card>
@@ -217,7 +212,7 @@ export default function DistributionDetail() {
           ['Recipient', `${investor} (investor)`],
           ['Amount due', formatNaira(dist.amountDue)],
           ['Purpose', `${dist.type}, ${pkg?.name || ''}`],
-          ['Calculation', calc.kind === 'principal' ? 'Scheduled principal, no profit involved' : calc.illustrative ? 'Uses illustrative pool figures' : 'Uses confirmed sales and costs'],
+          ['Calculation', calc.kind === 'principal' ? 'Scheduled principal, no profit involved' : calc.available ? 'Uses confirmed sales and costs' : 'Unavailable until source records are complete'],
           ['Approval status', dist.reviewedBy ? `Previously reviewed by ${dist.reviewedBy}` : 'Not approved yet. Waiting for an admin reviewer'],
         ]}
         confirmLabel="Send for review"

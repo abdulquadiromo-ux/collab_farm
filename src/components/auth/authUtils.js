@@ -2,22 +2,13 @@ import { ROLE_META } from '../../data/people.js';
 
 // Shared helpers for the auth and onboarding pages. Pure functions only, nothing here talks to a server.
 
-export const OTP_DEMO_CODE = '123456';
 export const OTP_LENGTH = 6;
 export const OTP_RESEND_SECONDS = 30;
 // Name given to a draft cooperative before the person types the real one in the wizard.
 export const DRAFT_COOP_NAME = 'New cooperative';
-export const DEMO_USER_IDS = ['u-coop', 'u-inv', 'u-admin', 'u-admin2', 'u-farmer'];
 // An organisation can only be edited in the wizard while it is a draft or a reviewer asked for more information.
 export const EDITABLE_STATUSES = ['Draft', 'Additional Information Required'];
 
-// Demo invite codes that a cooperative would normally send to a farmer. Local only, mapped to existing farmer records.
-export const DEMO_INVITES = [
-  { code: 'GFC-F003-7K2Q', farmerId: 'f-003' },
-  { code: 'GFC-F001-9M4X', farmerId: 'f-001' },
-  { code: 'GFC-F006-3T8R', farmerId: 'f-006' },
-];
-export const normaliseCode = (v) => String(v || '').toUpperCase().replace(/\s+/g, '');
 
 // ---------- validation ----------
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

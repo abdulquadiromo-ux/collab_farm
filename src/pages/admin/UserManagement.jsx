@@ -3,7 +3,7 @@ import { Users, UserCheck, PauseCircle, MailPlus, UserPlus, KeyRound, ChevronDow
 import { useApp, useSimulatedLoad, simulate, newId } from '../../context/AppContext.jsx';
 import { PageHeader, PageSkeleton, DataTable, StatusPill, Avatar, Banner, KpiStrip, Button, Card, ConfirmDialog, Modal, TextField, SelectField, KebabMenu } from '../../components/ui/index.js';
 import { formatDateTime } from '../../utils/format.js';
-import { adminFunctionOf, ADMIN_FUNCTIONS, sampleLastSignIn, lc, ROLE_LABEL, PARTY_ROLE, nowIso } from '../../components/adma/helpers.js';
+import { adminFunctionOf, ADMIN_FUNCTIONS, lc, ROLE_LABEL, PARTY_ROLE, nowIso } from '../../components/adma/helpers.js';
 import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
 import '../../styles/pages/adma.css';
 
@@ -59,17 +59,17 @@ export default function UserManagement() {
     };
     data.users.forEach((u) => {
       emails.add(lc(u.email));
-      out.push({ key: `user:${u.id}`, kind: 'user', id: u.id, name: u.name, email: u.email, role: u.role, org: orgOf(u), fn: u.role === 'admin' ? adminFunctionOf(u) : null, status: u.status || 'Active', lastSignIn: u.status === 'Invited' ? null : sampleLastSignIn(u.id), rec: u });
+      out.push({ key: `user:${u.id}`, kind: 'user', id: u.id, name: u.name, email: u.email, role: u.role, org: orgOf(u), fn: u.role === 'admin' ? adminFunctionOf(u) : null, status: u.status || 'Active', lastSignIn: u.lastSignInAt || u.last_sign_in_at || u.last_login_at || null, rec: u });
     });
     data.investors.forEach((i) => {
       if (emails.has(lc(i.email))) return;
       emails.add(lc(i.email));
-      out.push({ key: `inv:${i.id}`, kind: 'investor', id: i.id, name: i.name, email: i.email, role: 'investor', org: i.org, fn: null, status: i.status === 'Verified' ? 'Active' : i.status, lastSignIn: sampleLastSignIn(i.id), rec: i });
+      out.push({ key: `inv:${i.id}`, kind: 'investor', id: i.id, name: i.name, email: i.email, role: 'investor', org: i.org, fn: null, status: i.status === 'Verified' ? 'Active' : i.status, lastSignIn: i.lastSignInAt || i.last_sign_in_at || i.last_login_at || null, rec: i });
     });
     data.cooperatives.forEach((c) => {
       if (data.users.some((u) => u.role === 'cooperative' && u.orgId === c.id)) return;
       const rep = c.representatives?.[0];
-      out.push({ key: `coop:${c.id}`, kind: 'cooperative', id: c.id, name: rep?.name || c.name, email: c.email, role: 'cooperative', org: c.name, fn: null, status: c.status === 'Verified' ? 'Active' : c.status, lastSignIn: sampleLastSignIn(c.id), rec: c });
+      out.push({ key: `coop:${c.id}`, kind: 'cooperative', id: c.id, name: rep?.name || c.name, email: c.email, role: 'cooperative', org: c.name, fn: null, status: c.status === 'Verified' ? 'Active' : c.status, lastSignIn: c.lastSignInAt || c.last_sign_in_at || c.last_login_at || null, rec: c });
     });
     return out.map((r) => ({ ...r, text: `${r.name} ${r.email} ${r.org} ${r.fn || ''}` }));
   }, [data.users, data.investors, data.cooperatives]);
@@ -148,7 +148,7 @@ export default function UserManagement() {
     { key: 'role', header: 'Role', sortable: true, render: (r) => <div><span className="adma-role">{ROLE_LABEL[r.role]}</span>{r.fn && <div className="cell-sub">{r.fn}</div>}</div> },
     { key: 'org', header: 'Organisation', sortable: true },
     { key: 'status', header: 'Status', sortable: true, render: (r) => <StatusPill>{r.status}</StatusPill> },
-    { key: 'lastSignIn', header: 'Last sign in (sample)', sortable: true, sortValue: (r) => r.lastSignIn || '', render: (r) => (r.lastSignIn ? formatDateTime(r.lastSignIn) : <span className="muted">Not yet</span>) },
+    { key: 'lastSignIn', header: 'Last sign in', sortable: true, sortValue: (r) => r.lastSignIn || '', render: (r) => (r.lastSignIn ? formatDateTime(r.lastSignIn) : <span className="muted">Not recorded</span>) },
     {
       key: 'actions', header: 'Actions', align: 'right',
       render: (r) => {
