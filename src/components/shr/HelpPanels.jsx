@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, CheckCircle2, ChevronDown, Clock, FileText, Flag, LineChart, Mail, Phone, ShieldCheck, Sprout, Wallet } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronDown, FileText, Flag, LineChart, ShieldCheck, Sprout, Wallet } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
 import { Banner, Button, Card, CardHeader, EmptyState, SelectField, TextAreaField, TextField } from '../ui/index.js';
-import { HOURS, REMEMBER, SUPPORT } from './helpContent.js';
+import { REMEMBER } from './helpContent.js';
 import { validEmail } from './shrUtils.js';
 import { cx } from '../../utils/format.js';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
@@ -145,15 +145,8 @@ export function ContactForm() {
 export function SupportHours() {
   return (
     <Card>
-      <CardHeader title="Opening hours" subtitle="Placeholder times for this demo." />
-      <ul className="shr-hours">
-        {HOURS.map((h) => <li key={h.day}><Clock size={16} /><span>{h.day}</span><span className="strong">{h.time}</span></li>)}
-      </ul>
-      <div className="shr-contactlines">
-        <div><Mail size={16} /><span>{SUPPORT.email}</span></div>
-        <div><Phone size={16} /><span>{SUPPORT.phone}</span></div>
-      </div>
-      <p className="caption muted">{SUPPORT.note}</p>
+      <CardHeader title="Contact support" />
+      <Banner tone="info">Support contact details and opening hours have not been configured.</Banner>
     </Card>
   );
 }

@@ -181,64 +181,6 @@ export function expenseCategory(d) {
   return d.recipientType === 'Farmer' ? 'Farmer labour' : 'Other approved expenses';
 }
 
-// Pro rata split of a payment across the confirmed, not yet disbursed money of a package's investments.
-function allocate(list, amount) {
-  const total = sum(list, (i) => i.available);
-  if (!total) return {};
-  const take = Math.min(amount, total);
-  let left = take;
-  const out = {};
-  list.forEach((i, idx) => {
-    const portion = idx === list.length - 1 ? left : Math.min(i.available, Math.round((take * i.available) / total));
-    const v = Math.max(0, Math.min(portion, i.available, left));
-    out[i.id] = v; left -= v;
-  });
-  list.forEach((i) => {
-    if (left > 0) { const v = Math.min(i.available - out[i.id], left); out[i.id] += v; left -= v; }
-  });
-  return out;
-}
-
-// Step 2 of releasing a payment. In the real product the financial partner reports this. Here it is simulated.
-export function applyPartnerConfirmation(ctx, d) {
-  const { data, update, add, patchData, notify } = ctx;
-  const today = todayIso();
-  const tranche = resolveTranche(d, data.tranches);
-  const partnerRef = `PRV-${String(d.ref).replace(/\D/g, '').slice(-5).padStart(5, '0')}`;
-  update('disbursements', d.id, { status: 'Disbursed', date: today, partnerConfirmedAt: nowIso(), partnerRef }, {
-    action: 'Partner confirmation recorded (simulated)', entityType: 'Disbursement',
-    summary: `${formatNaira(d.amount)} to ${d.recipientName}. Status Reviewing to Disbursed. Reconciliation record opened.`, reason: 'Demo only: simulated partner confirmation',
-  });
-  if (!data.expenses.some((e) => e.ref === d.ref)) {
-    add('expenses', { packageId: d.packageId, category: expenseCategory(d), description: d.purpose, amount: d.amount, date: today, supplier: d.recipientType === 'Supplier' ? d.recipientName : d.recipientType === 'Farmer' ? 'Paid to farmers' : d.recipientName, status: 'Under Reconciliation', ref: d.ref }, {
-      action: 'Expense recorded', entityType: 'Expense', summary: `${d.purpose}, ${formatNaira(d.amount)}, status Under Reconciliation`, reason: `Payment ${d.ref}`,
-    });
-  }
-  if (!data.reconciliation.some((r) => r.ref === d.ref)) {
-    add('reconciliation', {
-      id: newId('rc'), ref: d.ref, packageId: d.packageId, type: d.recipientType === 'Supplier' ? 'Disbursement to supplier' : 'Disbursement to farmers',
-      internal: d.amount, provider: d.amount, providerRef: partnerRef, status: 'Under Reconciliation', reconciledBy: null, reconciledAt: null,
-      note: 'Opened from a simulated partner confirmation. Waiting to be matched against the partner statement.',
-    }, { action: 'Reconciliation record opened', entityType: 'Reconciliation', summary: `${d.ref} ${formatNaira(d.amount)} Under Reconciliation`, reason: 'Payment confirmed by partner (simulated)' });
-  }
-  const alloc = allocate(data.investments.filter((i) => i.packageId === d.packageId && i.available > 0), d.amount);
-  if (Object.keys(alloc).length) {
-    patchData((dd) => ({ investments: dd.investments.map((i) => (alloc[i.id] ? { ...i, available: i.available - alloc[i.id], disbursed: i.disbursed + alloc[i.id] } : i)) }));
-  }
-  if (tranche) {
-    const paid = disbursedAgainstTranche(data, tranche, d.id) + d.amount;
-    if (paid >= tranche.amount && tranche.status !== 'Released') {
-      update('tranches', tranche.id, { status: 'Released', releasedAt: nowIso(), approvedAt: tranche.approvedAt || nowIso(), reviewer: tranche.reviewer || ctx.user.name, releasedByException: !!d.exception }, {
-        action: 'Tranche released', entityType: 'Tranche', summary: `${trancheLabel(tranche)} fully disbursed (${formatNaira(paid)}). Status ${tranche.status} to Released.`, reason: d.exception ? 'Released under a recorded exception' : 'Fully disbursed',
-      });
-    }
-  }
-  const pkg = findPkg(data, d.packageId);
-  notify('cooperative', 'Payment confirmed by the financial partner', `${formatNaira(d.amount)} for ${d.purpose} (${pkg?.name || 'project'}) was confirmed by the partner. It is now being reconciled.`, '/coop/disbursements', 'disbursement');
-  notify('investor', 'Disbursement confirmed', `${formatNaira(d.amount)} was disbursed to ${d.recipientName} for ${pkg?.name || 'a project'}.`, '/investor/investments', 'disbursement');
-  if (d.recipientType === 'Farmer') notify('farmer', 'Payment recorded', `${formatNaira(d.amount)} for ${d.purpose} was recorded against your name.`, '/farmer/inputs-payments', 'payment');
-}
-
 /* ---------------- reconciliation cascade ---------------- */
 export const appendNote = (old, add, by) => [old, add ? `${by ? `${by}: ` : ''}${add}` : ''].filter(Boolean).join(' ');
 

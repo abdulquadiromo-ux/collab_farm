@@ -4,7 +4,6 @@ import { Activity, Banknote, Check, ChevronRight, RefreshCw, ShieldCheck, Sprout
 import { Breadcrumb, Button, Card, CardHeader, InfoList, PageSkeleton, StatusPill, Tabs, Timeline, KpiStrip } from '../../components/ui/index.js';
 import { LinkButton } from '../../components/ui/Button.jsx';
 import { Photo } from '../../components/common/Photo.jsx';
-import { PACKAGE_TEMPLATES } from '../../data/funding.js';
 import { formatNaira, formatDate } from '../../utils/format.js';
 import { useInvestor } from '../../components/inv/useInvestor.js';
 import { isInvestorPackageVisible, useInvestorPackagesApi } from '../../components/inv/useInvestorPackagesApi.js';
@@ -43,7 +42,6 @@ export default function PackageDetail() {
     return <div className="page"><MissingRecord title="Package not available" text={packageError || 'This package does not exist, or it has not been approved for investors yet.'} to="/investor/packages" label="Back to Funding Packages" /></div>;
   }
 
-  const tagline = PACKAGE_TEMPLATES[pkg.category]?.find((t) => t.tier === pkg.tier)?.tagline || `${pkg.tier} package`;
   const canInvest = gate.length === 0;
   const setTab = (t) => { const next = new URLSearchParams(params); if (t === 'overview') next.delete('tab'); else next.set('tab', t); setParams(next, { replace: true }); };
 
@@ -56,7 +54,7 @@ export default function PackageDetail() {
             <h1>{pkg.name}</h1>
             <CategoryChip category={pkg.category} />
           </div>
-          <p className="muted small">{tagline}{coop ? `. By ${coop.name}` : ''}</p>
+          <p className="muted small">{coop ? `By ${coop.name}` : `${pkg.tier} package`}</p>
         </div>
         {canInvest ? (
           <LinkButton to={`/investor/packages/${pkg.id}/invest`} size="lg">Invest <ChevronRight size={18} /></LinkButton>

@@ -3,14 +3,6 @@
 
 export const CATEGORIES = ['Crop Farming', 'Fishery', 'Mixed Farming', 'Livestock', 'Poultry'];
 
-export const PACKAGE_TEMPLATES = {
-  'Crop Farming': [
-    { tier: 'Starter', amount: 1000000, tagline: 'For small scale crop farming', inclusions: ['Seeds', 'Fertilizer (basic)', 'Land Preparation', 'Basic tools and inputs'] },
-    { tier: 'Growth', amount: 3000000, tagline: 'For growing crop farms', inclusions: ['Quality seeds', 'Fertilizer & Pesticides', 'Labour Support', 'Land preparation', 'Basic equipment'] },
-    { tier: 'Commercial', amount: 5000000, plus: true, tagline: 'For commercial scale production', inclusions: ['Improved seeds', 'Fertilizer, pesticides & herbicides', 'Irrigation support', 'Labour & machinery', 'Harvesting & transport'] },
-  ],
-};
-
 export const TRANCHE_PLANS = {
   'Crop Farming': [
   { number: 1, name: 'Project preparation', purpose: 'Approved land preparation, supplier deposits and initial farming inputs', share: 0.3, conditions: ['Cooperative accountability agreement signed', 'Supplier quotations verified', 'Farmer participation agreements signed'] },

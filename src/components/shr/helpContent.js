@@ -45,14 +45,6 @@ export const GLOSSARY = [
   { term: 'Audit log', meaning: 'A record of who did what and when. Entries are added, never edited or deleted, and they never contain passwords or identity documents.', example: 'Zainab Bello approved milestone M2 at 10:12.' },
 ];
 
-export const HOURS = [
-  { day: 'Monday to Friday', time: '8:00 AM to 5:00 PM' },
-  { day: 'Saturday', time: '9:00 AM to 1:00 PM' },
-  { day: 'Sunday and public holidays', time: 'Closed' },
-];
-
-export const SUPPORT = { email: 'support@collabfarm.example', phone: '+234 800 000 0000', note: 'Placeholder contact details for this demo. Times are West Africa Time.' };
-
 export const TOPICS = ['Funding or commitments', 'Payments or disbursements', 'Agreements or signing', 'My account or sign in', 'Reports or data', 'Something else'];
 
 // Quick links by role. `to` is relative to the role base path.

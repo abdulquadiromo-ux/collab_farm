@@ -1,22 +1,21 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, Ban, Send, FlaskConical, Lock, ShieldAlert, FileText } from 'lucide-react';
+import { CheckCircle2, Ban, Send, Lock, ShieldAlert, FileText } from 'lucide-react';
 import { useApp, simulate } from '../../context/AppContext.jsx';
 import { PageHeader, Card, Breadcrumb, StatusPill, Banner, Button, ConfirmDialog, InfoList, Timeline, LinkButton } from '../../components/ui/index.js';
 import { formatNaira } from '../../utils/format.js';
 import { disbursementLabel } from '../../utils/status.js';
 import {
-  nowIso, approvalPlan, disbursementAccess, releaseChecks, applyPartnerConfirmation, trancheLabel, nextStepText, destinationVerified,
+  nowIso, approvalPlan, disbursementAccess, releaseChecks, trancheLabel, nextStepText, destinationVerified,
 } from '../../components/admb/lib.js';
 import { PageMissing, ReasonModal, CheckRows, ActingAs, RuleList, At, atText } from '../../components/admb/ui.jsx';
 import '../../styles/pages/admb.css';
 
 export default function DisbursementReview() {
   const { id } = useParams();
-  const ctx = useApp();
-  const { data, user, update, notify, toast } = ctx;
+  const { data, user, update, notify, toast } = useApp();
   const d = data.disbursements.find((x) => x.id === id);
-  const [confirm, setConfirm] = useState(null); // 'first' | 'second' | 'release' | 'partner'
+  const [confirm, setConfirm] = useState(null); // 'first' | 'second' | 'release'
   const [rejectOpen, setRejectOpen] = useState(false);
   const [exceptionOpen, setExceptionOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,13 +77,6 @@ export default function DisbursementReview() {
     });
     notify('cooperative', 'Payment instruction sent', `${formatNaira(d.amount)} for ${d.purpose} (${pkg?.name}) was sent to the financial partner. It is not paid until the partner confirms.`, '/coop/disbursements', 'disbursement');
     finish('Payment instruction sent to the financial partner (simulated). It is not paid until the partner confirms.', 'info');
-  };
-
-  const doPartner = async () => {
-    setBusy(true);
-    await simulate(700);
-    applyPartnerConfirmation(ctx, d);
-    finish('Partner confirmation simulated. The payment is Disbursed and a reconciliation record is open.');
   };
 
   const doReject = async (reason) => {
@@ -247,8 +239,6 @@ export default function DisbursementReview() {
               {open && sent && (
                 <div className="admb-actions">
                   <div className="admb-hint">Instruction sent by {d.instructionBy} on <At value={d.instructionSentAt} />. Waiting for the financial partner to confirm.</div>
-                  <Button onClick={() => setConfirm('partner')}><FlaskConical size={18} />Simulate partner confirmation (demo only)</Button>
-                  <p className="cell-sub">In the real product the financial partner reports this. Here you can simulate it. The payment becomes Disbursed and a reconciliation record opens.</p>
                 </div>
               )}
               {d.status === 'Disbursed' && <div className="admb-hint admb-hint--ok">Paid. Nothing more to approve. {recon ? `Reconciliation: ${recon.status}.` : ''}</div>}
@@ -297,16 +287,6 @@ export default function DisbursementReview() {
         confirmLabel="Send instruction"
       />
       <ConfirmDialog
-        open={confirm === 'partner'}
-        onClose={() => setConfirm(null)}
-        onConfirm={doPartner}
-        loading={busy}
-        tone="amber"
-        title="Simulate the partner confirmation?"
-        message="Demo only. In real use the financial partner reports this. The payment becomes Disbursed, an expense and a reconciliation record are created, and the tranche is marked Released if it is now fully paid."
-        summary={paySummary([['Destination', d.destination]])}
-        confirmLabel="Simulate confirmation"
-      />
       <ReasonModal
         open={rejectOpen}
         onClose={() => setRejectOpen(false)}

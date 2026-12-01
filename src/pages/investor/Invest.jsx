@@ -47,7 +47,7 @@ export default function Invest() {
   const funding = packageFunding(pkg);
   const model = fundingModelWording(pkg.returnStructure);
   const held = investments.filter((i) => i.packageId === pkg.id);
-  const chips = [...new Set([pkg.minInvestment, 100000, 250000, 500000, maxAllowed])].filter((v) => v >= pkg.minInvestment && v <= maxAllowed).sort((a, b) => a - b);
+  const chips = [...new Set([pkg.minInvestment, maxAllowed])].filter((v) => v > 0 && v >= pkg.minInvestment && v <= maxAllowed).sort((a, b) => a - b);
 
   // Only block before the API creates the investment.
   if (!result && gate.length > 0) {

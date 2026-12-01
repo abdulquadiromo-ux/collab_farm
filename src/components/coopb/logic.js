@@ -3,7 +3,7 @@ import { newId } from '../../context/AppContext.jsx';
 import { tranchePlanFor } from '../../data/funding.js';
 import { budgetReconciles, sum } from '../../utils/rules.js';
 import { formatNaira } from '../../utils/format.js';
-import { TEMPLATES, TEMPLATE_CATEGORIES, TIERS, ALL_CATEGORIES, AGREEMENT_REQUIRED_STATUSES } from './constants.jsx';
+import { TIERS, TEMPLATE_CATEGORIES, ALL_CATEGORIES, AGREEMENT_REQUIRED_STATUSES } from './constants.jsx';
 
 export const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -18,6 +18,10 @@ export const emptyForm = () => ({
   budget: [newBudgetItem()], farmers: [],
 });
 
+export function templateForm(category, tier) {
+  return { ...emptyForm(), category: TEMPLATE_CATEGORIES.includes(category) ? category : '', tier: TIERS.includes(tier) ? tier : 'Starter' };
+}
+
 // Map a template inclusion label to a PRD budget category.
 export function guessBudgetCategory(text = '') {
   const t = text.toLowerCase();
@@ -31,19 +35,6 @@ export function guessBudgetCategory(text = '') {
   if (/(machinery|equipment|tools|heating|net)/.test(t)) return 'Machinery and equipment';
   if (/(feed)/.test(t)) return 'Seeds and fertiliser';
   return 'Other';
-}
-
-export function templateFor(category, tier) {
-  return (TEMPLATES[category] || []).find((t) => t.tier === tier) || null;
-}
-
-// Pre-filled form from a package template. Amounts are placeholders the cooperative must replace with quotation figures.
-// Starts a category-specific package without seeding example amounts or budget rows.
-export function templateForm(category, tier) {
-  const form = emptyForm();
-  form.category = TEMPLATE_CATEGORIES.includes(category) ? category : '';
-  form.tier = TIERS.includes(tier) ? tier : 'Starter';
-  return form;
 }
 
 export function packageToForm(pkg) {

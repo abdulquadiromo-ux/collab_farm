@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Check, CircleHelp, X, Play, Send, Rocket, BadgeCheck, MailQuestion, XCircle, Repeat, FileSignature, CheckCheck } from 'lucide-react';
+import { Check, CircleHelp, X, Play, Send, Rocket, BadgeCheck, MailQuestion, XCircle, FileSignature, CheckCheck } from 'lucide-react';
 import { useApp, useSimulatedLoad, simulate, newId } from '../../context/AppContext.jsx';
 import { Card, CardHeader, PageHeader, PageSkeleton, Breadcrumb, Banner, Button, ConfirmDialog, InfoList, StatusPill, Timeline, DataTable } from '../../components/ui/index.js';
 import { formatNaira, formatDate, formatDateTime } from '../../utils/format.js';
@@ -24,7 +24,7 @@ const PRE_APPROVAL = ['Draft', 'Submitted', 'Under Review', 'Changes Requested']
 
 export default function ApplicationReview() {
   const { id } = useParams();
-  const { data, user, update, add, notify, toast, signIn } = useApp();
+  const { data, user, update, add, notify, toast } = useApp();
   const loading = useSimulatedLoad(350);
   const [dialog, setDialog] = useState(null); // { type, line? }
   const [busy, setBusy] = useState(false);
@@ -45,7 +45,6 @@ export default function ApplicationReview() {
   const firstDone = !!app.firstApproval;
   const stageOpen = app.stage === 'Under Review';
   const isReviewer = app.reviewer === me;
-  const otherAdmin = data.users.find((u) => u.role === 'admin' && u.id !== user.id && u.status !== 'Invited' && u.name !== app.reviewer) || data.users.find((u) => u.role === 'admin' && u.id !== user.id && u.status !== 'Invited');
   const sla = slaInfo(app);
 
   // Reconciliation checks
@@ -174,7 +173,6 @@ export default function ApplicationReview() {
     toast('Agreement B issued to the cooperative for signature.');
   };
 
-  const switchTo = (u) => { if (!signIn(u.id)) return; toast(`Signed in as ${u.name} (${adminFunctionOf(u)})`, 'info'); };
   const run = async (fnc, ...args) => { setBusy(true); try { await fnc(...args); } finally { setBusy(false); } };
 
   // ---------- derived UI ----------
@@ -407,17 +405,13 @@ export default function ApplicationReview() {
                     {material && !firstDone
                       ? `${app.reviewer} must give the first approval. A different reviewer then gives the final approval.`
                       : `${app.reviewer} is the assigned reviewer. Only the assigned reviewer decides this application.`}
-                    {otherAdmin && app.reviewer !== me && (
-                      <span className="adma-inline"><Button size="sm" variant="outline-green" onClick={() => switchTo(data.users.find((u) => u.name === app.reviewer) || otherAdmin)}><Repeat size={14} />Switch to {app.reviewer} (demo)</Button></span>
-                    )}
                   </Banner>
                 )}
 
                 {/* Reviewer, material, first approval already given: cannot give the second */}
                 {isReviewer && material && firstDone && (
                   <Banner tone="warn" title="You cannot give the second approval">
-                    You are the reviewer who gave the first approval on {formatDate(app.firstApproval.at)}. A material change needs a different person for the final approval, so that nobody both prepares and finalises a change to the money plan. To continue in this demo, open the <strong>Account</strong> menu (top right), choose <strong>Switch demo account</strong> and pick another administrator.
-                    {otherAdmin && <span className="adma-inline"><Button size="sm" variant="outline-green" onClick={() => switchTo(otherAdmin)}><Repeat size={14} />Switch to {otherAdmin.name} (demo)</Button></span>}
+                    You gave the first approval on {formatDate(app.firstApproval.at)}. A different administrator must give the final approval so nobody both prepares and finalises a change to the funding plan.
                   </Banner>
                 )}
 

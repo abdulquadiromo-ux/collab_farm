@@ -1,5 +1,5 @@
 import { Sprout, Fish, Layers, Beef, Bird } from 'lucide-react';
-import { PACKAGE_TEMPLATES, CATEGORIES } from '../../data/funding.js';
+import { CATEGORIES } from '../../data/funding.js';
 
 // Funding category tabs. Custom packages are included in All.
 export const FUNDING_TABS = [
@@ -31,34 +31,9 @@ export const PHOTO_THEME = {
   'Crop Farming': 'seedling', Fishery: 'fishery', 'Mixed Farming': 'harvest', Livestock: 'farmers', Poultry: 'poultry', Custom: 'machinery',
 };
 
-// Only Crop Farming templates exist in src/data/funding.js. The others are defined here so every tab has tier cards.
-const LOCAL_TEMPLATES = {
-  Fishery: [
-    { tier: 'Starter', amount: 1000000, tagline: 'For small scale fish farming', inclusions: ['Fingerlings', 'Fish feed (basic)', 'Pond preparation', 'Basic nets and tools'] },
-    { tier: 'Growth', amount: 3000000, tagline: 'For growing fish farms', inclusions: ['Quality fingerlings', 'Feed and water treatment', 'Labour support', 'Pond preparation', 'Basic equipment'] },
-    { tier: 'Commercial', amount: 5000000, plus: true, tagline: 'For commercial scale fish production', inclusions: ['Improved fingerlings', 'Feed, treatment and vaccines', 'Aeration and pumps', 'Labour and machinery', 'Harvesting and transport'] },
-  ],
-  'Mixed Farming': [
-    { tier: 'Starter', amount: 1000000, tagline: 'For small mixed farms', inclusions: ['Seeds and starter animals', 'Fertilizer (basic)', 'Land preparation', 'Basic tools and feed'] },
-    { tier: 'Growth', amount: 3000000, tagline: 'For growing mixed farms', inclusions: ['Quality seeds', 'Feed and veterinary care', 'Labour support', 'Land preparation', 'Basic equipment'] },
-    { tier: 'Commercial', amount: 5000000, plus: true, tagline: 'For commercial mixed farming', inclusions: ['Improved seeds and stock', 'Fertilizer, feed and veterinary care', 'Irrigation support', 'Labour and machinery', 'Harvesting and transport'] },
-  ],
-  Livestock: [
-    { tier: 'Starter', amount: 1000000, tagline: 'For small herds and flocks', inclusions: ['Feed supplements', 'Veterinary care', 'Fencing', 'Basic tools and housing'] },
-    { tier: 'Growth', amount: 3000000, tagline: 'For growing herds', inclusions: ['Quality breeding stock', 'Feed and supplements', 'Veterinary care', 'Fencing and housing', 'Labour support'] },
-    { tier: 'Commercial', amount: 5000000, plus: true, tagline: 'For commercial livestock production', inclusions: ['Improved breeding stock', 'Feed, vaccines and veterinary care', 'Water systems', 'Labour and equipment', 'Transport and marketing'] },
-  ],
-  Poultry: [
-    { tier: 'Starter', amount: 1000000, tagline: 'For small poultry flocks', inclusions: ['Day-old chicks', 'Feed (basic)', 'Vaccines', 'Basic equipment'] },
-    { tier: 'Growth', amount: 3000000, tagline: 'For growing poultry farms', inclusions: ['Quality day-old chicks', 'Feed and supplements', 'Vaccines and medication', 'Labour support', 'Housing repairs'] },
-    { tier: 'Commercial', amount: 5000000, plus: true, tagline: 'For commercial poultry houses', inclusions: ['Improved breeds', 'Feed, vaccines and medication', 'Heating and ventilation', 'Labour and equipment', 'Processing and transport'] },
-  ],
-};
-
-export const TEMPLATES = { 'Crop Farming': PACKAGE_TEMPLATES['Crop Farming'], ...LOCAL_TEMPLATES };
-export const TEMPLATE_CATEGORIES = Object.keys(TEMPLATES);
 export const TIERS = ['Starter', 'Growth', 'Commercial'];
 export const ALL_CATEGORIES = [...CATEGORIES, 'Custom'];
+export const TEMPLATE_CATEGORIES = CATEGORIES;
 
 // PRD 7.1 budget categories.
 export const BUDGET_CATEGORIES = [

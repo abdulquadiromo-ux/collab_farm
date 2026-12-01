@@ -4,7 +4,7 @@ import { useApp, simulate } from '../../context/AppContext.jsx';
 import { Avatar, Banner, Button, Card, CardHeader, ConfirmDialog, InfoList, StatusPill, TextField } from '../ui/index.js';
 import { PasswordModal } from './SettingsPanels.jsx';
 import { RolePill } from './ShrBits.jsx';
-import { isoNow, mergeUserPrefs, userPrefs, validEmail, validPhone } from './shrUtils.js';
+import { isoNow, mergeUserPrefs, validEmail, validPhone } from './shrUtils.js';
 
 // What each demo administrator can and cannot do. Maker-checker means the person who raised or first approved a payment cannot approve it again.
 const FUNCTIONS = {
@@ -121,7 +121,6 @@ export function ContactDetails() {
 
 export function SessionsCard() {
   const { data, user, patchData, audit, toast } = useApp();
-  const prefs = userPrefs(data, user.id);
   const [ask, setAsk] = useState(false);
   const [pw, setPw] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -141,7 +140,7 @@ export function SessionsCard() {
       <CardHeader title="Where you are signed in" subtitle="Sessions reported for your account." />
       <ul className="shr-devices">
         {devices.map((d) => (
-          <li key={d.id}><div><div className="strong small">{d.name}{d.current && <span className="chip" style={{ marginLeft: 8, background: 'var(--primary-50)', color: 'var(--primary-700)' }}>Current</span>}</div><div className="caption muted">{[d.location, d.lastActiveAt && new Date(d.lastActiveAt).toLocaleString()].filter(Boolean).join(' · ')}</div></div></li>
+          <li key={d.id}><div><div className="strong small">{d.name}{d.current && <span className="chip" style={{ marginLeft: 8, background: 'var(--primary-50)', color: 'var(--primary-700)' }}>Current</span>}</div><div className="caption muted">{[d.location, d.lastActiveAt && new Date(d.lastActiveAt).toLocaleString()].filter(Boolean).join(' | ')}</div></div></li>
         ))}
       </ul>
       {devices.length === 0 && <p className="small muted">Session details are not available.</p>}

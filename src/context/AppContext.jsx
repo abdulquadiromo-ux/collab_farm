@@ -58,8 +58,9 @@ export function AppProvider({ children }) {
   useEffect(() => { safeRemove('collabfarm-demo-state-v1'); safeRemove('collabfarm-demo-session-v1'); }, []);
   const [data, setData] = useState(() => {
     const saved = safeGet(STORAGE_KEY);
-    const fixtureId = (id) => /^(?:u-(?:coop|inv|admin\d*|farmer)|coop-\d+|inv-\d+|pkg-\d+|dis-\d+|f-\d{3})$/i.test(String(id || ''));
-    const containsFixtures = saved && ['users', 'cooperatives', 'investors', 'packages', 'disbursements', 'farmers'].some((key) =>
+    const fixtureId = (id) => /^(?:u-(?:coop|inv|admin\d*|farmer)|coop-\d+|inv-\d+|pkg-\d+|dis-\d+|f-\d{3}|farm-\d+|sup-\d+|inv-r\d+|tx-\d+|ms-\d+|in-\d+|ex-\d+|hv-\d+|sl-\d+|ds-\d+|ob-\d+|ag-[abc]-\d+|app-\d+|au-\d+|cmp-\d+|n-\d+|rc-\d+|rk-\d+|uv-\d+)$/i.test(String(id || ''));
+    const persistedCollections = ['users', 'cooperatives', 'investors', 'farmers', 'farms', 'suppliers', 'packages', 'tranches', 'investments', 'transactions', 'disbursements', 'milestones', 'inputRecords', 'expenses', 'harvests', 'sales', 'distributions', 'obligations', 'contracts', 'complaints', 'notifications', 'audit', 'reconciliation', 'riskCases', 'applications', 'userVerification'];
+    const containsFixtures = saved && persistedCollections.some((key) =>
       Array.isArray(saved[key]) && saved[key].some((record) => fixtureId(record?.id)),
     );
     if (containsFixtures) {

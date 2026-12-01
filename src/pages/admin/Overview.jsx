@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Users, Building2, Wallet, Banknote, Scale, ClipboardList, UserCog, TrendingUp, AlertTriangle, MessageSquareWarning, ArrowRight, Repeat, Landmark, ShieldCheck, FileBarChart, ScrollText, Info } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Users, Building2, Wallet, Banknote, Scale, ClipboardList, UserCog, TrendingUp, AlertTriangle, MessageSquareWarning, ArrowRight, Landmark, ShieldCheck, FileBarChart, ScrollText, Info } from 'lucide-react';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
-import { Card, CardHeader, KpiCard, KpiStrip, PageHeader, PageSkeleton, Banner, Progress, Avatar, Button, LinkButton, EmptyState } from '../../components/ui/index.js';
+import { Card, CardHeader, KpiCard, KpiStrip, PageHeader, PageSkeleton, Banner, Progress, Avatar, LinkButton, EmptyState } from '../../components/ui/index.js';
 import { DonutChart, BarChart } from '../../components/charts/Charts.jsx';
 import { formatNaira, formatNumber, percent, relativeTime } from '../../utils/format.js';
 import { platformStats, packageStatusGroups, adminFunctionOf } from '../../components/adma/helpers.js';
@@ -23,17 +23,13 @@ function QueueCard({ icon, label, count, hint, to }) {
 }
 
 export default function Overview() {
-  const { data, user, signIn, toast } = useApp();
-  const navigate = useNavigate();
+  const { data, user } = useApp();
   const loading = useSimulatedLoad(350);
   const s = useMemo(() => platformStats(data), [data]);
   const groups = useMemo(() => packageStatusGroups(data), [data]);
 
   if (loading) return <PageSkeleton />;
 
-  const other = data.users.find((u) => u.role === 'admin' && u.id !== user.id && u.status !== 'Invited');
-  const reviewer = data.users.find((u) => u.id === 'u-admin') || user;
-  const approver = data.users.find((u) => u.id === 'u-admin2') || other || user;
   const myFn = adminFunctionOf(user);
 
   const confirmedPct = percent(s.confirmed, s.committed);
@@ -60,17 +56,11 @@ export default function Overview() {
 
   const activity = data.audit.slice(0, 6);
 
-  const switchTo = (u) => {
-    if (!signIn(u.id)) return;
-    toast(`Signed in as ${u.name} (${adminFunctionOf(u)})`, 'info');
-    navigate('/admin');
-  };
-
   return (
     <div className="page adma-page">
       <PageHeader
         title="Platform overview"
-        subtitle={`Signed in as ${user.name}, ${myFn.toLowerCase()}. Numbers below are calculated from the records in this demo.`}
+        subtitle={`Signed in as ${user.name}, ${myFn.toLowerCase()}. Figures are based on the records available to your account.`}
         actions={(
           <>
             <LinkButton to="/admin/reports" variant="outline"><FileBarChart size={16} />Reports</LinkButton>
@@ -167,35 +157,12 @@ export default function Overview() {
       </div>
 
       <Card tone="green" className="adma-sod">
-        <CardHeader title="Separation of duties (demo)" subtitle="Nobody should propose, approve and pay on their own. Two administrators play different functions so you can see the rule at work." />
+        <CardHeader title="Separation of duties" subtitle="Different administrators review, approve and authorise payments." />
         <ol className="adma-chain" aria-label="Approval chain">
           {['Cooperative submits', 'Project reviewer approves', 'Milestone reviewer checks evidence', 'Payment approver authorises', 'Financial partner pays and confirms', 'System reconciles'].map((step, i) => (
             <li key={step}><span className="adma-chain__n">{i + 1}</span>{step}</li>
           ))}
         </ol>
-        <div className="grid-2">
-          <div className={`adma-person${user.id === reviewer.id ? ' adma-person--me' : ''}`}>
-            <Avatar name={reviewer.name} />
-            <div>
-              <div className="strong">{reviewer.name} <span className="pill pill--green" style={{ height: 22, fontSize: 12 }}>Project reviewer</span></div>
-              <p className="small muted">Starts and decides applications and reviews budgets. Gives the first approval on a material budget change, but never the second approval on the same change.</p>
-            </div>
-          </div>
-          <div className={`adma-person${user.id === approver.id ? ' adma-person--me' : ''}`}>
-            <Avatar name={approver.name} tone={2} />
-            <div>
-              <div className="strong">{approver.name} <span className="pill pill--blue" style={{ height: 22, fontSize: 12 }}>Payment approver</span></div>
-              <p className="small muted">Authorises disbursements and gives the second approval on a material budget change. Cannot approve a payment that they raised or first approved.</p>
-            </div>
-          </div>
-        </div>
-        <div className="adma-switch">
-          <Repeat size={18} />
-          <p className="small">
-            You are signed in as <strong>{user.name}</strong> ({myFn.toLowerCase()}). To act as the other administrator, open the <strong>Account</strong> menu at the top right of the page and choose <strong>Switch demo account</strong>.
-          </p>
-          {other && <Button variant="outline-green" size="sm" onClick={() => switchTo(other)}>Switch to {other.name} (demo)</Button>}
-        </div>
       </Card>
     </div>
   );
