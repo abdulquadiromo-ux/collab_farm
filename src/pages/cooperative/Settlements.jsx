@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Landmark, Hourglass, CalendarDays, Files } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
-import { PageHeader, KpiStrip, DataTable, StatusPill, Button, EmptyState, Modal, InfoList, Banner, Pagination, SearchInput, FilterSelect, SelectField, TextAreaField } from '../../components/ui/index.js';
+import { PageHeader, KpiStrip, DataTable, StatusPill, Button, EmptyState, Modal, InfoList, Banner, Pagination, SearchInput, FilterSelect, TextAreaField } from '../../components/ui/index.js';
 import { formatNaira, formatDate } from '../../utils/format.js';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 import '../../styles/pages/coopc.css';
 
 const PAGE_SIZE = 10;
-const SETTLEMENT_STATUSES = ['PENDING', 'REVIEWING', 'REJECTED', 'DISBURSED', 'SETTLED'];
 const PACKAGE_CATEGORIES = ['CROP_FARMING', 'FISHERY', 'MIXED_FARMING', 'LIVESTOCK', 'POULTRY', 'CUSTOM'];
 const label = (value) => String(value || '—').replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 const number = (value) => Number(String(value ?? 0).replace(/[^\d.-]/g, '')) || 0;
@@ -49,8 +48,6 @@ export default function Settlements() {
   const [selected, setSelected] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
-  const [nextStatus, setNextStatus] = useState('PENDING');
-  const [savingStatus, setSavingStatus] = useState(false);
   const [returnNote, setReturnNote] = useState('');
   const [reportingReturn, setReportingReturn] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -102,26 +99,10 @@ export default function Settlements() {
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(apiErrorMessage(payload, `Could not load settlement details (${response.status}).`));
       const detail = mapSettlement(payload);
-      setSelected(detail); setNextStatus(detail.status);
+      setSelected(detail);
       setReturnNote('');
     } catch (error) { setDetailError(error.message || 'Could not load settlement details.'); }
     finally { setDetailLoading(false); }
-  };
-
-  const updateStatus = async () => {
-    setSavingStatus(true); setDetailError('');
-    try {
-      if (!accessToken) throw new Error('Your session has expired. Sign in again to update this settlement.');
-      const response = await fetch(`${API_BASE_URL}/settlements/${encodeURIComponent(selected.id)}/status`, {
-        method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ status: nextStatus }),
-      });
-      const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(apiErrorMessage(payload, `Could not update settlement status (${response.status}).`));
-      setSelected((current) => ({ ...current, status: nextStatus }));
-      setRows((current) => current.map((row) => row.id === selected.id ? { ...row, status: nextStatus } : row));
-      setReloadKey((key) => key + 1); toast('Settlement status updated', 'success');
-    } catch (error) { setDetailError(error.message || 'Could not update settlement status.'); }
-    finally { setSavingStatus(false); }
   };
 
   const reportReturn = async () => {
@@ -136,9 +117,9 @@ export default function Settlements() {
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(apiErrorMessage(payload, `Could not report settlement return (${response.status}).`));
-      setSelected((current) => current ? { ...current, status: 'SETTLED' } : current);
-      setNextStatus('SETTLED');
-      setRows((current) => current.map((row) => row.id === selected.id ? { ...row, status: 'SETTLED' } : row));
+      const updatedStatus = String(payload?.status || payload?.settlement?.status || 'REVIEWING').toUpperCase();
+      setSelected((current) => current ? { ...current, status: updatedStatus } : current);
+      setRows((current) => current.map((row) => row.id === selected.id ? { ...row, status: updatedStatus } : row));
       setReloadKey((key) => key + 1);
       toast('Settlement return reported', 'success');
     } catch (error) { setDetailError(error.message || 'Could not report settlement return.'); }
@@ -165,11 +146,11 @@ export default function Settlements() {
         ['Status', <StatusPill key="status">{label(selected.status)}</StatusPill>], ['Recorded by', selected.recordedBy || '—'], ['Transaction reference', selected.reference],
         ...(selected.pkg?.expected_return_percentage != null ? [['Expected return', `${selected.pkg.expected_return_percentage}%`]] : []),
       ]} />
-      <div className="row-wrap"><SelectField label="Update status" value={nextStatus} onChange={(event) => setNextStatus(event.target.value)} options={SETTLEMENT_STATUSES.map((value) => ({ value, label: label(value) }))} /><Button onClick={updateStatus} disabled={savingStatus || nextStatus === selected.status}>{savingStatus ? 'Saving…' : 'Save status'}</Button></div>
       <section className="stack-sm">
-        <h3 className="card__title">Report settlement return</h3>
-        <TextAreaField label="Note" value={returnNote} onChange={(event) => setReturnNote(event.target.value)} rows={3} placeholder="Optional note about the settlement return" />
-        <div><Button variant="outline" onClick={reportReturn} disabled={reportingReturn || selected.status === 'SETTLED'}>{reportingReturn ? 'Reporting…' : 'Report settlement return'}</Button></div>
+        <h3 className="card__title">Mark settlement returned</h3>
+        <p className="muted">This sends the settlement to the admin for receipt verification. It does not mark the settlement as complete.</p>
+        <TextAreaField label="Transfer reference or note" value={returnNote} onChange={(event) => setReturnNote(event.target.value)} rows={3} placeholder="Add the transfer reference or a short note" />
+        <div><Button variant="outline" onClick={reportReturn} disabled={reportingReturn || ['REVIEWING', 'SETTLED', 'DISBURSED'].includes(selected.status)}>{reportingReturn ? 'Submitting…' : 'Report settlement returned'}</Button></div>
       </section>
     </div>}
   </Modal>;
@@ -188,7 +169,7 @@ export default function Settlements() {
         {listError ? <EmptyState title="Settlements unavailable" action={<Button onClick={() => setReloadKey((key) => key + 1)}>Try again</Button>}>{listError}</EmptyState> : <div className="coopb-inv-table">
           <div className="table-toolbar"><div className="row-wrap grow"><SearchInput value={search} onChange={setSearch} placeholder="Search farmer, package or reference" /></div><div className="table-toolbar__filters">
             <FilterSelect value={packageType} onChange={(value) => { setPackageType(value); setPage(1); }} allLabel="All Categories" options={PACKAGE_CATEGORIES.map((value) => ({ value, label: label(value) }))} />
-            <FilterSelect value={status} onChange={(value) => { setStatus(value); setPage(1); }} allLabel="All Status" options={SETTLEMENT_STATUSES.map((value) => ({ value, label: label(value) }))} />
+            <FilterSelect value={status} onChange={(value) => { setStatus(value); setPage(1); }} allLabel="All Status" options={['PENDING', 'REVIEWING', 'REJECTED', 'DISBURSED', 'SETTLED'].map((value) => ({ value, label: label(value) }))} />
             {(search || packageType || status) && <Button variant="outline" size="sm" onClick={resetFilters}>Clear</Button>}
           </div></div>
           <DataTable columns={settlementColumns} rows={rows} loading={listLoading} hideFooter bare pageSize={PAGE_SIZE} emptyTitle="No settlements yet" emptyText="Settlement records will appear here." onRowClick={openDetail} />

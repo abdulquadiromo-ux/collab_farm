@@ -89,7 +89,7 @@ export default function ProjectMonitor() {
     setBusy(true);
     await simulate(500);
     const due = addDaysIso(Number(reportDays));
-    notify('cooperative', 'Progress report requested', `A reviewer asked for a report on ${pkg.name} by ${formatDateShort(due)}: ${reportMsg.trim()}`, '/coop/farming-progress', 'milestone');
+    notify('cooperative', 'Progress report requested', `A reviewer asked for a report on ${pkg.name} by ${formatDateShort(due)}: ${reportMsg.trim()}`, '/coop/milestones', 'milestone');
     update('packages', pkg.id, { reportRequestedAt: nowIso(), reportDueBy: due }, {
       action: 'Report requested from cooperative', entityType: 'Package', summary: `${pkg.name}: report due ${formatDateShort(due)}`, reason: reportMsg.trim(),
     });

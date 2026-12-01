@@ -82,7 +82,7 @@ export default function MilestoneReview() {
         msg = 'Milestone approved. The tranche still has other milestones waiting for approval.';
       }
     }
-    notify('cooperative', 'Milestone approved', `${m.title} for ${pkg?.name} was approved by a reviewer. This is not a payment. Funds are released in a separate approval step.`, '/coop/farming-progress', 'milestone');
+    notify('cooperative', 'Milestone approved', `${m.title} for ${pkg?.name} was approved by a reviewer. This is not a payment. Funds are released in a separate approval step.`, '/coop/milestones', 'milestone');
     setBusy(false);
     setApproveOpen(false);
     toast(msg);
@@ -98,7 +98,7 @@ export default function MilestoneReview() {
     if (tranche && tranche.status === 'Under Review') {
       update('tranches', tranche.id, { status: 'Pending Evidence' }, { action: 'Tranche waiting for evidence', entityType: 'Tranche', summary: `${trancheLabel(tranche)}: Under Review to Pending Evidence`, reason: 'Milestone returned for more evidence' });
     }
-    notify('cooperative', 'More evidence needed', `${m.title} for ${pkg?.name} was returned: ${message}`, '/coop/farming-progress', 'milestone');
+    notify('cooperative', 'More evidence needed', `${m.title} for ${pkg?.name} was returned: ${message}`, '/coop/milestones', 'milestone');
     setReturnOpen(false);
     toast(`Returned to the cooperative. Status is now ${next}.`, 'info');
   };
@@ -111,7 +111,7 @@ export default function MilestoneReview() {
     update('milestones', m.id, { referral: { at, by: user.name, reason: referReason, note: referNote.trim() }, history: [...(m.history || []), { at, by: user.name, action: 'Referred for independent review', note: `${referReason}. ${referNote.trim()}` }] }, {
       action: 'Milestone referred for independent review', entityType: 'Milestone', summary: `${m.title} (${pkg?.name}). Reason: ${referReason}.`, reason: referNote.trim(),
     });
-    notify('cooperative', 'Milestone referred for independent review', `${m.title} for ${pkg?.name} was referred for an independent look. No finding has been made.`, '/coop/farming-progress', 'milestone');
+    notify('cooperative', 'Milestone referred for independent review', `${m.title} for ${pkg?.name} was referred for an independent look. No finding has been made.`, '/coop/milestones', 'milestone');
     notify('admin', 'Independent review requested', `${m.title} for ${pkg?.name} was referred by ${user.name}.`, `/admin/milestones/${m.id}`, 'milestone');
     setBusy(false); setReferOpen(false); setReferNote(''); setReferErr('');
     toast('Referral recorded and the cooperative was told. The milestone stays under review.', 'info');

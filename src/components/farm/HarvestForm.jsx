@@ -52,7 +52,7 @@ export default function HarvestForm({ ctx, onSent }) {
         evidence: [...(m.evidence || []), { id: report.id, type: 'Farmer harvest report', name: files[0]?.name || `Harvest report from ${name}`, verified: false, uploadedBy: name, farmerId: farmer.id, qty: n, unit, quality, location: report.location, submittedAt: report.submittedAt }],
       }));
     }
-    notify('cooperative', 'Farmer harvest reported', `${name} reported ${formatNumber(n)} ${unit} of ${crop}. Please check it.`, harvestMilestone ? `/coop/farming-progress/${harvestMilestone.id}` : '/coop/farming-progress', 'harvest');
+    notify('cooperative', 'Farmer harvest reported', `${name} reported ${formatNumber(n)} ${unit} of ${crop}. Please check it.`, harvestMilestone ? `/coop/milestones/${harvestMilestone.id}` : '/coop/milestones', 'harvest');
     setSaving(false);
     setQty('');
     setLocation('');

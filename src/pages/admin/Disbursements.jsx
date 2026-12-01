@@ -10,6 +10,7 @@ import { useQueryState, nextStepText, approvalPlan, disbursementAccess, committe
 import { Glossary, ActingAs, PkgLink } from '../../components/admb/ui.jsx';
 import { PLATFORM_SETTINGS } from '../../data/governance.js';
 import '../../styles/pages/admb.css';
+import AdminDisbursementWallet from './AdminDisbursementWallet.jsx';
 
 const STATUSES = ['Pending', 'Reviewing', 'Disbursed', 'Rejected'];
 const TYPES = ['Farmer', 'Supplier', 'Cooperative'];
@@ -73,6 +74,8 @@ export default function Disbursements() {
   return (
     <div className="page">
       <PageHeader title="Disbursements" subtitle="Payments to farmers, suppliers and cooperatives. Each one is checked by more than one person." />
+
+      <AdminDisbursementWallet />
 
       <Banner tone="info" title="How payments are approved (maker-checker)">
         Nobody raises, approves and pays alone. A payment is raised by one person, approved by a different person, and above {formatNaira(limits.secondApproverAbove)} a second, different approver is needed as well. Money is sent only after the financial partner confirms it.

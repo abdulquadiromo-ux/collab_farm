@@ -62,7 +62,7 @@ export default function ProgressReportForm({ ctx, preset, onSent }) {
       (m) => ({ evidence: [...(m.evidence || []), evidence] }),
       { action: 'Farmer progress report submitted', entityType: 'Milestone', summary: `${name} sent a progress report for "${task.title}" (${files.length} photo${files.length === 1 ? '' : 's'}).`, reason: 'Farmer evidence for milestone review' },
     );
-    notify('cooperative', 'New farmer progress report', `${name} sent a progress report for "${task.title}".`, `/coop/farming-progress/${task.milestone.id}`, 'milestone');
+    notify('cooperative', 'New farmer progress report', `${name} sent a progress report for "${task.title}".`, `/coop/milestones/${task.milestone.id}`, 'milestone');
     setSaving(false);
     setNote('');
     setGps('');

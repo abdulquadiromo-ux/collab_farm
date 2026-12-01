@@ -9,7 +9,7 @@ const EXTRA = [
   { roles: ['investor'], q: 'When do I get repayments or a share of the harvest?', a: 'Only after harvest, sales and reconciliation, and only as set out in your signed agreement. Any amounts you see before then are estimates, not promises. You can lose some or all of the money you put in.' },
   { roles: ['investor'], q: 'What can I see about the farmers?', a: 'A privacy preserving view: counts, crop type and progress. You never see ID numbers, phone numbers or exact addresses.' },
   { roles: ['cooperative'], q: 'Why is my funding request not visible to investors?', a: 'A request is shown to investors only after your cooperative is verified, Agreement B is signed and an administrator has approved the package. Approval is not a guarantee that it will be funded or succeed.' },
-  { roles: ['cooperative'], q: 'How are tranches released?', a: 'Funds are released in stages (tranches). Each stage needs the earlier milestone to be approved, a request that states the recipient, amount and purpose, and an independent approval. Above the approval limit a second approver is needed.' },
+  { roles: ['cooperative'], q: 'How are tranches released?', a: 'Tranche 1 is requested from Disbursements and sent automatically to your cooperative bank account. For tranches 2–4, submit milestone evidence on the Milestones page; that submission automatically requests the next tranche for admin review. You do not need to make a separate disbursement request for those later tranches.' },
   { roles: ['cooperative'], q: 'What evidence should I upload for a milestone?', a: 'Clear photos, receipts, delivery notes or inspection notes that match the milestone. Evidence you upload is marked User-submitted until an administrator reviews it.' },
   { roles: ['cooperative'], q: 'A farmer is waiting for activation. What do I do?', a: 'Open the farmer record and check that the phone number is correct, then ask them to complete activation with the code they received. Identity checks are done by administrators.' },
   { roles: ['farmer'], q: 'What is my agreement and why do I need to sign it?', a: 'It is the plain agreement between you and your cooperative about the support you receive and what you will deliver or repay. Read the short summary first. Ask your cooperative if anything is unclear before you sign.' },
@@ -53,7 +53,7 @@ export const QUICK_LINKS = {
     { label: 'How funding works', hint: 'Funding requests and tranches', to: '/funding', icon: 'wallet' },
     { label: 'Raise a complaint', hint: 'Report a problem and get a reference', to: '/complaints/new', icon: 'flag' },
     { label: 'My agreements', hint: 'Sign or read Agreements B and C', to: '/contracts', icon: 'file' },
-    { label: 'Farming progress', hint: 'Milestones and evidence', to: '/farming-progress', icon: 'sprout' },
+    { label: 'Milestones', hint: 'Submit evidence and read admin decisions', to: '/milestones', icon: 'sprout' },
   ],
   investor: [
     { label: 'How funding works', hint: 'Browse funding packages', to: '/packages', icon: 'wallet' },

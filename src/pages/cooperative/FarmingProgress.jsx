@@ -1,21 +1,18 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PackageCheck, Truck, Receipt } from 'lucide-react';
 import { useApp, useSimulatedLoad, simulate } from '../../context/AppContext.jsx';
-import { PageHeader, Card, CardHeader, Tabs, DataTable, StatusPill, Button, LinkButton, Banner, ConfirmDialog, FilterSelect, EmptyState, KpiStrip, PageSkeleton } from '../../components/ui/index.js';
-import PackageProgressList from '../../components/coopc/PackageProgressList.jsx';
-import { TODAY, useCoop, tranchesOf, trancheShort, daysFromToday, sumBy, fmtQty, farmerName } from '../../components/coopc/helpers.js';
+import { PageHeader, Card, Tabs, DataTable, StatusPill, Button, LinkButton, Banner, ConfirmDialog, FilterSelect, EmptyState, KpiStrip, PageSkeleton } from '../../components/ui/index.js';
+import { TODAY, useCoop, trancheShort, sumBy, fmtQty, farmerName } from '../../components/coopc/helpers.js';
 import { formatNaira, formatDate } from '../../utils/format.js';
+import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 import '../../styles/pages/coopc.css';
 
-const STATUS_ORDER = { Active: 0, 'Ready for Disbursement': 1, 'Funding Target Reached': 2, 'Open for Funding': 3, Completed: 4 };
-const MS_STATUSES = ['Not Started', 'Under Review', 'Approved', 'Delayed'];
+const MS_STATUSES = ['Under Review', 'Approved', 'Rejected'];
 const EXPENSE_STATUSES = ['Confirmed', 'Under Reconciliation', 'Pending'];
 
-const isReturned = (m) => !!m.returned || (!!m.reviewNotes && !!m.reviewedBy && !['Approved', 'Under Review'].includes(m.status));
-
 export default function FarmingProgress() {
-  const { data, user, update, toast } = useApp();
+  const { data, user, update, toast, accessToken } = useApp();
   const { packages, packageIds, pkgById } = useCoop();
   const loading = useSimulatedLoad(350);
   const [params, setParams] = useSearchParams();
@@ -23,6 +20,29 @@ export default function FarmingProgress() {
   const pkgFilter = params.get('package') || '';
   const [deliver, setDeliver] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [apiMilestones, setApiMilestones] = useState([]);
+  const [milestonesLoading, setMilestonesLoading] = useState(true);
+  const [milestonesError, setMilestonesError] = useState('');
+  const [reloadMilestones, setReloadMilestones] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = async () => {
+      setMilestonesLoading(true); setMilestonesError('');
+      if (!accessToken) { setMilestonesError('Sign in again to load your cooperative milestones.'); setMilestonesLoading(false); return; }
+      const query = new URLSearchParams({ page: '1', page_size: '100' });
+      if (pkgFilter) query.set('package_id', pkgFilter);
+      try {
+        const response = await fetch(`${API_BASE_URL}/disbursements/milestones?${query}`, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' }, signal: controller.signal });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not load milestones.'));
+        setApiMilestones(Array.isArray(payload.items) ? payload.items : []);
+      } catch (error) { if (error.name !== 'AbortError') { setApiMilestones([]); setMilestonesError(error.message || 'Could not load milestones.'); } }
+      finally { if (!controller.signal.aborted) setMilestonesLoading(false); }
+    };
+    load();
+    return () => controller.abort();
+  }, [accessToken, pkgFilter, reloadMilestones]);
 
   const setParam = (key, value) => setParams((p) => {
     const n = new URLSearchParams(p);
@@ -31,30 +51,22 @@ export default function FarmingProgress() {
   }, { replace: true });
   const closeDeliver = useCallback(() => setDeliver(null), []);
 
-  // Packages that have a funding schedule or milestones, active ones first.
-  const tracked = useMemo(
-    () => packages
-      .filter((p) => data.tranches.some((t) => t.packageId === p.id) || data.milestones.some((m) => m.packageId === p.id))
-      .sort((a, b) => (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9)),
-    [packages, data.tranches, data.milestones],
-  );
-  const shownPackages = pkgFilter ? tracked.filter((p) => p.id === pkgFilter) : tracked;
-  const shownIds = new Set(shownPackages.map((p) => p.id));
-
-  const progressRows = shownPackages.map((pkg) => ({
-    pkg, tranches: tranchesOf(data, pkg.id), milestones: data.milestones.filter((m) => m.packageId === pkg.id),
-  }));
-
-  const milestoneRows = useMemo(
-    () => data.milestones
-      .filter((m) => packageIds.has(m.packageId) && (!pkgFilter || m.packageId === pkgFilter))
-      .map((m) => {
-        const tr = data.tranches.find((t) => t.id === m.trancheId);
-        const late = !['Approved', 'Under Review'].includes(m.status) && daysFromToday(m.dueDate) < 0;
-        return { ...m, pkgName: pkgById[m.packageId]?.name || '-', tranche: tr, trancheNo: tr ? String(tr.number) : '', evidenceCount: (m.evidence || []).length, late, returned: isReturned(m) };
-      }),
-    [data.milestones, data.tranches, packageIds, pkgFilter, pkgById],
-  );
+  const milestoneRows = useMemo(() => apiMilestones.map((m) => {
+    const rawStatus = String(m.status || '').toUpperCase();
+    const status = rawStatus === 'APPROVED' || m.is_approved ? 'Approved' : rawStatus === 'REJECTED' ? 'Rejected' : rawStatus === 'PENDING' || rawStatus === 'UNDER_REVIEW' ? 'Under Review' : rawStatus.replaceAll('_', ' ');
+    const packageId = m.package_id || m.packageId;
+    const evidence = (m.evidence || []).map((ev, index) => ({
+      ...ev, id: ev.id || `${m.id}-evidence-${index}`, name: ev.file_name || ev.filename || ev.name || ev.url || `Evidence ${index + 1}`,
+      type: ev.content_type || ev.type || 'Submitted evidence', uploadedBy: ev.uploaded_by_name || m.submitted_by_name || 'Cooperative', uploadedAt: ev.created_at || m.created_at,
+      verified: status === 'Approved',
+    }));
+    return {
+      ...m, packageId, status, title: m.title || 'Milestone', description: m.description || '', pkgName: m.package_title || pkgById[packageId]?.name || 'Package',
+      tranche: { number: m.tranche_number, name: m.tranche_name, status, amount: m.tranche_amount },
+      trancheNo: String(m.tranche_number || ''), dueDate: null, evidence, evidenceCount: evidence.length, returned: rawStatus === 'REJECTED',
+      reviewNotes: m.review_note || '', reviewedBy: m.reviewed_by_name || '', submittedBy: m.submitted_by_name || '', submittedAt: m.created_at || null,
+    };
+  }), [apiMilestones, pkgById]);
 
   const inputRows = useMemo(
     () => data.inputRecords
@@ -73,6 +85,8 @@ export default function FarmingProgress() {
     approved: milestoneRows.filter((m) => m.status === 'Approved').length,
     changes: milestoneRows.filter((m) => m.returned).length,
   }), [milestoneRows]);
+
+  const refreshMilestones = () => setReloadMilestones((key) => key + 1);
 
   const confirmDeliver = async () => {
     setSaving(true);
@@ -96,10 +110,7 @@ export default function FarmingProgress() {
     },
     { key: 'pkgName', header: 'Package', sortable: true },
     { key: 'trancheNo', header: 'Tranche', sortable: true, render: (m) => (m.tranche ? <div><div>{trancheShort(m.tranche)}</div><div className="cell-sub">{m.tranche.status}</div></div> : '-') },
-    {
-      key: 'dueDate', header: 'Due date', sortable: true, className: 'nowrap',
-      render: (m) => (<div><div>{formatDate(m.dueDate)}</div>{m.late && <div className="cell-sub danger-text">Past due</div>}</div>),
-    },
+    { key: 'submittedAt', header: 'Submitted', sortable: true, className: 'nowrap', render: (m) => m.submittedAt ? formatDate(m.submittedAt) : '—' },
     { key: 'status', header: 'Status', render: (m) => (<div className="stack-sm" style={{ alignItems: 'flex-start', gap: 4 }}><StatusPill>{m.status}</StatusPill>{m.returned && <span className="cell-sub">Returned for changes</span>}</div>) },
     { key: 'adminDecision', header: 'Admin review', render: (m) => {
       const decision = m.status === 'Approved' ? 'Approved' : m.returned ? 'Changes requested' : m.status === 'Under Review' ? 'In review' : 'Not submitted';
@@ -110,8 +121,8 @@ export default function FarmingProgress() {
     {
       key: 'action', header: 'Action',
       render: (m) => (['Approved', 'Under Review'].includes(m.status)
-        ? <LinkButton variant="outline" size="sm" to={`/coop/farming-progress/${m.id}`}>View</LinkButton>
-        : <LinkButton variant="outline-green" size="sm" to={`/coop/farming-progress/${m.id}?upload=1`}>{m.returned ? 'Resubmit evidence' : 'Submit evidence'}</LinkButton>),
+        ? <LinkButton variant="outline" size="sm" to={`/coop/milestones/${m.id}`}>View</LinkButton>
+        : <LinkButton variant="outline-green" size="sm" to={`/coop/milestones/${m.id}`}>{m.returned ? 'Resubmit evidence' : 'View milestone'}</LinkButton>),
     },
   ];
 
@@ -149,14 +160,9 @@ export default function FarmingProgress() {
   return (
     <div className="page coopc-page">
       <PageHeader
-        title="Farming Progress"
-        subtitle="Follow milestones, evidence, inputs and spending for your active packages."
-        actions={(
-          <FilterSelect
-            label="Choose a package" allLabel="All packages" value={pkgFilter}
-            options={tracked.map((p) => ({ value: p.id, label: p.name }))} onChange={(v) => setParam('package', v)}
-          />
-        )}
+        title="Milestones"
+        subtitle="Submit milestone evidence and follow admin decisions for your packages."
+        actions={<div className="row-wrap"><FilterSelect label="Choose a package" allLabel="All packages" value={pkgFilter} options={packages.map((p) => ({ value: p.id, label: p.name }))} onChange={(v) => setParam('package', v)} /><LinkButton to="/coop/milestones/new"><PackageCheck size={16} />Submit milestone</LinkButton></div>}
       />
 
       <Banner tone="green" title="Why this page matters">
@@ -169,14 +175,7 @@ export default function FarmingProgress() {
         { icon: <Receipt size={18} />, label: 'Changes requested', value: milestoneReviewCounts.changes, sub: 'Reviewer notes are available on each milestone' },
       ]} />
 
-      <Card>
-        <CardHeader title="Package progress" subtitle="Milestones approved and where each package is on the T1 to T4 funding chain." />
-        {progressRows.length > 0 ? <PackageProgressList rows={progressRows} /> : (
-          <EmptyState title="No packages to track yet" action={<LinkButton to="/coop/funding">Go to Funding</LinkButton>}>
-            Once a funding package is approved, its milestones and tranches appear here.
-          </EmptyState>
-        )}
-      </Card>
+      {milestonesError && <Banner tone="danger" title="Milestones unavailable">{milestonesError}<Button size="sm" variant="outline" onClick={refreshMilestones}>Try again</Button></Banner>}
 
       <div className="stack">
         <Tabs
@@ -195,17 +194,17 @@ export default function FarmingProgress() {
           <DataTable
             columns={milestoneColumns}
             rows={milestoneRows}
+            loading={milestonesLoading}
             searchKeys={['title', 'description', 'pkgName', 'submittedBy']}
             searchPlaceholder="Search milestones"
             filters={[
-              { key: 'status', allLabel: 'All Status', options: MS_STATUSES },
+              { key: 'status', allLabel: 'All statuses', options: MS_STATUSES },
               { key: 'trancheNo', allLabel: 'All tranches', options: [1, 2, 3, 4].map((n) => ({ value: String(n), label: `Tranche ${n}` })) },
-              { key: 'timing', allLabel: 'Any due date', options: [{ value: 'late', label: 'Past due' }, { value: 'soon', label: 'Due in 30 days' }], match: (r, v) => (v === 'late' ? r.late : (daysFromToday(r.dueDate) ?? -1) >= 0 && daysFromToday(r.dueDate) <= 30 && r.status !== 'Approved') },
             ]}
-            defaultSort={{ key: 'dueDate', dir: 'asc' }}
+            defaultSort={{ key: 'submittedAt', dir: 'desc' }}
             totalLabel="milestones"
             emptyTitle="No milestones yet"
-            emptyText="Milestones are created when a package is approved. Evidence you submit here is checked by a reviewer."
+            emptyText="Submit a milestone for the next tranche. The submission automatically requests disbursement review from admins."
           />
         )}
 

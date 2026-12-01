@@ -199,7 +199,7 @@ export function auditLink(entry) {
     case 'Farmer': return id && String(id).startsWith('f-') ? `/coop/farmers/${id}` : '/coop/farmers';
     case 'Farm': return `/coop/farms/${id}`;
     case 'Package': return `/coop/funding/${id}`;
-    case 'Milestone': return `/coop/farming-progress/${id}`;
+    case 'Milestone': return `/coop/milestones/${id}`;
     case 'Disbursement': return '/coop/disbursements';
     case 'Complaint': return `/coop/complaints/${id}`;
     case 'Cooperative': return '/coop/profile';

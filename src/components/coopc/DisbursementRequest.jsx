@@ -30,9 +30,9 @@ function trancheBlockText(tranche, check) {
     if (!check.evidenceOk) parts.push('the milestone evidence for this tranche is not approved yet');
     return `Tranche ${n} is Locked${parts.length ? `: ${parts.join(' and ')}` : ''}. A tranche opens only after the one before it is released and its milestone evidence is approved.`;
   }
-  if (tranche.status === 'Pending Evidence') return `Tranche ${n} is waiting for milestone evidence. Upload it on the Farming Progress page, then a reviewer can approve it.`;
+  if (tranche.status === 'Pending Evidence') return `Tranche ${n} is waiting for milestone evidence. Upload it on the Milestones page, then an admin can review it.`;
   if (tranche.status === 'Under Review') return `A reviewer is still checking the evidence for tranche ${n}. You can request a payment once it is Approved or Released.`;
-  if (tranche.status === 'Rejected') return `The evidence for tranche ${n} was returned. Fix it on the Farming Progress page and resubmit.`;
+  if (tranche.status === 'Rejected') return `The evidence for tranche ${n} was returned. Fix it on the Milestones page and resubmit.`;
   return `Tranche ${n} is ${tranche.status}. Only Approved or Released tranches can be paid from.`;
 }
 
@@ -102,7 +102,7 @@ export default function DisbursementRequest({ onClose, defaultPackageId = '' }) 
     }
   }
   if (tranche && !TRANCHE_OK.includes(tranche.status)) {
-    issues.push({ key: 'tranche', text: trancheBlockText(tranche, check), to: `/coop/farming-progress?package=${pkg.id}`, linkLabel: 'Open Farming Progress' });
+    issues.push({ key: 'tranche', text: trancheBlockText(tranche, check), to: `/coop/milestones?package=${pkg.id}`, linkLabel: 'Open Milestones' });
   }
   if (recipient && form.recipientType === 'Farmer') {
     const f = recipient.record;

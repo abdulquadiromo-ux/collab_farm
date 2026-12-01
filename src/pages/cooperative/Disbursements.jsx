@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Banknote, Clock3, CalendarDays, Files, Eye, Copy, ExternalLink } from 'lucide-react';
+import { Banknote, Clock3, CalendarDays, Files, Eye, Copy, ExternalLink, Send } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
-import { PageHeader, KpiStrip, DataTable, Avatar, Button, EmptyState, Modal, InfoList, StatusPill, Banner, Pagination, SearchInput, FilterSelect, SelectField } from '../../components/ui/index.js';
+import { PageHeader, KpiStrip, DataTable, Avatar, Button, EmptyState, Modal, InfoList, StatusPill, Banner, Pagination, SearchInput, FilterSelect, SelectField, TextAreaField } from '../../components/ui/index.js';
 import RowMenu from '../../components/coopc/RowMenu.jsx';
+import { useCoop } from '../../components/coopc/helpers.js';
 import { formatNaira, formatDate } from '../../utils/format.js';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 import '../../styles/pages/coopc.css';
@@ -41,6 +42,7 @@ function mapDisbursement(item = {}) {
 
 export default function Disbursements() {
   const { accessToken, toast } = useApp();
+  const { packages } = useCoop();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [metrics, setMetrics] = useState(null);
@@ -60,6 +62,11 @@ export default function Disbursements() {
   const [nextStatus, setNextStatus] = useState('PENDING');
   const [savingStatus, setSavingStatus] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestPackage, setRequestPackage] = useState('');
+  const [requestNotes, setRequestNotes] = useState('');
+  const [requestBusy, setRequestBusy] = useState(false);
+  const [requestError, setRequestError] = useState('');
   const detailId = searchParams.get('view');
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -151,6 +158,24 @@ export default function Disbursements() {
     finally { setSavingStatus(false); }
   };
   const resetFilters = () => { setSearch(''); setSearchQuery(''); setPackageType(''); setStatus(''); setPage(1); };
+  const requestTrancheOne = async () => {
+    if (!requestPackage || requestBusy) { if (!requestPackage) setRequestError('Choose a package first.'); return; }
+    if (!accessToken) { setRequestError('Your session expired. Sign in again to request a tranche.'); return; }
+    setRequestBusy(true); setRequestError('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/disbursements/request`, {
+        method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ package_id: requestPackage, notes: requestNotes.trim() || null }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not request the first tranche.'));
+      setRequestOpen(false); setRequestNotes(''); setRequestPackage(''); setReloadKey((key) => key + 1);
+      toast(payload.auto_disbursed
+        ? `Tranche 1 was sent to your cooperative account${payload.paystack_reference ? ` (${payload.paystack_reference})` : ''}.`
+        : payload.message || 'Tranche 1 request submitted.');
+    } catch (error) { setRequestError(error.message || 'Could not request the first tranche.'); }
+    finally { setRequestBusy(false); }
+  };
 
   const columns = useMemo(() => [
     { key: 'recipientName', header: 'Farmers', render: (row) => <div className="cell-person"><Avatar name={row.recipientName} src={row.avatar} /><div><div className="strong">{row.recipientName}</div><div className="cell-sub">{row.farmerCode || 'Farmer'}</div></div></div> },
@@ -215,7 +240,7 @@ export default function Disbursements() {
   </Modal>;
 
   return <div className="page coopc-page">
-    <PageHeader title="Disbursements" subtitle="Track funds released from your funded packages to farmers, suppliers and the cooperative." />
+    <PageHeader title="Disbursements" subtitle="Track tranche payments to your cooperative and package recipients." actions={<Button onClick={() => { setRequestError(''); setRequestOpen(true); }}><Send size={16} />Request Tranche 1</Button>} />
     {metricsError && <Banner tone="warn" title="Disbursement metrics unavailable">{metricsError}</Banner>}
     <KpiStrip cells={[
       { icon: <Banknote size={18} />, label: 'Total Disbursed', value: metrics ? formatNaira(amount(metrics.total_disbursed)) : '—', sub: `${Number(metrics?.total_disbursed_growth_pct) || 0}% growth` },
@@ -234,5 +259,13 @@ export default function Disbursements() {
       {!listLoading && total > 0 && <div className="pagination-bar"><span className="muted">Showing {(page - 1) * PAGE_SIZE + 1} - {Math.min(page * PAGE_SIZE, total)} of {total} disbursements</span><Pagination page={page} pages={pages} onPage={setPage} /></div>}
     </div>}
     {detail}
+    <Modal open={requestOpen} onClose={() => !requestBusy && setRequestOpen(false)} title="Request Tranche 1" footer={<><Button variant="outline" disabled={requestBusy} onClick={() => setRequestOpen(false)}>Cancel</Button><Button loading={requestBusy} onClick={requestTrancheOne}>Request payout</Button></>}>
+      <div className="stack">
+        <Banner tone="info" title="Tranche 1 is paid automatically">This request sends the first tranche to the cooperative bank account saved during onboarding. Later tranches are requested automatically when you submit milestone evidence.</Banner>
+        {requestError && <Banner tone="danger" title="Request failed">{requestError}</Banner>}
+        <SelectField label="Funding package" required placeholder="Choose an approved package" value={requestPackage} onChange={(event) => { setRequestPackage(event.target.value); setRequestError(''); }} options={packages.map((pkg) => ({ value: pkg.id, label: pkg.name }))} />
+        <TextAreaField label="Note" hint="Optional" value={requestNotes} onChange={(event) => setRequestNotes(event.target.value)} placeholder="Add a note for the admin record" />
+      </div>
+    </Modal>
   </div>;
 }

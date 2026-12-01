@@ -224,7 +224,7 @@ export function TranchesTab({ pkg, agreements }) {
                     <ul className="coopb-missing coopb-missing--bad">{missing.map((m) => <li key={m}><AlertCircle size={16} />{m}</li>)}</ul>
                   </>
                 )}
-                {!projected && <Link to="/coop/farming-progress" className="small strong row" style={{ gap: 6 }}>View evidence and milestones <ArrowRight size={14} /></Link>}
+                {!projected && <Link to="/coop/milestones" className="small strong row" style={{ gap: 6 }}>View milestones and evidence <ArrowRight size={14} /></Link>}
               </div>
             </article>
           );
