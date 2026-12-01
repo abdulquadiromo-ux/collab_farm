@@ -77,6 +77,16 @@ export default function CooperativeVerification() {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not submit the cooperative review.'));
       toast(`Cooperative ${reviewing.approved ? 'approved' : 'rejected'} successfully.`);
+      const reviewed = payload.data || payload;
+      setAllCooperatives((current) => current.map((coop) => {
+        const coopId = coop.id || coop.cooperative_id || coop.cooperative?.id || coop.profile?.id;
+        const matchesId = String(coopId || '') === String(reviewing.id) || String(coopId || '') === String(reviewed.id || '') || String(coopId || '') === String(reviewed.profile?.id || '');
+        const reviewEmail = String(reviewing.email || '').trim().toLowerCase();
+        const matchesEmail = Boolean(reviewEmail && String(coop.email || '').trim().toLowerCase() === reviewEmail);
+        return matchesId || matchesEmail
+          ? { ...coop, ...reviewed, id: coop.id || coopId, profile: { ...(coop.profile || {}), ...(reviewed.profile || {}) } }
+          : coop;
+      }));
       setReviewing(null);
       await loadPending(pendingMeta.page);
     } catch (error) { toast(error.message || 'Could not submit the cooperative review.', 'error'); }

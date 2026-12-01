@@ -5,7 +5,7 @@ import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
 import { PageHeader, PageSkeleton, DataTable, StatusPill, Avatar, Banner, KpiStrip, LinkButton, Button, Modal } from '../../components/ui/index.js';
 import { formatDate } from '../../utils/format.js';
 import { verificationSubjects, VERIFICATION_STATUSES, ROLE_LABEL } from '../../components/adma/helpers.js';
-import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
+import { API_BASE_URL, apiErrorMessage, normaliseVerificationStatus } from '../../utils/api.js';
 import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
 import SubmissionDetails from '../../components/adma/SubmissionDetails.jsx';
 import '../../styles/pages/adma.css';
@@ -23,6 +23,7 @@ export default function UserVerification() {
   const [reviewing, setReviewing] = useState(null);
   const [viewing, setViewing] = useState(null);
   const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewedInvestors, setReviewedInvestors] = useState({});
 
   const loadPending = async (page = pendingMeta.page) => {
     if (!accessToken) { setPendingError('Sign in with an admin account to load pending investor reviews.'); return; }
@@ -52,6 +53,7 @@ export default function UserVerification() {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not submit the investor review.'));
       toast(`Investor ${reviewing.approved ? 'approved' : 'rejected'} successfully.`);
+      setReviewedInvestors((current) => ({ ...current, [String(payload.email || reviewing.email || '').toLowerCase()]: payload }));
       setReviewing(null);
       await loadPending(pendingMeta.page);
     } catch (error) { toast(error.message || 'Could not submit the investor review.', 'error'); }
@@ -59,8 +61,10 @@ export default function UserVerification() {
   };
 
   const rows = useMemo(() => verificationSubjects(data).map((s) => {
-    return { ...s, text: `${s.name} ${s.email} ${ROLE_LABEL[s.role] || s.role}` };
-  }).filter((r) => !['investor', 'farmer'].includes(roleFilter) || r.role === roleFilter), [data, roleFilter]);
+    const reviewed = s.role === 'investor' ? reviewedInvestors[String(s.email || '').toLowerCase()] : null;
+    const status = reviewed ? (normaliseVerificationStatus(reviewed.verification_status) || reviewed.verification_status || s.status) : s.status;
+    return { ...s, status, text: `${s.name} ${s.email} ${ROLE_LABEL[s.role] || s.role}` };
+  }).filter((r) => !['investor', 'farmer'].includes(roleFilter) || r.role === roleFilter), [data, roleFilter, reviewedInvestors]);
 
   if (loading) return <PageSkeleton />;
 
