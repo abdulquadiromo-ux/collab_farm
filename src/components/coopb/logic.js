@@ -232,6 +232,17 @@ export function validateBudgetItems(items) {
   return e;
 }
 
+const BASIC_FIELD_LABELS = {
+  name: 'Package name', category: 'Category', tier: 'Package type', description: 'Description',
+  tenureMonths: 'Tenure', startDate: 'Start date', endDate: 'End date', closingDate: 'Funding close date',
+  minInvestment: 'Minimum investment', maxInvestment: 'Maximum investment', minTarget: 'Minimum funding target',
+  expectedOutput: 'Expected harvest or output', returnLow: 'Lower return estimate', returnHigh: 'Upper return estimate',
+};
+
+function validationSummary(errors, labels = {}) {
+  return Object.entries(errors).map(([field, message]) => `${labels[field] || field}: ${message}`).join(' ');
+}
+
 export function validateDetails(form) {
   const e = {};
   const amount = Number(form.amount);
@@ -275,8 +286,8 @@ export function submissionChecklist(form, { verified = true, platformMin } = {})
   const reconciles = budgetCheck.ok && budgetCheck.target > 0;
   return [
     { id: 'verified', label: 'Your cooperative is verified', ok: verified, detail: verified ? '' : 'Only verified cooperatives can submit funding requests.', step: null },
-    { id: 'basics', label: 'Package basics are complete', ok: !Object.keys(basics).length, detail: Object.keys(basics).length ? `${Object.keys(basics).length} field(s) need attention.` : '', step: 0 },
-    { id: 'details', label: 'Funding details are complete', ok: !Object.keys(details).length, detail: Object.keys(details).length ? `${Object.keys(details).length} field(s) need attention.` : '', step: 1 },
+    { id: 'basics', label: 'Package basics are complete', ok: !Object.keys(basics).length, detail: Object.keys(basics).length ? `${Object.keys(basics).length} field(s) need attention. ${validationSummary(basics, BASIC_FIELD_LABELS)}` : '', step: 0 },
+    { id: 'details', label: 'Funding details are complete', ok: !Object.keys(details).length, detail: Object.keys(details).length ? `${Object.keys(details).length} field(s) need attention. ${validationSummary(details, { amount: 'Package amount', expectedRoiPct: 'Expected ROI', coopSharePct: 'Cooperative share', farmers: 'Farmer allocation', budget: 'Budget' })}` : '', step: 1 },
     { id: 'farmerAllocations', label: 'Farmer allocations add up to the package amount', ok: allocations.ok, detail: allocations.detail, step: allocations.step },
     { id: 'reconcile', label: 'Budget reconciles with the package amount', ok: reconciles, detail: reconciles ? '' : budgetCheck.difference > 0 ? `${formatNaira(budgetCheck.difference)} of the package amount is not yet planned.` : `The budget is ${formatNaira(Math.abs(budgetCheck.difference))} over the package amount.`, step: 1 },
   ];
