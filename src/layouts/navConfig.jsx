@@ -16,7 +16,6 @@ export const NAV = {
       { to: '/coop/reports', label: 'Reports', icon: I(FileBarChart) },
     ],
     more: [
-      { to: '/coop/notifications', label: 'Notifications', icon: I(Bell) },
       { to: '/coop/contracts', label: 'Contracts', icon: I(FileSignature) },
       { to: '/coop/complaints', label: 'Complaints', icon: I(MessageSquareWarning) },
     ],
@@ -33,7 +32,6 @@ export const NAV = {
       { to: '/investor/investments', label: 'Investments', icon: I(BarChart3) },
     ],
     more: [
-      { to: '/investor/notifications', label: 'Notifications', icon: I(Bell) },
       { to: '/investor/transactions', label: 'Transactions', icon: I(Receipt) },
       { to: '/investor/contracts', label: 'Agreements', icon: I(FileSignature) },
       { to: '/investor/reports', label: 'Reports', icon: I(FileBarChart) },
@@ -63,9 +61,7 @@ export const NAV = {
       { to: '/admin/audit-logs', label: 'Audit Logs', icon: I(ScrollText) },
       { to: '/admin/reports', label: 'Reports', icon: I(FileBarChart) },
     ],
-    more: [
-      { to: '/admin/notifications', label: 'Notifications', icon: I(Bell) },
-    ],
+    more: [],
     bottom: [
       { to: '/admin/users', label: 'User Management', icon: I(Users) },
       { to: '/admin/help', label: 'Help & Support', icon: I(Headphones) },
@@ -82,9 +78,7 @@ export const NAV = {
       { to: '/farmer/report-issue', label: 'Report an Issue', icon: I(MessageSquareWarning) },
       { to: '/farmer/profile', label: 'Profile', icon: I(UserCircle) },
     ],
-    more: [
-      { to: '/farmer/notifications', label: 'Notifications', icon: I(Bell) },
-    ],
+    more: [],
     bottom: [
       { to: '/farmer/settings', label: 'Settings', icon: I(Settings) },
       { to: '/farmer/help', label: 'Help & Support', icon: I(Headphones) },
