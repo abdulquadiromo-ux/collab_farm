@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, CircleDollarSign, BarChart3, Banknote, TrendingUp, Landmark, FileBarChart, UserCircle, Settings, Headphones, Wallet, Package, ClipboardList, FileCheck2, Scale, Activity, AlertTriangle, ScrollText, UserCog, Building2, Sprout, FileSignature, MessageSquareWarning, Receipt, Wheat, FileText, Bell } from 'lucide-react';
+import { LayoutDashboard, Users, CircleDollarSign, BarChart3, Banknote, TrendingUp, Landmark, FileBarChart, UserCircle, Settings, Headphones, Wallet, Package, ClipboardList, FileCheck2, AlertTriangle, ScrollText, UserCog, Building2, Sprout, FileSignature, MessageSquareWarning, Receipt, Wheat, FileText, Bell } from 'lucide-react';
 
 const I = (C) => <C size={22} strokeWidth={1.6} />;
 
@@ -51,13 +51,11 @@ export const NAV = {
       ] },
       { to: '/admin/applications', label: 'Funding Applications', icon: I(ClipboardList) },
       { to: '/admin/contracts', label: 'Contract Status', icon: I(FileCheck2) },
-      { to: '/admin/reconciliation', label: 'Reconciliation', icon: I(Scale) },
       { to: '/admin/milestones', label: 'Milestone Approval', icon: I(TrendingUp) },
       { to: '/admin/disbursements', label: 'Disbursements', icon: I(Banknote) },
-      { to: '/admin/monitoring', label: 'Project Monitoring', icon: I(Activity) },
+      { to: '/admin/distributions', label: 'Settlement', icon: I(Landmark) },
       { to: '/admin/risk-alerts', label: 'Risk Alerts', icon: I(AlertTriangle) },
       { to: '/admin/complaints', label: 'Complaints', icon: I(MessageSquareWarning) },
-      { to: '/admin/distributions', label: 'Settlement', icon: I(Landmark) },
       { to: '/admin/audit-logs', label: 'Audit Logs', icon: I(ScrollText) },
       { to: '/admin/reports', label: 'Reports', icon: I(FileBarChart) },
     ],

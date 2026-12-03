@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { cx } from '../../utils/format.js';
 
-export const DONUT_COLORS = ['#d0e7d9', '#498d63', '#0a140e', '#1e3928', '#6eb489', '#e7f3ec'];
+export const DONUT_COLORS = ['#498d63', '#1e3928', '#6eb489', '#d0e7d9', '#0a140e', '#e7f3ec'];
 
 /**
  * Vertical bars on a light track (Figma "Accumulative ROI").
@@ -49,34 +49,48 @@ export function BarChart({ data, height = 300, unit = '%' }) {
  */
 export function DonutChart({ data, total, size = 240, colors = DONUT_COLORS, format }) {
   const [active, setActive] = useState(null);
-  const sum = data.reduce((s, d) => s + d.value, 0) || 1;
+  const validData = data.filter((d) => Number(d.value) > 0);
+  const sum = validData.reduce((s, d) => s + Number(d.value), 0) || 1;
   const r = size / 2; const ir = r * 0.3;
+  const outerR = r - 2;
   let acc = -Math.PI / 2;
-  const arcs = data.map((d, i) => {
-    const a0 = acc; const a1 = acc + (d.value / sum) * Math.PI * 2; acc = a1;
+  const arcs = validData.map((d, i) => {
+    const val = Number(d.value);
+    const ratio = val / sum;
+    const isFull = ratio >= 0.9999;
+    const a0 = acc; const a1 = acc + ratio * Math.PI * 2; acc = a1;
     const large = a1 - a0 > Math.PI ? 1 : 0;
     const p = (a, rad) => [r + rad * Math.cos(a), r + rad * Math.sin(a)];
-    const [x0, y0] = p(a0, r - 2); const [x1, y1] = p(a1, r - 2);
-    const path = `M ${r} ${r} L ${x0} ${y0} A ${r - 2} ${r - 2} 0 ${large} 1 ${x1} ${y1} Z`;
-    return { path, color: colors[i % colors.length], d, i };
+    const [x0, y0] = p(a0, outerR); const [x1, y1] = p(a1, outerR);
+    const path = isFull ? '' : `M ${r} ${r} L ${x0} ${y0} A ${outerR} ${outerR} 0 ${large} 1 ${x1} ${y1} Z`;
+    return { path, isFull, color: colors[i % colors.length], d, i };
   });
+  const activeItem = active !== null ? validData[active] : null;
   return (
-    <div className="row-wrap" style={{ justifyContent: 'center', gap: 32 }}>
-      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label="Donut chart" style={{ maxWidth: '100%' }}>
+    <div className="row-wrap" style={{ justifyContent: 'center', alignItems: 'center', gap: 32 }}>
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label="Donut chart" style={{ maxWidth: '100%', flexShrink: 0 }}>
         {arcs.map((a) => (
-          <path key={a.d.label} d={a.path} fill={a.color} stroke="#fff" strokeWidth="1" opacity={active === null || active === a.i ? 1 : 0.5} onMouseEnter={() => setActive(a.i)} onMouseLeave={() => setActive(null)} />
+          a.isFull ? (
+            <circle key={a.d.label} cx={r} cy={r} r={outerR} fill={a.color} stroke="#fff" strokeWidth="1" opacity={active === null || active === a.i ? 1 : 0.5} onMouseEnter={() => setActive(a.i)} onMouseLeave={() => setActive(null)} />
+          ) : (
+            <path key={a.d.label} d={a.path} fill={a.color} stroke="#fff" strokeWidth="1" opacity={active === null || active === a.i ? 1 : 0.5} onMouseEnter={() => setActive(a.i)} onMouseLeave={() => setActive(null)} />
+          )
         ))}
         <circle cx={r} cy={r} r={ir + r * 0.2} fill="#fff" />
-        <text x={r} y={r + 7} textAnchor="middle" fontSize="22" fontWeight="600" fill="#181818">{active !== null ? (format ? format(data[active].value) : data[active].value) : total}</text>
+        <text x={r} y={r + 7} textAnchor="middle" fontSize="22" fontWeight="600" fill="#181818">{activeItem ? (format ? format(activeItem.value) : activeItem.value) : total}</text>
       </svg>
-      <div className="legend" style={{ minWidth: 150 }}>
-        {data.map((d, i) => (
-          <div key={d.label} className="legend__row" onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} style={{ fontWeight: active === i ? 700 : 400 }}>
-            <span className="dot" style={{ background: colors[i % colors.length], border: i === 0 ? '1px solid #b5d3c1' : 0 }} />
-            <span>{d.label}</span>
-            <span>{d.display ?? `${d.value}`}</span>
-          </div>
-        ))}
+      <div className="legend" style={{ minWidth: 160 }}>
+        {validData.map((d, i) => {
+          const color = colors[i % colors.length];
+          const isLight = color === '#d0e7d9' || color === '#e7f3ec';
+          return (
+            <div key={d.label} className="legend__row" onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} style={{ fontWeight: active === i ? 700 : 400 }}>
+              <span className="dot" style={{ background: color, border: isLight ? '1px solid #b5d3c1' : 0 }} />
+              <span>{d.label}</span>
+              <span>{d.display ?? (format ? format(d.value) : `${d.value}`)}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

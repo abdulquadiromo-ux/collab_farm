@@ -18,8 +18,15 @@ function greeting() {
 
 const firstValue = (item, keys, fallback = '') => keys.map((key) => item?.[key]).find((value) => value != null && value !== '') ?? fallback;
 const metricValue = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
+const formatLabel = (value, fallback = '') => {
+  if (!value) return fallback;
+  return String(value)
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+};
 const rowTitle = (item) => firstValue(item, ['name', 'package_name', 'investment_name', 'title', 'activity', 'description', 'type'], 'Investment');
-const rowDate = (item) => firstValue(item, ['date', 'created_at', 'investment_date', 'due_date', 'updated_at']);
+const rowDate = (item) => firstValue(item, ['timestamp', 'date', 'created_at', 'investment_date', 'due_date', 'updated_at']);
 
 export default function Dashboard() {
   const { dashboard, loading: dashboardLoading } = useInvestorDashboardApi();
@@ -48,6 +55,18 @@ export default function Dashboard() {
   const dashboardActivities = Array.isArray(dashboard?.recent_activities) ? dashboard.recent_activities : [];
   const portfolio = dashboard?.portfolio_allocation || {};
   const dashboardBreakdown = Array.isArray(portfolio.breakdown) ? portfolio.breakdown : [];
+  const portfolioTotal = metricValue(portfolio.total_portfolio_value) || dashboardBreakdown.reduce((s, part) => s + metricValue(firstValue(part, ['amount', 'value', 'total_value'], 0)), 0);
+  const dashboardChartRows = dashboardBreakdown
+    .map((part) => {
+      const value = metricValue(firstValue(part, ['amount', 'value', 'total_value'], 0));
+      const pct = part?.percentage != null ? Math.round(Number(part.percentage)) : (portfolioTotal ? Math.round((value / portfolioTotal) * 100) : 0);
+      return {
+        label: formatLabel(firstValue(part, ['farming_category', 'label', 'name', 'crop', 'category'], 'Other'), 'Other'),
+        value,
+        display: `${formatNaira(value, { compact: true })} (${pct}%)`,
+      };
+    })
+    .filter((row) => row.value > 0);
   const dashboardName = dashboard?.first_name || dashboard?.investor_name || user.firstName;
 
   const empty = dashboardRecent.length === 0 && investments.length === 0 && metricValue(metrics.active_investments_count) === 0 && metricValue(metrics.total_invested_amount) === 0;
@@ -91,71 +110,103 @@ export default function Dashboard() {
           </EmptyState>
         </Card>
       ) : (
-        <div className="grid-main inv-grid">
-          <Card>
-            <CardHeader title="Portfolio Allocation by Crop" action={<LinkButton to="/investor/investments" variant="outline-green" size="sm">View Details</LinkButton>} />
-          {dashboardBreakdown.length > 0 ? (
-              <DonutChart data={dashboardBreakdown.map((part) => ({ label: firstValue(part, ['label', 'name', 'crop', 'category'], 'Other'), value: metricValue(firstValue(part, ['value', 'amount', 'total_value'], 0)) }))} total={formatNaira(metricValue(portfolio.total_portfolio_value), { compact: true })} size={210} format={(v) => formatNaira(v, { compact: true })} />
-            ) : allocation.total > 0 ? (
-              <DonutChart data={allocation.rows} total={formatNaira(allocation.total, { compact: true })} size={210} format={(v) => formatNaira(v, { compact: true })} />
-            ) : <p className="small muted">No live commitments to show yet.</p>}
-            <p className="caption muted mt-2">Based on committed amounts in pending, active and overdue investments.</p>
-          </Card>
-        </div>
-      )}
+        <>
+          <div className="grid-main">
+            <Card className="inv-dash-chart-card">
+              <CardHeader title="Portfolio Allocation by Crop" action={<LinkButton to="/investor/investments" variant="outline-green" size="sm">View Details</LinkButton>} />
+              <div className="inv-dash-chart-body">
+                {dashboardChartRows.length > 0 ? (
+                  <DonutChart data={dashboardChartRows} total={formatNaira(portfolioTotal, { compact: true })} size={210} format={(v) => formatNaira(v, { compact: true })} />
+                ) : allocation.total > 0 ? (
+                  <DonutChart data={allocation.rows} total={formatNaira(allocation.total, { compact: true })} size={210} format={(v) => formatNaira(v, { compact: true })} />
+                ) : <p className="small muted">No live commitments to show yet.</p>}
+              </div>
+              <p className="caption muted mt-2">Based on committed amounts in pending, active and overdue investments.</p>
+            </Card>
 
-      <div className="grid-main inv-grid">
-        <Card>
-          <CardHeader title="Recent Investments" action={<LinkButton to="/investor/investments" variant="outline-green" size="sm">View All Investments</LinkButton>} />
-          {dashboardRecent.length === 0 && recent.length === 0 ? (
-            <p className="small muted">Your investments will be listed here.</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="data-table" style={{ minWidth: 560 }}>
-                <thead>
-                  <tr><th>Package</th><th>Invested</th><th>Expected return (estimate)</th><th>Due date</th><th>Status</th></tr>
-                </thead>
-                <tbody>
-                {(dashboardRecent.length ? dashboardRecent.slice(0, 5) : recent).map((i, index) => {
-                    if (!i.packageId) {
-                      const expectedReturn = firstValue(i, ['expected_return', 'return_amount'], null);
-                      return <tr key={i.id ?? index}><td><span className="strong">{rowTitle(i)}</span><div className="cell-sub">{firstValue(i, ['cooperative_name', 'status'])}</div></td><td>{formatNaira(metricValue(firstValue(i, ['invested_amount', 'amount', 'committed_amount'], 0)))}</td><td>{expectedReturn != null ? formatNaira(metricValue(expectedReturn)) : '—'}</td><td>{formatDate(rowDate(i))}</td><td><StatusPill>{firstValue(i, ['status'], 'Recorded')}</StatusPill></td></tr>;
-                    }
-                    const p = pkgById[i.packageId];
-                    return (
-                      <tr key={i.id}>
-                        <td><Link to={`/investor/investments/${i.id}`} className="strong">{p?.name}</Link><div className="cell-sub">{coopById[p?.coopId]?.name} &middot; {cropOf(p)}</div></td>
-                        <td>{formatNaira(i.committed)}</td>
-                        <td>{formatNaira(Math.round(i.committed * (1 + (p?.expectedRoiPct || 0) / 100)))}<div className="cell-sub inv-green">{p?.expectedRoiPct}% est. ROI</div></td>
-                        <td>{formatDate(i.expectedSettlementDate)}</td>
-                        <td><StatusPill>{i.status}</StatusPill></td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-        <Card>
-          <CardHeader title="Recent Activity" action={<Link to="/investor/notifications" className="small strong">View all <ArrowRight size={14} style={{ verticalAlign: 'middle' }} /></Link>} />
-          <div className="stack-sm">
-            {dashboardActivities.length === 0 && notifications.length === 0 && <p className="small muted">You are all caught up.</p>}
-            {(dashboardActivities.length ? dashboardActivities.slice(0, 4) : notifications.slice(0, 4)).map((n, index) => (
-              dashboardActivities.length ? <div key={n.id ?? index} className="inv-notif"><span className="dot" style={{ background: 'var(--green-500)', marginTop: 8 }} /><span><span className="small strong" style={{ display: 'block' }}>{rowTitle(n)}</span><span className="caption muted" style={{ display: 'block' }}>{firstValue(n, ['message', 'description', 'details'])}</span><span className="caption muted">{relativeTime(rowDate(n))}</span></span></div> : (
-              <Link key={n.id} to={n.link || '/investor/notifications'} className="inv-notif" onClick={() => !n.read && update('notifications', n.id, { read: true })}>
-                <span className="dot" style={{ background: n.read ? 'var(--grey-400)' : 'var(--green-500)', marginTop: 8 }} />
-                <span>
-                  <span className={cx('small', !n.read && 'strong')} style={{ display: 'block' }}>{n.title}</span>
-                  <span className="caption muted" style={{ display: 'block' }}>{n.message}</span>
-                  <span className="caption muted">{relativeTime(n.createdAt)}</span>
-                </span>
-              </Link>
-              )
-            ))}
+            <Card>
+              <CardHeader title="Recent Activity" action={<Link to="/investor/notifications" className="small strong">View all <ArrowRight size={14} style={{ verticalAlign: 'middle' }} /></Link>} />
+              <div className="stack-sm">
+                {dashboardActivities.length === 0 && notifications.length === 0 && <p className="small muted">You are all caught up.</p>}
+                {(dashboardActivities.length ? dashboardActivities.slice(0, 4) : notifications.slice(0, 4)).map((n, index) => (
+                  dashboardActivities.length ? (
+                    <div key={n.id ?? index} className="inv-notif">
+                      <span className="dot" style={{ background: 'var(--green-500)', marginTop: 8 }} />
+                      <span>
+                        <span className="small strong" style={{ display: 'block' }}>{rowTitle(n)}</span>
+                        <span className="caption muted" style={{ display: 'block' }}>{firstValue(n, ['message', 'description', 'details'])}</span>
+                        {rowDate(n) && <span className="caption muted">{relativeTime(rowDate(n))}</span>}
+                      </span>
+                    </div>
+                  ) : (
+                    <Link key={n.id} to={n.link || '/investor/notifications'} className="inv-notif" onClick={() => !n.read && update('notifications', n.id, { read: true })}>
+                      <span className="dot" style={{ background: n.read ? 'var(--grey-400)' : 'var(--green-500)', marginTop: 8 }} />
+                      <span>
+                        <span className={cx('small', !n.read && 'strong')} style={{ display: 'block' }}>{n.title}</span>
+                        <span className="caption muted" style={{ display: 'block' }}>{n.message}</span>
+                        <span className="caption muted">{relativeTime(n.createdAt)}</span>
+                      </span>
+                    </Link>
+                  )
+                ))}
+              </div>
+            </Card>
           </div>
-        </Card>
-      </div>
+
+          <Card>
+            <CardHeader title="Recent Investments" action={<LinkButton to="/investor/investments" variant="outline-green" size="sm">View All Investments</LinkButton>} />
+            {dashboardRecent.length === 0 && recent.length === 0 ? (
+              <p className="small muted">Your investments will be listed here.</p>
+            ) : (
+              <div className="table-wrap">
+                <table className="data-table" style={{ minWidth: 640 }}>
+                  <thead>
+                    <tr><th>Package</th><th>Invested</th><th>Expected return (estimate)</th><th>Due date</th><th>Status</th></tr>
+                  </thead>
+                  <tbody>
+                    {(dashboardRecent.length ? dashboardRecent.slice(0, 5) : recent).map((i, index) => {
+                      if (!i.packageId) {
+                        const investedAmount = metricValue(firstValue(i, ['amount_invested', 'invested_amount', 'amount', 'committed_amount'], 0));
+                        const expectedReturn = firstValue(i, ['expected_returns', 'expected_return', 'return_amount'], null);
+                        const roiPct = firstValue(i, ['roi_percentage', 'expected_roi_pct'], null);
+                        const categoryLabel = formatLabel(firstValue(i, ['farming_category', 'category'], ''));
+                        const coopLabel = firstValue(i, ['cooperative_name'], '');
+                        const subText = [coopLabel, categoryLabel].filter(Boolean).join(' · ');
+                        const statusLabel = formatLabel(firstValue(i, ['status'], 'Recorded'), 'Recorded');
+                        return (
+                          <tr key={i.id ?? index}>
+                            <td>
+                              {i.id ? <Link to={`/investor/investments/${i.id}`} className="strong">{rowTitle(i)}</Link> : <span className="strong">{rowTitle(i)}</span>}
+                              {subText && <div className="cell-sub">{subText}</div>}
+                            </td>
+                            <td>{formatNaira(investedAmount)}</td>
+                            <td>
+                              {expectedReturn != null ? formatNaira(metricValue(expectedReturn)) : '—'}
+                              {roiPct != null && Number(roiPct) > 0 && <div className="cell-sub inv-green">{Number(roiPct)}% est. ROI</div>}
+                            </td>
+                            <td>{formatDate(firstValue(i, ['due_date', 'expected_settlement_date', 'date']))}</td>
+                            <td><StatusPill>{statusLabel}</StatusPill></td>
+                          </tr>
+                        );
+                      }
+                      const p = pkgById[i.packageId];
+                      return (
+                        <tr key={i.id}>
+                          <td><Link to={`/investor/investments/${i.id}`} className="strong">{p?.name}</Link><div className="cell-sub">{coopById[p?.coopId]?.name} &middot; {cropOf(p)}</div></td>
+                          <td>{formatNaira(i.committed)}</td>
+                          <td>{formatNaira(Math.round(i.committed * (1 + (p?.expectedRoiPct || 0) / 100)))}<div className="cell-sub inv-green">{p?.expectedRoiPct}% est. ROI</div></td>
+                          <td>{formatDate(i.expectedSettlementDate)}</td>
+                          <td><StatusPill>{i.status}</StatusPill></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
     </div>
   );
 }

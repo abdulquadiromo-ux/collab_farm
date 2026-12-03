@@ -146,7 +146,8 @@
 .inv-radio:has(input:checked) { border-color: var(--primary-500); background: var(--primary-50); }
 .inv-radio input { margin-top: 3px; accent-color: var(--primary-500); width: 18px; height: 18px; flex: none; }
 .inv-radio--off { opacity: .55; cursor: not-allowed; }
-.inv-risk-list { display: flex; flex-direction: column; gap: 10px; }
+.inv-risk-list { display: flex; flex-direction: column; gap: 12px; }
+.inv-risk-prose { margin: 0; padding: 16px 18px; border: 1px solid var(--grey-200); border-radius: var(--r-md); background: var(--grey-100); font-size: 14px; line-height: 1.65; color: var(--grey-900); }
 .inv-risk-item { border: 1px solid var(--grey-200); border-radius: var(--r-md); padding: 12px 14px; background: var(--white); }
 .inv-risk-item:has(input:checked) { border-color: #a6f4c5; background: #f9fdfb; }
 .inv-step-actions { display: flex; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
@@ -207,6 +208,8 @@
 .inv-notif:hover { text-decoration: none; background: var(--primary-50); }
 .inv-ro { overflow: auto; }
 .inv-chart-wrap { min-height: 260px; }
+.inv-dash-chart-card { display: flex; flex-direction: column; }
+.inv-dash-chart-body { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--s-2) 0; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1180px) {

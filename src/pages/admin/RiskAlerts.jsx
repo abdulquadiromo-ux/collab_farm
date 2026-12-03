@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertOctagon, AlertTriangle, Info, ShieldPlus, ShieldCheck } from 'lucide-react';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
-import { PageHeader, KpiStrip, DataTable, StatusPill, Banner, SearchInput, FilterSelect, Button, PageSkeleton } from '../../components/ui/index.js';
+import { PageHeader, KpiStrip, DataTable, StatusPill, SearchInput, FilterSelect, Button, PageSkeleton } from '../../components/ui/index.js';
 import { formatDateShort } from '../../utils/format.js';
 import { RISK_CATEGORIES } from '../../data/governance.js';
-import { CASE_STATUSES, SEVERITIES, GUARDRAILS } from '../../components/admb/riskPaths.js';
+import { CASE_STATUSES, SEVERITIES } from '../../components/admb/riskPaths.js';
 import { useQueryState, pkgName, isOpenCase } from '../../components/admb/lib.js';
-import { Glossary, PkgLink } from '../../components/admb/ui.jsx';
+import { PkgLink } from '../../components/admb/ui.jsx';
 import RiskCaseForm from '../../components/admb/RiskCaseForm.jsx';
 import '../../styles/pages/admb.css';
 
@@ -59,24 +59,11 @@ export default function RiskAlerts() {
         actions={<Button onClick={() => setFormOpen(true)}><ShieldPlus size={18} />Open a case</Button>}
       />
 
-      <Banner tone="warn" title="Read this before you act on any case">
-        <ul style={{ margin: '6px 0 0', paddingLeft: 20 }}>{GUARDRAILS.map((g) => <li key={g}>{g}</li>)}</ul>
-      </Banner>
-
       <KpiStrip cells={[
         { icon: <AlertOctagon size={18} />, label: 'High severity', value: openBy('High'), sub: 'Open cases that need attention first' },
         { icon: <AlertTriangle size={18} />, label: 'Medium severity', value: openBy('Medium'), sub: 'Open cases' },
         { icon: <Info size={18} />, label: 'Low severity', value: openBy('Low'), sub: 'Open cases' },
         { icon: <ShieldCheck size={18} />, label: 'Resolved', value: rows.filter((c) => !c.open).length, sub: 'Closed with a recorded outcome' },
-      ]}
-      />
-
-      <Glossary terms={[
-        ['Risk case', 'A record that something needs a closer look, such as a late report or a disputed expense.'],
-        ['Severity', 'How soon it needs attention. It is not a judgement of the people involved.'],
-        ['Review path', 'The steps for each category: record, tell the cooperative, collect evidence, classify, decide, document.'],
-        ['Second reviewer', 'For confirmed fraud or breach a different administrator must also agree before the case can close.'],
-        ['Genuine crop failure', 'Loss from weather, pests or disease. It is a shared farming risk and is not fraud.'],
       ]}
       />
 

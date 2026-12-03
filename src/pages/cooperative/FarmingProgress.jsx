@@ -165,10 +165,6 @@ export default function FarmingProgress() {
         actions={<div className="row-wrap"><FilterSelect label="Choose a package" allLabel="All packages" value={pkgFilter} options={packages.map((p) => ({ value: p.id, label: p.name }))} onChange={(v) => setParam('package', v)} /><LinkButton to="/coop/milestones/new"><PackageCheck size={16} />Submit milestone</LinkButton></div>}
       />
 
-      <Banner tone="green" title="Why this page matters">
-        Funding is released in stages (tranches). Each stage opens only when a reviewer approves the evidence for the stage before it. Photos and GPS points help, but a reviewer decides. A late report is recorded as a delay and is not treated as misconduct, and a genuine crop failure is assessed separately from fraud.
-      </Banner>
-
       <KpiStrip columns={3} cells={[
         { icon: <Truck size={18} />, label: 'Awaiting admin review', value: milestoneReviewCounts.pending, sub: 'Evidence submitted' },
         { icon: <PackageCheck size={18} />, label: 'Approved by admin', value: milestoneReviewCounts.approved, sub: 'Approval does not release funds' },

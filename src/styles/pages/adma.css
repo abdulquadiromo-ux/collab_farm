@@ -151,6 +151,7 @@
 .app-shell:has(.adma-page) .app-topbar__title { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-shell:has(.adma-page) .app-topbar__right { flex: none; }
 .adma-page .grid-main > *, .adma-page .grid-2 > *, .adma-page .grid-3 > *, .adma-page .grid-4 > * { min-width: 0; }
+.adma-page .grid-main > .card:first-child { align-self: start; }
 
 /* Admin tables carry many columns: slightly tighter cells keep them inside the card on a laptop screen. */
 .adma-page .data-table th, .adma-page .data-table td { padding-left: 9px; padding-right: 9px; }

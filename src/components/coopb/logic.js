@@ -202,7 +202,7 @@ export function validateBasics(form, { platformMin = 50000 } = {}) {
   else if (name.length > 80) e.name = 'Keep the package name under 80 characters.';
   if (!form.category) e.category = 'Choose a category.';
   if (!form.tier) e.tier = 'Choose a package type.';
-  if (form.description.trim().length < 30) e.description = 'Describe the package in at least 30 characters so investors understand what it funds.';
+  if (!form.description.trim()) e.description = 'Enter a short description of what this package funds.';
   if (!isNum(form.tenureMonths) || !Number.isInteger(Number(form.tenureMonths)) || Number(form.tenureMonths) < 1 || Number(form.tenureMonths) > 36) e.tenureMonths = 'Enter the number of months, between 1 and 36.';
   if (!form.startDate) e.startDate = 'Choose the farming start date.';
   else if (form.startDate < today) e.startDate = 'The start date must be today or later.';

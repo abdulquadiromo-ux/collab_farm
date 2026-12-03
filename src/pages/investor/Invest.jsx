@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, Download, HandCoins, ShieldAlert } from 'lucide-react';
-import { Banner, Breadcrumb, Button, Card, CardHeader, Checkbox, ConfirmDialog, InfoList, MoneyField, PageHeader, PageSkeleton, Progress, Stepper, StatusPill, TextField, Timeline } from '../../components/ui/index.js';
+import { Banner, Breadcrumb, Button, Card, CardHeader, Checkbox, ConfirmDialog, InfoList, MoneyField, PageHeader, PageSkeleton, Progress, Stepper, StatusPill, Timeline } from '../../components/ui/index.js';
 import { LinkButton } from '../../components/ui/Button.jsx';
 import { formatNaira, formatDate, formatDateTime } from '../../utils/format.js';
 import { packageFunding } from '../../utils/rules.js';
@@ -9,7 +9,7 @@ import { useInvestor } from '../../components/inv/useInvestor.js';
 import { useInvestorPackagesApi } from '../../components/inv/useInvestorPackagesApi.js';
 import { authenticatedApiRequest } from '../../utils/api.js';
 import { CategoryChip, MissingRecord, PkgStatusChip } from '../../components/inv/Common.jsx';
-import { AGREEMENT_SECTIONS, RISK_ITEMS, agreementAVersion, downloadText, fundingModelWording, investGate } from '../../components/inv/invData.js';
+import { AGREEMENT_SECTIONS, agreementAVersion, downloadText, fundingModelWording, investGate } from '../../components/inv/invData.js';
 import '../../styles/pages/inv.css';
 
 const STEPS = ['Amount', 'Risks and agreement', 'Review', 'Confirmation'];
@@ -23,8 +23,7 @@ export default function Invest() {
 
   const [step, setStep] = useState(0);
   const [amount, setAmount] = useState('');
-  const [ticks, setTicks] = useState({});
-  const [signName, setSignName] = useState('');
+  const [riskAccepted, setRiskAccepted] = useState(false);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState({});
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -77,8 +76,7 @@ export default function Invest() {
 
   const nextFromRisks = () => {
     const next = {};
-    if (RISK_ITEMS.some((r) => !ticks[r.id])) next.risks = 'Tick every risk to show you have read and understood it.';
-    if (signName.trim().toLowerCase() !== (investor.name || '').toLowerCase() || !signName.trim()) next.name = `Type your full name exactly as on your profile: ${investor.name}.`;
+    if (!riskAccepted) next.risks = 'Tick the box to confirm you have read and understood the risks.';
     if (!consent) next.consent = 'Tick the box to agree to the agreement.';
     setErrors(next);
     if (Object.keys(next).length === 0) setStep(2);
@@ -178,17 +176,21 @@ export default function Invest() {
             {step === 1 && (
               <>
                 <Card>
-                  <CardHeader title="Understand the risks" subtitle="Tick each one to confirm you have read it. Investing can lead to loss." action={<Link to="/investor/risk-disclosures" className="small strong">Full risk disclosure</Link>} />
+                  <CardHeader title="Understand the risks" subtitle="Read the risk summary below and confirm you understand it before continuing. Investing can lead to loss." action={<Link to="/investor/risk-disclosures" className="small strong">Full risk disclosure</Link>} />
                   <div className="inv-risk-list">
-                    {RISK_ITEMS.map((r) => (
-                      <div className="inv-risk-item" key={r.id}>
-                        <Checkbox checked={!!ticks[r.id]} onChange={(v) => { setTicks((s) => ({ ...s, [r.id]: v })); setErrors((s) => ({ ...s, risks: undefined })); }}>
-                          <strong>{r.title}.</strong> {r.short}
-                        </Checkbox>
-                      </div>
-                    ))}
+                    <p className="inv-risk-prose">
+                      Investing in agriculture carries real risk, and you can lose some or all of the money you put in. Crops can fail through drought, flooding, pests, or disease, and a genuine crop failure is not fraud. Market prices can fall before harvest and reduce what is available to share, while planting, harvest, sales, and payments can be delayed because all dates are estimates. There is also a risk of default or non-payment if the cooperative or farmers cannot repay in full or on time. Returns shown are estimates only, and approval of a package is not a guarantee of success or profit. Your money is tied up until the agreed settlement date and cannot be withdrawn early. Finally, CollabFarm does not hold or pool your money, and initiating a payment is not proof of receipt until confirmed by the regulated financial partner.
+                    </p>
+                    <div className="inv-risk-item">
+                      <Checkbox
+                        checked={riskAccepted}
+                        onChange={(v) => { setRiskAccepted(v); setErrors((s) => ({ ...s, risks: undefined })); }}
+                        error={errors.risks}
+                      >
+                        I have read and understood all the risks above, including the possibility of losing some or all of the money I put in.
+                      </Checkbox>
+                    </div>
                   </div>
-                  {errors.risks && <span className="field__error mt-2" role="alert">{errors.risks}</span>}
                 </Card>
                 <Card>
                   <CardHeader title={`Agreement A summary (${version})`} subtitle="Review these terms and confirm your understanding before submitting." action={<Button size="sm" variant="outline-green" onClick={downloadPreview}><Download size={16} />Preview</Button>} />
@@ -199,9 +201,8 @@ export default function Invest() {
                   </div>
                 </Card>
                 <Card>
-                  <CardHeader title="Acknowledge the agreement" subtitle="Type your full name and confirm that you accept the terms." />
+                  <CardHeader title="Acknowledge the agreement" subtitle="Confirm that you accept the terms." />
                   <div className="stack">
-                    <TextField label="Type your full name" required value={signName} onChange={(e) => { setSignName(e.target.value); setErrors((s) => ({ ...s, name: undefined })); }} error={errors.name} hint={`As on your profile: ${investor.name}`} autoComplete="off" />
                     <Checkbox checked={consent} onChange={(v) => { setConsent(v); setErrors((s) => ({ ...s, consent: undefined })); }} error={errors.consent}>
                       I have read the Agreement A summary ({version}), I understand the funding model above, and I agree to be bound by the signed agreement.
                     </Checkbox>
@@ -220,8 +221,8 @@ export default function Invest() {
                   <CardHeader title="Review your investment" subtitle="Check the details before submitting your investment request." />
                   <InfoList items={[
                     ...summaryRows,
-                    ['Agreement acknowledgment', `Agreement A ${version}, accepted by ${signName.trim()}`],
-                    ['Risks acknowledged', `${RISK_ITEMS.length} of ${RISK_ITEMS.length}`],
+                    ['Agreement acknowledgment', `Agreement A ${version}, accepted`],
+                    ['Risks acknowledged', 'Confirmed'],
                   ]} />
 
                 </Card>
