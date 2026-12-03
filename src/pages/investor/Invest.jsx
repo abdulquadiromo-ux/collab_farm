@@ -16,9 +16,11 @@ const STEPS = ['Amount', 'Risks and agreement', 'Review', 'Confirmation'];
 
 export default function Invest() {
   const { id } = useParams();
-  const { data, investor, investments, pkgById, coopById, toast, accessToken } = useInvestor();
+  const { data, investor, investments, coopById, toast, accessToken } = useInvestor();
   const { pkg: apiPackage, loading: packageLoading, error: packageError } = useInvestorPackagesApi({ packageId: id });
-  const pkg = apiPackage || pkgById[id];
+  // Investments are persisted through the live API. Do not fall back to the
+  // locally seeded package fixtures here: their IDs may not exist on the API.
+  const pkg = apiPackage;
   const coop = pkg ? (coopById[pkg.coopId] || pkg.cooperative) : null;
 
   const [step, setStep] = useState(0);
@@ -38,7 +40,7 @@ export default function Invest() {
 
   if (packageLoading && !pkg) return <PageSkeleton />;
   if (!pkg) {
-    return <div className="page"><MissingRecord title="Package not found" text="We could not find this funding package." to="/investor/packages" label="Back to Funding Packages" /></div>;
+    return <div className="page"><MissingRecord title="Package not available" text={packageError || 'We could not confirm this funding package with the investment service. Please return to the package list and try again.'} to="/investor/packages" label="Back to Funding Packages" /></div>;
   }
 
   const remaining = Math.max(0, pkg.amount - pkg.committed);
