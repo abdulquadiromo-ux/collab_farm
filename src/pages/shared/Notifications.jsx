@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCheck, MailOpen, ArrowRight, BellOff } from 'lucide-react';
+import { CheckCheck, MailOpen, BellOff } from 'lucide-react';
 import '../../styles/pages/shr.css';
 import { useApp } from '../../context/AppContext.jsx';
 import { Banner, Button, Card, EmptyState, PageHeader, PageSkeleton, SearchInput, Pagination } from '../../components/ui/index.js';
@@ -136,7 +136,7 @@ export default function Notifications() {
             return <li key={item.id} className={cx('shr-notif', !item.read && 'shr-notif--unread')}><span className={`shr-ico shr-ico--${meta.tone}`} aria-hidden="true">{meta.icon}</span><div className="shr-notif__body">
               <button type="button" className="shr-notif__title" onClick={() => open(item)} disabled={busyId === item.id}><>{!item.read && <span className="shr-unread-dot" aria-hidden="true" />}{!item.read && <span className="sr-only">Unread: </span>}{item.title}</></button>
               <p className="small">{item.message}</p><p className="caption muted">{meta.label} · {relativeTime(item.createdAt)}</p>
-            </div><div className="shr-notif__actions">{item.link && <Button size="sm" variant="outline-green" onClick={() => open(item)}>Open<ArrowRight size={14} /></Button>}
+            </div><div className="shr-notif__actions">
               {!item.read && <Button size="sm" variant="ghost" onClick={() => markOne(item)} disabled={busyId === item.id} aria-label={`Mark "${item.title}" as read`}><MailOpen size={16} /><span className="shr-hide-sm">Mark read</span></Button>}
             </div></li>;
           })}</ul></Card></section>)}

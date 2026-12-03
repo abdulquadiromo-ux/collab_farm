@@ -79,22 +79,6 @@ function NotificationBell({ role, base, onUnreadChange }) {
     load(); return () => { controller.abort(); window.removeEventListener('notifications:changed', refresh); };
   }, [accessToken, location.pathname, onUnreadChange]);
 
-  const openNotification = async (item, close) => {
-    if (!item.read) {
-      try {
-        const response = await fetch(`${API_BASE_URL}/notifications/${encodeURIComponent(item.id)}/read`, { method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } });
-        const payload = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not mark notification as read.'));
-        setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, read: true } : entry));
-        setUnread((value) => {
-          const next = Math.max(0, value - 1);
-          onUnreadChange(next);
-          return next;
-        });
-      } catch { return; }
-    }
-    close(); if (item.link) navigate(item.link);
-  };
   return (
     <Dropdown
       trigger={({ toggle }) => (
@@ -112,14 +96,14 @@ function NotificationBell({ role, base, onUnreadChange }) {
             <Link to={`${base}/notifications`} onClick={close} className="small">View all</Link>
           </div>
           {items.slice(0, 5).map((n) => (
-            <button key={n.id} className={cx('notif-item', !n.read && 'notif-item--unread')} onClick={() => openNotification(n, close)}>
+            <div key={n.id} className={cx('notif-item', !n.read && 'notif-item--unread')}>
               <span className="dot" style={{ background: n.read ? 'var(--grey-400)' : 'var(--green-500)', marginTop: 8 }} />
               <span>
                 <span className="notif-item__title small" style={{ display: 'block' }}>{n.title}</span>
                 <span className="caption muted" style={{ display: 'block' }}>{n.message}</span>
                 <span className="caption muted">{relativeTime(n.createdAt)}</span>
               </span>
-            </button>
+            </div>
           ))}
           {items.length === 0 && <p className="small muted" style={{ padding: 12 }}>You are all caught up.</p>}
         </div>
