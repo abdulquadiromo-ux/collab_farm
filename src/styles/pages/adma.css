@@ -11,6 +11,15 @@
 .adma-inline { display: block; margin-top: var(--s-2); }
 .adma-intro { margin-top: calc(-1 * var(--s-2)); margin-bottom: var(--s-4); }
 .adma-dialog-summary { text-align: left; background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--r-md); padding: 0 14px; }
+.adma-review-profile { display: grid; gap: 12px; }
+.adma-review-profile__section { min-width: 0; padding: 16px; border: 1px solid var(--grey-200); border-radius: var(--r-lg); background: var(--white); }
+.adma-review-profile__section h4 { margin: 0 0 12px; color: var(--grey-900); font-size: 14px; font-weight: 600; }
+.adma-package-section .adma-minor { margin: 0 0 12px; }
+.adma-review-profile__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.adma-review-profile__item { min-width: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--grey-100); }
+.adma-review-profile__item dt { margin-bottom: 4px; color: var(--grey-700); font-size: 12px; }
+.adma-review-profile__item dd { margin: 0; color: var(--grey-1000); font-size: 14px; overflow-wrap: anywhere; }
+.adma-review-profile__item dd .btn { margin-top: 2px; }
 
 .adma-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .adma-stat__label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--grey-700); }
@@ -173,6 +182,7 @@
   .adma-pipeline { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
+  .adma-review-profile__grid { grid-template-columns: minmax(0, 1fr); }
   .adma-queues { grid-template-columns: 1fr; }
   .adma-queue { min-height: 0; }
   .adma-statrow, .adma-statrow--4 { grid-template-columns: 1fr 1fr; }

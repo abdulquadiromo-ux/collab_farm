@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { BadgeCheck, XCircle } from 'lucide-react';
 import { useApp, useSimulatedLoad, simulate, newId } from '../../context/AppContext.jsx';
-import { Card, CardHeader, PageHeader, PageSkeleton, Breadcrumb, Banner, Button, InfoList, StatusPill, Timeline } from '../../components/ui/index.js';
+import { Card, CardHeader, PageHeader, PageSkeleton, Breadcrumb, Banner, Button, StatusPill, Timeline } from '../../components/ui/index.js';
 import { formatDate, formatDateTime } from '../../utils/format.js';
 import {
   findVerificationSubject, verificationDocs, adminFunctionOf, todayIso, nowIso,
@@ -11,6 +11,7 @@ import {
 import { MissingRecord, NotesThread } from '../../components/adma/Parts.jsx';
 import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
 import DocumentsTable from '../../components/adma/DocumentsTable.jsx';
+import SubmissionDetails from '../../components/adma/SubmissionDetails.jsx';
 import '../../styles/pages/adma.css';
 
 const OUTCOME = {
@@ -35,6 +36,42 @@ export default function UserVerificationDetail() {
   const docs = verificationDocs(subject);
   const editable = ['Submitted', 'Under Review', 'Additional Information Required'].includes(status);
   const coop = kind === 'farmer' ? data.cooperatives.find((c) => c.id === entity.coopId) : null;
+  const profileDetails = {
+    'Full name': name,
+    Role: ROLE_LABEL[role] || role,
+    Email: subject.email,
+    Phone: entity?.phone || linkedUser?.phone,
+    'Verification status': status,
+    ...(kind === 'investor' ? {
+      'Investor type': entity.type,
+      Organisation: entity.org || entity.companyName,
+      Country: entity.country || entity.nationality,
+      'City or location': entity.location || entity.city,
+      'Registered address': entity.companyAddress || entity.address,
+      'Company email': entity.companyEmail,
+      'Company phone': entity.companyPhone,
+      'Year established': entity.yearEstablished,
+      'Registration number': entity.companyRegistrationNumber || entity.regNumber,
+      'ID type': entity.idType,
+      'ID number': entity.idNumber,
+      'Profile description': entity.bio,
+    } : {}),
+    ...(kind === 'farmer' ? {
+      Cooperative: coop?.name || 'Not linked',
+      'Date of birth': entity.dob,
+      Gender: entity.gender,
+      NIN: entity.nin,
+      'Bank name': entity.bankName,
+      'Account number': entity.accountNumber,
+      'Farming category': entity.farmingCategory || entity.cropType,
+      'Years of experience': entity.experienceYears,
+      'Main crop': entity.cropType,
+      'Farm size': entity.farmSize != null ? `${entity.farmSize} ${entity.farmSizeUnit || ''}`.trim() : undefined,
+      'Consent recorded': entity.consent,
+      'Additional information': entity.notes,
+    } : {}),
+    'Assigned reviewer': rec.reviewer || 'Not assigned yet',
+  };
 
   const history = data.audit
     .filter((a) => a.entityId === rec.id || (entity && a.entityId === entity.id))
@@ -109,32 +146,7 @@ export default function UserVerificationDetail() {
         <div className="stack">
           <Card>
             <CardHeader title="Submitted onboarding details" subtitle="Details entered for this registration." />
-            <InfoList compact items={[
-              ['Name', name],
-              ['Role', ROLE_LABEL[role] || role],
-              ['Email', subject.email],
-              ['Phone', entity?.phone || linkedUser?.phone || '-'],
-              ...(kind === 'investor' ? [
-                ['Investor type', entity.type], ['Organisation', entity.org || entity.companyName || 'Individual'],
-                ['Country', entity.country || entity.nationality], ['City / location', entity.location || entity.city],
-                ['Registered address', entity.companyAddress || entity.address], ['Company email', entity.companyEmail],
-                ['Company phone', entity.companyPhone], ['Year established', entity.yearEstablished],
-                ['Registration number', entity.companyRegistrationNumber || entity.regNumber],
-                ['ID type', entity.idType], ['ID number', entity.idNumber],
-                ['ID document', entity.idDocument?.file], ['Registration document', entity.registrationDocument?.file],
-                ['Proof of address', entity.proofOfAddress?.file], ['Profile description', entity.bio],
-              ].filter(([, value]) => value != null && value !== '') : []),
-              ...(kind === 'farmer' ? [
-                ['Cooperative', coop?.name || entity.coopId], ['Date of birth', entity.dob], ['Gender', entity.gender],
-                ['National ID number', entity.nin], ['ID document', entity.idFile],
-                ['Bank name', entity.bankName], ['Account number', entity.accountNumber],
-                ['Farming category', entity.farmingCategory || entity.cropType], ['Years of experience', entity.experienceYears],
-                ['Main crop', entity.cropType], ['Farm size', entity.farmSize != null ? `${entity.farmSize} ${entity.farmSizeUnit || ''}`.trim() : '-'],
-                ['Consent recorded', entity.consent ? 'Yes' : 'No'], ['Additional information', entity.notes],
-              ].filter(([, value]) => value != null && value !== '') : []),
-              ['Assigned reviewer', rec.reviewer || 'Not assigned yet'],
-              ['Linked record', entity ? `${entity.id}${linkedUser ? ` · sign-in account ${linkedUser.id}` : ''}` : 'None yet'],
-            ]} />
+            <SubmissionDetails record={profileDetails} title="Details entered for this registration" />
           </Card>
 
           <Card>

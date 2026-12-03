@@ -1,7 +1,7 @@
 import '../../styles/pages/shr.css';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
 import { PageHeader, PageSkeleton } from '../../components/ui/index.js';
-import { ContactDetails, FunctionCard, ProfileCard, SecurityTips, SessionsCard } from '../../components/shr/AccountPanels.jsx';
+import { ContactDetails, ProfileCard, SecurityTips, SessionsCard } from '../../components/shr/AccountPanels.jsx';
 
 export default function AccountProfile() {
   const { role } = useApp();
@@ -9,17 +9,13 @@ export default function AccountProfile() {
   if (loading) return <PageSkeleton />;
   return (
     <div className="page shr-page shr-account">
-      <PageHeader title="Account Profile" subtitle="Your details, your administrator function and where you are signed in." />
-      <div className="shr-account__grid">
+      <PageHeader title="Account Profile" subtitle={role === 'admin' ? 'Your account details.' : 'Your details, your administrator function and where you are signed in.'} />
+      <div className={`shr-account__grid${role === 'admin' ? ' shr-account__grid--single' : ''}`}>
         <div className="stack-lg">
           <ProfileCard />
-          {role === 'admin' && <FunctionCard />}
-          <ContactDetails />
+          {role !== 'admin' && <ContactDetails />}
         </div>
-        <div className="stack-lg">
-          <SessionsCard />
-          <SecurityTips />
-        </div>
+        {role !== 'admin' && <div className="stack-lg"><SessionsCard /><SecurityTips /></div>}
       </div>
     </div>
   );

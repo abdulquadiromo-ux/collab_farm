@@ -1,5 +1,6 @@
 import { InfoList, StatusPill, TextAreaField, TextField } from '../ui/index.js';
 import { formatDate, formatDateTime, formatNaira } from '../../utils/format.js';
+import FilePreview from './FilePreview.jsx';
 
 const ACRONYMS = new Set(['ROI', 'NGN', 'NIN', 'BVN', 'CAC', 'LGA', 'ID', 'KYC', 'PDF', 'USD', 'OTP', 'SMS', 'URL', 'API']);
 
@@ -242,6 +243,23 @@ const HIDDEN_KEYS = new Set([
   'verifiedFarmersCount',
 ]);
 
+function PackageSection({ title, rows }) {
+  if (!rows?.length) return null;
+  return (
+    <section className="adma-review-profile__section adma-package-section">
+      <h3 className="adma-minor">{title}</h3>
+      <dl className="adma-review-profile__grid">
+        {rows.map(([label, value]) => (
+          <div className="adma-review-profile__item" key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 export const EDITABLE_PACKAGE_FIELDS = new Set([
   'expected_roi',
   'expected_roi_pct',
@@ -411,7 +429,11 @@ export function formatPackageValue(value, field = '') {
 
   const text = String(value).trim();
   if (/^(https?:\/\/|\/)/i.test(text) && /(document|file|url|image|proof|attachment|certificate|upload|photo)/i.test(field)) {
-    return <a href={text} target="_blank" rel="noreferrer">Open submitted document</a>;
+    const label = formatPackageLabel(field);
+    return <div className="row-wrap" style={{ gap: 8 }}>
+      <FilePreview url={text} name={label} label={label} />
+      <a href={text} target="_blank" rel="noreferrer">Open in new tab</a>
+    </div>;
   }
   if (isIsoDateOnly(text)) return formatDate(text);
   if (isIsoDateTime(text)) {
@@ -694,61 +716,37 @@ export default function PackageDetails({
 
   return (
     <div className="stack">
-      <section className="stack-sm">
-        <h3 className="adma-minor">Package information</h3>
-        {overviewRows.length
-          ? <InfoList compact items={overviewRows} />
-          : <p className="small muted">No package details were included in this record.</p>}
-      </section>
+      {overviewRows.length
+        ? <PackageSection title="Package information" rows={overviewRows} />
+        : <p className="small muted">No package details were included in this record.</p>}
 
       {financialEntries.length > 0 && (
-        <section className="stack-sm">
-          <h3 className="adma-minor">Financial summary</h3>
-          <InfoList compact items={financialEntries} />
-        </section>
+        <PackageSection title="Financial summary" rows={financialEntries} />
       )}
 
       {includedItems.length > 0 && (
-        <section className="stack-sm">
-          <h3 className="adma-minor">What&apos;s included</h3>
-          <InfoList compact items={buildItemListRows(includedItems, 'Item')} />
-        </section>
+        <PackageSection title={"What's included"} rows={buildItemListRows(includedItems, 'Item')} />
       )}
 
       {fundingPlanItems.length > 0 && (
-        <section className="stack-sm">
-          <h3 className="adma-minor">Funding plan</h3>
-          <InfoList compact items={buildItemListRows(fundingPlanItems, 'Tranche')} />
-        </section>
+        <PackageSection title="Funding plan" rows={buildItemListRows(fundingPlanItems, 'Tranche')} />
       )}
 
       {farmerItems.length > 0 && (
-        <section className="stack-sm">
-          <h3 className="adma-minor">Assigned farmers ({farmerItems.length})</h3>
-          <InfoList compact items={buildFarmerRows(farmerItems)} />
-        </section>
+        <PackageSection title={`Assigned farmers (${farmerItems.length})`} rows={buildFarmerRows(farmerItems)} />
       )}
 
       {milestoneItems.length > 0 && (
-        <section className="stack-sm">
-          <h3 className="adma-minor">Milestones ({milestoneItems.length})</h3>
-          <InfoList compact items={buildMilestoneRows(milestoneItems)} />
-        </section>
+        <PackageSection title={`Milestones (${milestoneItems.length})`} rows={buildMilestoneRows(milestoneItems)} />
       )}
 
       {riskItems.length > 0 && (
-        <section className="stack-sm">
-          <h3 className="adma-minor">Risks</h3>
-          <InfoList
-            compact
-            items={riskItems.map((risk, index) => [
-              `Risk ${index + 1}`,
-              typeof risk === 'string'
-                ? cleanBackendText(risk)
-                : cleanBackendText(risk?.description || risk?.title || risk?.name || ''),
-            ])}
-          />
-        </section>
+        <PackageSection title="Risks" rows={riskItems.map((risk, index) => [
+          `Risk ${index + 1}`,
+          typeof risk === 'string'
+            ? cleanBackendText(risk)
+            : cleanBackendText(risk?.description || risk?.title || risk?.name || ''),
+        ])} />
       )}
 
       {editable && (

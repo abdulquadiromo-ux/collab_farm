@@ -358,10 +358,53 @@ export default function FarmersFarms() {
       )}
 
       {/* Read-only profile returned by the admin farmer detail endpoint */}
-      <Modal open={!!apiDetail} onClose={() => { setApiDetail(null); setApiDetailError(''); }} title={apiDetail ? `${apiDetail.full_name || [apiDetail.first_name, apiDetail.last_name].filter(Boolean).join(' ') || 'Farmer'} (${apiDetail.id})` : ''} wide footer={apiDetail && <><Button variant="outline" onClick={() => setApiDetail(null)}>Close</Button>{['PENDING', 'PENDING_ADMIN', 'UNDER_REVIEW', 'Submitted', 'Under Review'].includes(apiDetail.verification_status) && <><Button variant="danger-outline" onClick={() => { setApiReview({ id: apiDetail.id, name: apiDetail.full_name, approved: false }); setApiDetail(null); }}>Reject</Button><Button onClick={() => { setApiReview({ id: apiDetail.id, name: apiDetail.full_name, approved: true }); setApiDetail(null); }}><BadgeCheck size={16} />Approve</Button></>}</>}>
+      <Modal open={!!apiDetail} onClose={() => { setApiDetail(null); setApiDetailError(''); }} title={apiDetail ? `${apiDetail.full_name || [apiDetail.first_name, apiDetail.last_name].filter(Boolean).join(' ') || 'Farmer'}` : ''} wide footer={apiDetail && <><Button variant="outline" onClick={() => setApiDetail(null)}>Close</Button>{['PENDING', 'PENDING_ADMIN', 'UNDER_REVIEW', 'Submitted', 'Under Review'].includes(apiDetail.verification_status) && <><Button variant="danger-outline" onClick={() => { setApiReview({ id: apiDetail.id, name: apiDetail.full_name, approved: false }); setApiDetail(null); }}>Reject</Button><Button onClick={() => { setApiReview({ id: apiDetail.id, name: apiDetail.full_name, approved: true }); setApiDetail(null); }}><BadgeCheck size={16} />Approve</Button></>}</>}>
         {apiDetailLoading ? <p className="muted">Loading farmer profile…</p> : apiDetailError ? <Banner tone="danger">{apiDetailError}</Banner> : apiDetail && <div className="stack">
-          <SubmissionDetails record={{ ...apiDetail, farms: undefined }} title="Farmer onboarding details and submitted documents" />
-          <div className="stack-sm"><h3>Farms ({(apiDetail.farms || []).length})</h3>{(apiDetail.farms || []).length ? apiDetail.farms.map((farm, index) => <div key={farm.id || index} className="card"><SubmissionDetails record={farm} title={farm.name || farm.farm_name || `Farm ${index + 1}`} /></div>) : <p className="small muted">No farms recorded.</p>}</div>
+          <SubmissionDetails record={{ ...apiDetail, farms: undefined }} title="Farmer onboarding details and submitted documents" hiddenSections={['Farming and consent', 'Other information']} />
+          <div className="stack-sm">
+            <div className="row between"><h3 style={{ margin: 0 }}>Farms</h3><span className="small muted">{(apiDetail.farms || []).length} recorded</span></div>
+            {(apiDetail.farms || []).length ? (
+              <div className="stack-sm">
+                {apiDetail.farms.map((farm, index) => {
+                  const name = farm.name || farm.farm_name || `Farm ${index + 1}`;
+                  const location = farm.location || farm.address;
+                  const size = farm.size_in_hectares ?? farm.area_hectares ?? farm.area_ha ?? farm.farm_size;
+                  const category = farm.farming_category || farm.farmingCategory || farm.crop;
+                  const dateAdded = farm.date_added || farm.created_at;
+                  const details = [
+                    ['Location', location],
+                    ['Size', size == null || size === '' ? null : `${size} hectares`],
+                    ['Farming category', category],
+                    ['Date added', dateAdded ? formatDate(dateAdded) : null],
+                  ].filter(([, value]) => value != null && value !== '');
+                  return (
+                    <section key={farm.id || index} className="card card--pad stack-sm">
+                      <div className="row between" style={{ gap: 12 }}>
+                        <h4 style={{ margin: 0 }}>{name}</h4>
+                        {farm.status && <StatusPill>{String(farm.status).replaceAll('_', ' ')}</StatusPill>}
+                      </div>
+                      {details.length ? (
+                        <div className="grid-2">
+                          {details.map(([label, value]) => (
+                            <div key={label} style={{ minWidth: 0, padding: '10px 12px', background: 'var(--grey-100)', borderRadius: 10 }}>
+                              <div className="caption muted" style={{ marginBottom: 4 }}>{label}</div>
+                              <div className="strong" style={{ overflowWrap: 'anywhere' }}>{value}</div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : <p className="small muted" style={{ margin: 0 }}>No farm details were provided.</p>}
+                      {(farm.documents || farm.attachments || farm.land_documents) && (
+                        <SubmissionDetails
+                          record={{ documents: farm.documents || farm.attachments || farm.land_documents }}
+                          title="Farm documents"
+                        />
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            ) : <p className="small muted">No farms recorded.</p>}
+          </div>
         </div>}
       </Modal>
 

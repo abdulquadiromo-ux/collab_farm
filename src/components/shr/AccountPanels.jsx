@@ -32,6 +32,7 @@ export const functionOf = (user) => (/payment approver/i.test(user.title || '') 
 
 export function ProfileCard() {
   const { user, role } = useApp();
+  const [pw, setPw] = useState(false);
   const fn = FUNCTIONS[functionOf(user)];
   return (
     <Card>
@@ -51,6 +52,12 @@ export function ProfileCard() {
         ['Account status', <StatusPill key="s" tone="green">Active</StatusPill>],
       ]}
       />
+      {role === 'admin' && (
+        <div className="shr-profile-actions">
+          <Button variant="outline" onClick={() => setPw(true)}><KeyRound size={16} />Change Password</Button>
+        </div>
+      )}
+      {role === 'admin' && <PasswordModal open={pw} onClose={() => setPw(false)} />}
     </Card>
   );
 }
@@ -120,7 +127,7 @@ export function ContactDetails() {
 }
 
 export function SessionsCard() {
-  const { data, user, patchData, audit, toast } = useApp();
+  const { data, user, role, patchData, audit, toast } = useApp();
   const [ask, setAsk] = useState(false);
   const [pw, setPw] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -144,8 +151,8 @@ export function SessionsCard() {
         ))}
       </ul>
       {devices.length === 0 && <p className="small muted">Session details are not available.</p>}
-      <div className="row-wrap shr-mt">
-        <Button variant="outline" onClick={() => setAsk(true)} disabled={devices.length < 2}><LogOut size={16} />Sign out other devices</Button>
+      <div className="row-wrap shr-mt" style={role === 'admin' ? { justifyContent: 'flex-end' } : undefined}>
+        {role !== 'admin' && <Button variant="outline" onClick={() => setAsk(true)} disabled={devices.length < 2}><LogOut size={16} />Sign out other devices</Button>}
         <Button variant="outline" onClick={() => setPw(true)}><KeyRound size={16} />Change Password</Button>
       </div>
       <PasswordModal open={pw} onClose={() => setPw(false)} />

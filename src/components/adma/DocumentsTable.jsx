@@ -3,6 +3,21 @@ import { BadgeCheck, Flag, FileText, MailQuestion } from 'lucide-react';
 import { Button, DataTable } from '../ui/index.js';
 import { DocStatusPill, docStatusNote } from './Parts.jsx';
 import { ReasonDialog } from './Dialogs.jsx';
+import FilePreview, { fileName, fileUrl } from './FilePreview.jsx';
+
+const displayFileName = (file) => {
+  const name = fileName(file);
+  if (name && !/^(https?:\/\/|\/|blob:|data:)/i.test(name)) return name;
+  const source = fileUrl(file);
+  if (!source) return '';
+  try {
+    const pathname = new URL(source, window.location.origin).pathname;
+    const lastPart = decodeURIComponent(pathname.split('/').filter(Boolean).pop() || '');
+    return lastPart || 'Submitted file';
+  } catch {
+    return 'Submitted file';
+  }
+};
 
 /**
  * Documents with "Uploaded" and "Verified" kept visibly apart.
@@ -26,7 +41,8 @@ export default function DocumentsTable({ docs, canAct = true, onVerify, onFlag, 
           <FileText size={18} aria-hidden="true" />
           <div>
             <div className="strong">{d.type}</div>
-            <div className="cell-sub">{d.file || 'Nothing uploaded'}{d.mandatory ? ' · Required' : ''}</div>
+            <div className="cell-sub">{displayFileName(d.file) || 'Nothing uploaded'}{d.mandatory ? ' · Required' : ''}</div>
+            <FilePreview url={d.file} name={d.type} label={d.type} />
           </div>
         </div>
       ),
@@ -66,7 +82,7 @@ export default function DocumentsTable({ docs, canAct = true, onVerify, onFlag, 
         tone="amber"
         title="Flag this document"
         message="A flagged document is not accepted. The person is asked to upload a new one. This is not an accusation."
-        summary={flagging ? [['Document', flagging.type], ['File', flagging.file || '-']] : null}
+        summary={flagging ? [['Document', flagging.type], ['File', displayFileName(flagging.file) || '-']] : null}
         label="What is wrong with it?"
         placeholder="For example: the page is cut off, the name does not match, the date has expired."
         confirmLabel="Flag document"

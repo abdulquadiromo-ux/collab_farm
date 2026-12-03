@@ -133,7 +133,6 @@ export default function Complaints() {
   if (loading && !rows.length) return <PageSkeleton />;
   return <div className="page shr-page">
     <PageHeader title="Complaints" subtitle={SUB[role] || SUB.cooperative} actions={<LinkButton to={`${base}/complaints/new`}><MessageSquarePlus size={18} />Raise a complaint</LinkButton>} />
-    <Banner tone="green" title="A complaint is a request for review, not an accusation">Every complaint gets a reference, a reviewer and a visible status. It is seen only by the people involved and CollabFarm reviewers. A complaint never causes a public accusation or an automatic penalty.</Banner>
     <div className="shr-status-strip" role="group" aria-label="Complaints by status">
       {Object.entries(counts).map(([name, count]) => <button key={name} type="button" className="shr-stat" aria-pressed={apiStatus(name) === status} onClick={() => setStatus(name)}><span className="shr-stat__label">{name}</span><span className="shr-stat__value">{count}</span><span className="caption muted">{apiStatus(name) === status ? 'Showing. Click to clear' : 'Click to filter'}</span></button>)}
     </div>

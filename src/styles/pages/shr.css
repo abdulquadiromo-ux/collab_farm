@@ -231,6 +231,8 @@
 
 /* ---------- account profile ---------- */
 .shr-account__grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s-6); align-items: start; }
+.shr-account__grid--single { grid-template-columns: minmax(0, 1fr); }
+.shr-profile-actions { display: flex; justify-content: flex-end; margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--grey-200); }
 .shr-fn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6); }
 .shr-fn__h { font-size: 15px; margin: 0 0 var(--s-2); }
 .shr-fn ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }

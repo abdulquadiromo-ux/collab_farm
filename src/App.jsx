@@ -35,7 +35,14 @@ function OnboardingGate({ children }) {
   const status = String(org?.status || user.status || 'Draft').trim().toLowerCase();
   const needsOnboarding = !org || ['draft', 'not submitted', 'not_submitted', 'additional information required', 'additional_information_required'].includes(status);
   const onboardingPath = `/onboarding/${user.role}`;
-  if (needsOnboarding && pathname !== onboardingPath) return <Navigate to={onboardingPath} replace />;
+  const ownDashboardPath = user.role === 'cooperative' ? '/coop' : '/investor';
+  const protectedPaths = ['/coop', '/investor', '/admin', '/farmer'];
+  const isOtherProtectedPath = protectedPaths.some((path) =>
+    (pathname === path || pathname.startsWith(`${path}/`))
+      && pathname !== ownDashboardPath && !pathname.startsWith(`${ownDashboardPath}/`),
+  );
+  const isOtherOnboardingPath = pathname.startsWith('/onboarding/') && pathname !== onboardingPath;
+  if (needsOnboarding && (isOtherProtectedPath || isOtherOnboardingPath)) return <Navigate to={onboardingPath} replace />;
   return children;
 }
 

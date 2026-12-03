@@ -33,7 +33,7 @@ export function ChatWidget() {
   const { accessToken, user } = useApp();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
-  const [msgs, setMsgs] = useState([{ from: 'bot', text: 'Hello. I am the CollabFarm help assistant. Ask me how funding, verification or repayments work.' }]);
+  const [msgs, setMsgs] = useState([{ from: 'bot', text: 'Hey, Welcome to Collab Farm, How can i assist you?' }]);
   const [busy, setBusy] = useState(false);
   const [sessionId, setSessionId] = useState(() => sessionFor(user));
   const [error, setError] = useState('');
@@ -42,7 +42,7 @@ export function ChatWidget() {
 
   useEffect(() => {
     setSessionId(sessionFor(user));
-    setMsgs([{ from: 'bot', text: 'Hello. I am the CollabFarm help assistant. Ask me how funding, verification or repayments work.' }]);
+    setMsgs([{ from: 'bot', text: 'Hey, Welcome to Collab Farm, How can i assist you?' }]);
     setError('');
   }, [user?.id, user?.email]);
 
