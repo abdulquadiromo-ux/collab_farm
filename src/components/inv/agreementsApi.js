@@ -40,6 +40,7 @@ export function mapAgreementRecord(raw) {
   const investmentId = raw.investment_id || inv?.investment_id || inv?.id || null;
   const intendedAmount = raw.amount != null && raw.amount !== '' ? numOr(raw.amount, null) : null;
   const investmentAmount = inv?.amount != null ? numOr(inv.amount, null) : null;
+  const hasFlatInvestment = Boolean(investmentId || raw.investment_reference || raw.investment_status);
 
   return {
     ...raw,
@@ -51,30 +52,40 @@ export function mapAgreementRecord(raw) {
     packageId: pkg.id || raw.package_id || '',
     package: {
       id: pkg.id || raw.package_id || '',
-      code: pkg.package_code || '',
+      code: pkg.package_code || raw.package_code || '',
       title: pkg.title || raw.package_title || 'Funding package',
-      category: cleanEnum(pkg.category, CATEGORY_LABELS) || 'Custom',
-      packageType: cleanEnum(pkg.package_type, TYPE_LABELS) || '',
-      cooperativeName: pkg.cooperative_name || '',
-      fundAmount: numOr(pkg.fund_amount),
-      expectedRoi: numOr(pkg.expected_roi),
-      cooperativeShare: numOr(pkg.cooperative_share),
+      category: cleanEnum(pkg.category || raw.package_category, CATEGORY_LABELS) || 'Custom',
+      packageType: cleanEnum(pkg.package_type || raw.package_type, TYPE_LABELS) || '',
+      cooperativeName: pkg.cooperative_name || raw.cooperative_name || '',
+      fundAmount: numOr(pkg.fund_amount ?? raw.fund_amount),
+      expectedRoi: numOr(pkg.expected_roi ?? raw.expected_roi),
+      cooperativeShare: numOr(pkg.cooperative_share ?? raw.cooperative_share),
       investorRoiPercentage: pkg.investor_roi_percentage != null ? numOr(pkg.investor_roi_percentage) : null,
-      tenureMonths: numOr(pkg.tenure_months),
+      tenureMonths: numOr(pkg.tenure_months ?? raw.tenure_months),
       startDate: pkg.start_date || '',
       endDate: pkg.end_date || '',
     },
     investmentId: investmentId ? String(investmentId) : null,
     investment: inv ? {
       id: String(inv.investment_id || inv.id || investmentId || ''),
-      transactionReference: inv.transaction_reference || '',
-      amount: numOr(inv.amount),
+      transactionReference: inv.transaction_reference || raw.investment_reference || '',
+      amount: numOr(inv.amount, numOr(raw.amount)),
       expectedReturns: numOr(inv.expected_returns),
       roiPercentage: numOr(inv.roi_percentage),
-      status: cleanEnum(inv.status) || 'Pending',
+      status: cleanEnum(inv.status || raw.investment_status) || 'Pending',
       paymentMethod: cleanEnum(inv.payment_method) || '',
       dueDate: inv.due_date || '',
       createdAt: inv.created_at || '',
+    } : hasFlatInvestment ? {
+      id: String(investmentId || ''),
+      transactionReference: raw.investment_reference || '',
+      amount: numOr(raw.amount),
+      expectedReturns: 0,
+      roiPercentage: 0,
+      status: cleanEnum(raw.investment_status) || 'Invested',
+      paymentMethod: '',
+      dueDate: '',
+      createdAt: '',
     } : null,
     intendedAmount,
     amount: investmentAmount ?? intendedAmount ?? 0,
@@ -110,7 +121,7 @@ export function buildAgreementSummarySnapshot(pkg, coopName, amount) {
     pkg?.coopSharePct != null ? `Cooperative profit share: ${pkg.coopSharePct}%.` : '',
     `${model.kind}: ${model.text}`,
   ].filter(Boolean);
-  return parts.join(' ');
+  return parts.join(' ').slice(0, 2000);
 }
 
 export function formatAgreementRecordText(agreement) {

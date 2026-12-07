@@ -11,7 +11,12 @@ import { authenticatedApiRequest } from '../../utils/api.js';
 import { CategoryChip, MissingRecord, PkgStatusChip } from '../../components/inv/Common.jsx';
 import { investGate } from '../../components/inv/invData.js';
 import InvestmentAgreementModal from '../../components/inv/InvestmentAgreementModal.jsx';
-import { AGREEMENT_DOC_VERSION, getPackageAgreementStatus } from '../../components/inv/agreementsApi.js';
+import {
+  AGREEMENT_DOC_VERSION,
+  buildAgreementSummarySnapshot,
+  buildPackageRisksList,
+  getPackageAgreementStatus,
+} from '../../components/inv/agreementsApi.js';
 import '../../styles/pages/inv.css';
 
 const STEPS = ['Amount & Agreement', 'Review & Confirm', 'Completed'];
@@ -156,23 +161,34 @@ export default function Invest() {
     setSaving(true);
     setRequestError('');
     try {
+      const numericAmount = Number(amount);
+      const acknowledgedRisks = buildPackageRisksList(pkg);
+      const agreementSummary = buildAgreementSummarySnapshot(pkg, coop?.name || '', numericAmount);
       const response = await authenticatedApiRequest(`/investments/${encodeURIComponent(pkg.id)}`, {
         accessToken,
         method: 'POST',
-        body: { amount: Number(amount) },
+        body: {
+          amount: numericAmount,
+          agreement_id: activeAgreement?.id || null,
+          accepted_terms: true,
+          accepted_risk_disclosure: true,
+          agreement_version: activeAgreement?.agreementVersion || AGREEMENT_DOC_VERSION,
+          acknowledged_risks: acknowledgedRisks,
+          agreement_summary: agreementSummary,
+        },
       });
       const record = response?.investment || response?.data || response;
       const investmentId = record?.id || record?.investment_id;
       if (!investmentId) throw new Error('The investment service did not return an investment ID.');
       setResult({
         id: String(investmentId),
-        amount: Number(record.amount) || Number(amount),
+        amount: Number(record.amount) || numericAmount,
         status: record.status || 'Pending',
         expectedReturns: Number(record.expected_returns) || 0,
         dueDate: record.due_date || '',
         at: record.created_at || new Date().toISOString(),
-        agreementId: activeAgreement.id,
-        agreementReference: activeAgreement.reference,
+        agreementId: record.agreement_id || activeAgreement.id,
+        agreementReference: record.agreement_reference || activeAgreement.reference,
       });
       setConfirmOpen(false);
       setStep(2);
