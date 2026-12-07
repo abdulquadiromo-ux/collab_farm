@@ -7,6 +7,7 @@ import { Banner, DataTable, KpiStrip, PageHeader, PageSkeleton, StatusPill, Tabs
 import { CONTRACT_TYPES, agreementBlockers, baseFor, contractsForUser, pkgName } from '../../components/shr/shrUtils.js';
 import { formatDateShort } from '../../utils/format.js';
 import { RiskDisclosuresPanel } from '../investor/RiskDisclosures.jsx';
+import InvestorAgreementsPanel from '../../components/inv/InvestorAgreementsPanel.jsx';
 
 const COPY = {
   cooperative: {
@@ -15,9 +16,9 @@ const COPY = {
     help: 'Agreement B is signed by the cooperative for each package. Agreement C is signed by each farmer. Funding steps stay blocked until the mandatory agreements are signed.',
   },
   investor: {
-    title: 'Agreements',
-    sub: 'Your Investor Funding Agreements (Agreement A), one for each package you fund.',
-    help: 'Agreement A explains the funding model, the risks and when money is released. It is signed before a commitment can be confirmed. It never guarantees a return.',
+    title: 'Agreements & Risk Disclosures',
+    sub: 'Full history of every investment agreement and risk disclosure you have accepted, with links to each individual investment.',
+    help: 'Before each investment is confirmed, you accept the Investment Agreement and acknowledge all risk disclosures. Every acceptance is saved here permanently.',
   },
 };
 
@@ -75,13 +76,19 @@ export default function Contracts() {
           value={section}
           onChange={setSection}
           items={[
-            { id: 'agreements', label: 'Agreements' },
-            { id: 'risks', label: 'Risk disclosures' },
+            { id: 'agreements', label: 'Agreement & risk history' },
+            { id: 'risks', label: 'Risk disclosure guide' },
           ]}
         />
       )}
 
-      {role === 'investor' && section === 'risks' ? <RiskDisclosuresPanel /> : (
+      {role === 'investor' ? (
+        section === 'risks' ? (
+          <RiskDisclosuresPanel onShowHistory={() => setSection('agreements')} />
+        ) : (
+          <InvestorAgreementsPanel />
+        )
+      ) : (
         <>
           <Banner tone="info" title="How agreements work">
             {copy.help} The funding model (loan, grant, profit share or other) is an open decision set in each agreement. Versions are never overwritten: a change creates a new version that needs acceptance.

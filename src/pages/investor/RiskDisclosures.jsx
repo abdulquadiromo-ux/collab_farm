@@ -1,80 +1,46 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { AlertOctagon, CheckCircle2, CloudRain, Clock, Download, Landmark, LineChart, Lock, ShieldAlert, ShieldOff, TrendingDown } from 'lucide-react';
-import { Button, Card, CardHeader, Checkbox, InfoList, Modal, PageSkeleton, StatusPill } from '../../components/ui/index.js';
-import { simulate, useSimulatedLoad } from '../../context/AppContext.jsx';
-import { formatDate } from '../../utils/format.js';
-import { useInvestor } from '../../components/inv/useInvestor.js';
-import { MissingRecord } from '../../components/inv/Common.jsx';
-import { RISK_ITEMS, RISK_VERSION, downloadText, isoDay, nowIso } from '../../components/inv/invData.js';
+import { AlertOctagon, CloudRain, Clock, Download, FileSignature, Landmark, LineChart, Lock, Package, ShieldAlert, ShieldOff, TrendingDown } from 'lucide-react';
+import { Button, Card, CardHeader, InfoList, StatusPill } from '../../components/ui/index.js';
+import { LinkButton } from '../../components/ui/Button.jsx';
+import { useApp } from '../../context/AppContext.jsx';
+import { formatDateTime } from '../../utils/format.js';
+import { RISK_ITEMS, RISK_VERSION, downloadText } from '../../components/inv/invData.js';
+import { listInvestmentAgreements } from '../../components/inv/agreementsApi.js';
 import '../../styles/pages/inv.css';
 
 const ICONS = { loss: TrendingDown, crop: CloudRain, price: LineChart, delay: Clock, default: AlertOctagon, guarantee: ShieldOff, liquidity: Lock, custody: Landmark };
-
-function AckForm({ first, onClose }) {
-  const { investor, update, toast } = useInvestor();
-  const [ticked, setTicked] = useState(false);
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!ticked) { setError('Tick the box to confirm you have read and understood the risks.'); return; }
-    setSaving(true);
-    try {
-      await simulate(700);
-      const at = nowIso();
-      update('investors', investor.id, { riskAcknowledged: true, riskAckAt: at, riskAckVersion: RISK_VERSION }, {
-        action: first ? 'Risk disclosure acknowledged' : 'Risk disclosure re-acknowledged',
-        entityType: 'Investor',
-        summary: `${investor.name} ${first ? 'acknowledged' : 're-acknowledged'} risk disclosure ${RISK_VERSION}`,
-        reason: 'Investor confirmation',
-      });
-      toast(first ? 'Risk acknowledgement recorded.' : 'Risk acknowledgement renewed.', 'success');
-      onClose();
-    } catch {
-      setSaving(false);
-      toast('We could not record your acknowledgement. Nothing was changed. Please try again.', 'error');
-    }
-  };
-
-  return (
-    <form onSubmit={submit} className="stack" noValidate>
-      <p className="small muted">You are confirming the eight risks on this page, version {RISK_VERSION}. Your confirmation is recorded with the date and time.</p>
-      <ul className="stack-sm small" style={{ margin: 0, paddingLeft: 20 }}>
-        {RISK_ITEMS.map((r) => <li key={r.id}>{r.title}</li>)}
-      </ul>
-      <Checkbox checked={ticked} onChange={(v) => { setTicked(v); setError(''); }} error={error}>
-        I have read the risk disclosure above. I understand I can lose some or all of my money, that returns are estimates and not guarantees, and that CollabFarm does not hold my money.
-      </Checkbox>
-      <div className="modal__foot">
-        <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-        <Button type="submit" loading={saving}>{first ? 'Record acknowledgement' : 'Re-acknowledge'}</Button>
-      </div>
-    </form>
-  );
-}
 
 export default function RiskDisclosures() {
   return <Navigate to="/investor/contracts?section=risks" replace />;
 }
 
-export function RiskDisclosuresPanel() {
-  const loading = useSimulatedLoad(350);
-  const { data, investor } = useInvestor();
-  const [open, setOpen] = useState(false);
+export function RiskDisclosuresPanel({ onShowHistory }) {
+  const { accessToken, user, data } = useApp();
+  const [summary, setSummary] = useState({ total: 0, latest: null, loading: Boolean(accessToken) });
   const pending = data.platformSettings?.pendingDecisions || [];
 
-  // The record comes from the investor record and the audit trail, so it is never invented.
-  const lastAudit = useMemo(() => data.audit.find((a) => a.entityId === investor?.id && /risk disclosure/i.test(a.action || '')), [data.audit, investor]);
-  if (loading) return <PageSkeleton />;
-  if (!investor) return <MissingRecord title="Investor record not found" text="We could not find your investor record. Please sign in again." to="/login" label="Go to sign in" />;
+  useEffect(() => {
+    if (!accessToken) {
+      setSummary({ total: 0, latest: null, loading: false });
+      return undefined;
+    }
+    const controller = new AbortController();
+    listInvestmentAgreements({ accessToken, page: 1, pageSize: 1, signal: controller.signal })
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setSummary({ total: res.total, latest: res.items[0] || null, loading: false });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSummary({ total: 0, latest: null, loading: false });
+      });
+    return () => controller.abort();
+  }, [accessToken]);
 
-  const acked = investor.riskAcknowledged === true;
-  const ackAt = investor.riskAckAt || lastAudit?.at || null;
   const download = () => downloadText('collabfarm-risk-disclosure.txt', [
     `CollabFarm Finance. Investor risk disclosure ${RISK_VERSION}`,
-    'Sample demo content. Not legal advice.',
+    'Plain-language reference of agricultural investment risks.',
     '',
     ...RISK_ITEMS.flatMap((r, i) => [`${i + 1}. ${r.title}`, r.detail, `You confirm: ${r.short}`, '']),
   ].join('\n'));
@@ -85,10 +51,9 @@ export function RiskDisclosuresPanel() {
         <Button variant="outline-green" onClick={download}><Download size={16} />Download as text</Button>
       </div>
 
-
       <div className="grid-main inv-grid">
         <Card>
-          <CardHeader title="The risks, one by one" subtitle={`Version ${RISK_VERSION}. Each point is something you confirm before you commit.`} />
+          <CardHeader title="The risks, one by one" subtitle={`Version ${RISK_VERSION}. You review and confirm each of these in the agreement modal before every investment.`} />
           <div>
             {RISK_ITEMS.map((r) => {
               const Icon = ICONS[r.id] || ShieldAlert;
@@ -108,35 +73,41 @@ export function RiskDisclosuresPanel() {
 
         <div className="stack">
           <Card>
-            <CardHeader title="Your acknowledgement" subtitle="Needed before you can commit to a package." />
+            <CardHeader title="Per-investment acknowledgement" subtitle="Accepted in a modal before each commitment is confirmed." />
             <InfoList compact items={[
-              ['Status', <StatusPill key="s" tone={acked ? 'green' : 'amber'}>{acked ? 'Acknowledged' : 'Not yet acknowledged'}</StatusPill>],
-              ['Disclosure version', acked ? (investor.riskAckVersion || RISK_VERSION) : '-'],
-              ['Recorded on', acked ? (ackAt ? formatDate(isoDay(ackAt)) : 'At sign-up') : '-'],
-              ['Recorded for', investor.name],
+              ['Agreements signed', summary.loading ? 'Loading…' : <strong key="cnt">{summary.total}</strong>],
+              ['Latest acceptance', summary.latest?.acceptedAt ? formatDateTime(summary.latest.acceptedAt) : 'None yet'],
+              ...(summary.latest?.reference ? [['Latest reference', summary.latest.reference]] : []),
+              ['Status', <StatusPill key="st" tone={summary.total > 0 ? 'green' : 'gray'}>{summary.total > 0 ? 'Recorded per package' : 'Accepted when investing'}</StatusPill>],
+              ...(user?.name ? [['Account', user.name]] : []),
             ]} />
-            <div style={{ marginTop: 'var(--s-4)' }}>
-              <Button onClick={() => setOpen(true)} variant={acked ? 'outline-green' : 'primary'} block>
-                <CheckCircle2 size={16} />{acked ? 'Re-acknowledge risks' : 'Acknowledge risks'}
-              </Button>
+            <div className="stack-sm" style={{ marginTop: 'var(--s-4)' }}>
+              {onShowHistory ? (
+                <Button variant="outline-green" block onClick={onShowHistory}>
+                  <FileSignature size={16} />View agreement & risk history
+                </Button>
+              ) : (
+                <LinkButton to="/investor/contracts" variant="outline-green" block>
+                  <FileSignature size={16} />View agreement & risk history
+                </LinkButton>
+              )}
+              <LinkButton to="/investor/packages" block>
+                <Package size={16} />Browse funding packages
+              </LinkButton>
             </div>
-            <p className="caption muted" style={{ margin: 'var(--s-3) 0 0' }}>You also tick each risk again when you sign an investment agreement, so every commitment has its own record.</p>
+            <p className="caption muted" style={{ margin: 'var(--s-3) 0 0' }}>
+              You do not need to come to this page before investing. A confirmation modal presents both the agreement terms and all risk disclosures right before you submit an investment.
+            </p>
           </Card>
 
-          <Card>
-            <CardHeader title="Decisions still to be confirmed" subtitle="Wording can change after these are settled." />
-            {pending.length ? (
-              <>
-                <ul className="stack-sm small" style={{ margin: 0, paddingLeft: 20 }}>
-                  {pending.map((p) => <li key={p}>{p}</li>)}
-                </ul>
-                <p className="caption muted" style={{ margin: 'var(--s-3) 0 0' }}>These points are not final. If one changes in a way that affects you, you will be told and asked to read the agreement again.</p>
-              </>
-            ) : (
-              <p className="small muted" style={{ margin: 0 }}>No open decisions are listed at the moment.</p>
-            )}
-          </Card>
-
+          {pending.length > 0 && (
+            <Card>
+              <CardHeader title="Decisions still to be confirmed" subtitle="Wording can change after these are settled." />
+              <ul className="stack-sm small" style={{ margin: 0, paddingLeft: 20 }}>
+                {pending.map((p) => <li key={p}>{p}</li>)}
+              </ul>
+            </Card>
+          )}
         </div>
       </div>
 
@@ -145,10 +116,6 @@ export function RiskDisclosuresPanel() {
         <div className="inv-rule"><strong>Crop failure is assessed on evidence</strong>A genuine crop failure is judged on the evidence and the signed agreement. It is not fraud.</div>
         <div className="inv-rule"><strong>Money is confirmed by the partner</strong>Funds count as received only when the regulated financial partner confirms them.</div>
       </div>
-
-      <Modal open={open} onClose={() => setOpen(false)} title={acked ? 'Re-acknowledge risks' : 'Acknowledge risks'}>
-        {open && <AckForm first={!acked} onClose={() => setOpen(false)} />}
-      </Modal>
     </div>
   );
 }

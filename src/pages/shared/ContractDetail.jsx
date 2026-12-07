@@ -1,14 +1,16 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Download, Info } from 'lucide-react';
+import { CheckCircle2, Download, HandCoins, Info, Package, ShieldCheck } from 'lucide-react';
 import '../../styles/pages/shr.css';
 import { useApp, simulate } from '../../context/AppContext.jsx';
-import { Banner, Breadcrumb, Button, Card, CardHeader, InfoList, PageHeader, StatusPill } from '../../components/ui/index.js';
+import { Banner, Breadcrumb, Button, Card, CardHeader, InfoList, LinkButton, PageHeader, PageSkeleton, StatusPill } from '../../components/ui/index.js';
 import { NoAccess, NotFoundRecord } from '../../components/shr/ShrBits.jsx';
 import { AdminPanel, AgreementSections, PendingAmendmentBanner, SigningPanel, VersionTable } from '../../components/shr/ContractPanels.jsx';
 import { agreementText, buildAgreement } from '../../components/shr/agreementText.js';
 import { CONTRACT_TYPES, baseFor, byId, canSeeContract, downloadFile, isoNow, mustSign, whenLabel } from '../../components/shr/shrUtils.js';
-import { formatDateShort } from '../../utils/format.js';
+import { formatDate, formatDateShort, formatDateTime, formatNaira } from '../../utils/format.js';
+import { AGREEMENT_SECTIONS, RISK_ITEMS, downloadText } from '../../components/inv/invData.js';
+import { formatAgreementRecordText, getInvestmentAgreementDetail } from '../../components/inv/agreementsApi.js';
 
 const bump = (v) => {
   const m = /^v(\d+)\.(\d+)$/.exec(v || '');
@@ -18,14 +20,268 @@ const today = () => isoNow().slice(0, 10);
 
 export default function ContractDetail() {
   const { id } = useParams();
-  const { data, user, role } = useApp();
+  const { data, user, role, accessToken } = useApp();
   const base = baseFor(role);
   const listPath = `${base}/contracts`;
   const listLabel = role === 'investor' ? 'Agreements' : role === 'admin' ? 'Contract Status' : 'Contracts';
-  const c = byId(data.contracts, id);
-  if (!c) return <NotFoundRecord title="We could not find that agreement" backTo={listPath} backLabel={`Back to ${listLabel}`}>The link may be old, or the agreement may not exist in this demo.</NotFoundRecord>;
-  if (!canSeeContract(data, user, c)) return <NoAccess title="You do not have access to this agreement" backTo={listPath} backLabel={`Back to ${listLabel}`}>Agreements are visible only to the parties who sign them and CollabFarm administrators.</NoAccess>;
-  return <ContractView c={c} base={base} listPath={listPath} listLabel={listLabel} />;
+  const localContract = byId(data.contracts, id);
+  const shouldFetchApi = !localContract && (role === 'investor' || role === 'admin');
+
+  const [apiAgreement, setApiAgreement] = useState(null);
+  const [loading, setLoading] = useState(shouldFetchApi);
+  const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    if (!shouldFetchApi) {
+      setLoading(false);
+      return undefined;
+    }
+    if (!accessToken) {
+      setError('Your session has expired. Sign in again to view this agreement.');
+      setLoading(false);
+      return undefined;
+    }
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    getInvestmentAgreementDetail({ accessToken, agreementId: id, signal: controller.signal })
+      .then((record) => {
+        if (!controller.signal.aborted) setApiAgreement(record);
+      })
+      .catch((err) => {
+        if (err.name !== 'AbortError') {
+          setApiAgreement(null);
+          setError(err.message || 'We could not load this agreement.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [shouldFetchApi, accessToken, id, reloadKey]);
+
+  if (localContract) {
+    if (!canSeeContract(data, user, localContract)) {
+      return <NoAccess title="You do not have access to this agreement" backTo={listPath} backLabel={`Back to ${listLabel}`}>Agreements are visible only to the parties who sign them and CollabFarm administrators.</NoAccess>;
+    }
+    return <ContractView c={localContract} base={base} listPath={listPath} listLabel={listLabel} />;
+  }
+
+  if (loading) return <PageSkeleton />;
+
+  if (apiAgreement) {
+    return <ApiAgreementDetailView agreement={apiAgreement} role={role} listPath={listPath} listLabel={listLabel} />;
+  }
+
+  return (
+    <NotFoundRecord
+      title="We could not find that agreement"
+      backTo={listPath}
+      backLabel={`Back to ${listLabel}`}
+    >
+      {error ? (
+        <span>
+          {error}{' '}
+          {shouldFetchApi && (
+            <Button size="sm" variant="outline" onClick={() => setReloadKey((k) => k + 1)}>
+              Try again
+            </Button>
+          )}
+        </span>
+      ) : 'The link may be out of date, or this agreement does not belong to your account.'}
+    </NotFoundRecord>
+  );
+}
+
+function ApiAgreementDetailView({ agreement, role, listPath, listLabel }) {
+  const pkg = agreement.package || {};
+  const inv = agreement.investment;
+  const risks = agreement.acknowledgedRisks.length
+    ? agreement.acknowledgedRisks
+    : RISK_ITEMS.map((r) => `${r.title}: ${r.short}`);
+
+  const downloadCopy = () => {
+    downloadText(
+      `agreement-${agreement.reference || agreement.id}-v${agreement.agreementVersion}.txt`,
+      formatAgreementRecordText(agreement),
+    );
+  };
+
+  return (
+    <div className="page shr-page">
+      <Breadcrumb items={[{ label: listLabel, to: listPath }, { label: agreement.reference || 'Agreement' }]} />
+      <PageHeader
+        title={`${pkg.title || 'Investment Agreement'}`}
+        subtitle={`Agreement ${agreement.reference} · Version v${agreement.agreementVersion}${pkg.cooperativeName ? ` · ${pkg.cooperativeName}` : ''}`}
+        actions={(
+          <>
+            <StatusPill tone={agreement.isInvested ? 'green' : 'amber'}>
+              {agreement.isInvested ? 'Linked to Investment' : 'Pre-accepted'}
+            </StatusPill>
+            <Button variant="outline" onClick={downloadCopy}>
+              <Download size={16} />Download copy
+            </Button>
+            {role === 'investor' && agreement.investmentId && (
+              <LinkButton to={`/investor/investments/${agreement.investmentId}`}>
+                <HandCoins size={16} />View investment
+              </LinkButton>
+            )}
+            {role === 'investor' && !agreement.investmentId && pkg.id && (
+              <LinkButton to={`/investor/packages/${pkg.id}/invest`}>
+                Continue to invest
+              </LinkButton>
+            )}
+          </>
+        )}
+      />
+
+      <Banner tone="success" title="Accepted investment agreement and risk disclosure">
+        Accepted on {agreement.acceptedAt ? formatDateTime(agreement.acceptedAt) : 'record'}. Both the investment agreement terms and all agricultural risk disclosures were confirmed before investment submission.
+      </Banner>
+
+      <div className="grid-main">
+        <div className="stack-lg">
+          <Card tone="tint">
+            <CardHeader title="Recorded agreement summary" subtitle="Snapshot saved at the moment of acceptance." />
+            <p className="small" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
+              {agreement.agreementSummary || `Investor accepted Investment Agreement v${agreement.agreementVersion} and all risk disclosures for ${pkg.title || 'this funding package'}.`}
+            </p>
+            <p className="caption muted mt-4">
+              <Info size={13} style={{ verticalAlign: '-2px' }} /> Returns are estimates and are never guaranteed. Committed funds cannot be withdrawn early.
+            </p>
+          </Card>
+
+          <Card>
+            <CardHeader
+              title={`Acknowledged risk disclosures (${risks.length})`}
+              subtitle="Specific risks confirmed by the investor on this agreement."
+              action={<StatusPill tone="green"><ShieldCheck size={14} />Acknowledged</StatusPill>}
+            />
+            <ul className="stack-sm" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+              {risks.map((risk, index) => (
+                <li
+                  key={`${index}-${risk}`}
+                  className="row"
+                  style={{
+                    gap: 10,
+                    alignItems: 'flex-start',
+                    padding: '10px 12px',
+                    border: '1px solid var(--grey-200)',
+                    borderRadius: 8,
+                    background: 'var(--white)',
+                  }}
+                >
+                  <CheckCircle2 size={17} color="var(--green-600)" style={{ flex: 'none', marginTop: 2 }} aria-hidden="true" />
+                  <span className="small">{risk}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+
+          <Card>
+            <CardHeader title={`Investment Agreement clauses (v${agreement.agreementVersion})`} subtitle="Standard terms governing package participation, tranche releases, and settlement." />
+            <dl className="stack-sm" style={{ margin: 0 }}>
+              {AGREEMENT_SECTIONS.map(([heading, text]) => (
+                <div key={heading} style={{ paddingBottom: 10, borderBottom: '1px solid var(--grey-200)' }}>
+                  <dt className="strong small">{heading}</dt>
+                  <dd className="small muted" style={{ margin: '4px 0 0' }}>{text}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+        </div>
+
+        <div className="stack-lg">
+          <Card>
+            <CardHeader title="Acceptance & audit record" />
+            <InfoList
+              compact
+              items={[
+                ['Agreement reference', <strong key="ref">{agreement.reference}</strong>],
+                ['Agreement version', `v${agreement.agreementVersion}`],
+                ['Accepted at', agreement.acceptedAt ? formatDateTime(agreement.acceptedAt) : 'Recorded'],
+                ...(agreement.investorName ? [['Investor', agreement.investorName]] : []),
+                ...(agreement.investorEmail ? [['Email', agreement.investorEmail]] : []),
+                ['Terms accepted', agreement.acceptedTerms ? 'Yes' : 'No'],
+                ['Risk disclosure accepted', agreement.acceptedRiskDisclosure ? 'Yes' : 'No'],
+                ['Recorded amount', agreement.amount > 0 ? formatNaira(agreement.amount) : 'Not specified'],
+                ...(agreement.ipAddress ? [['IP address', agreement.ipAddress]] : []),
+              ]}
+            />
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Linked investment"
+              subtitle={agreement.isInvested ? 'Individual investment created under this agreement.' : 'No confirmed investment has been linked to this pre-accepted agreement yet.'}
+            />
+            {agreement.isInvested ? (
+              <div className="stack">
+                <InfoList
+                  compact
+                  items={[
+                    ['Investment status', <StatusPill key="ist">{inv?.status || 'Invested'}</StatusPill>],
+                    ...(inv?.transactionReference ? [['Transaction reference', inv.transactionReference]] : []),
+                    ...(agreement.investmentId ? [['Investment ID', agreement.investmentId]] : []),
+                    ['Amount invested', formatNaira(inv?.amount || agreement.amount)],
+                    ...(inv?.expectedReturns ? [['Expected returns (estimate)', formatNaira(inv.expectedReturns)]] : []),
+                    ...(inv?.roiPercentage ? [['ROI estimate', `${inv.roiPercentage}%`]] : []),
+                    ...(inv?.paymentMethod ? [['Payment method', inv.paymentMethod]] : []),
+                    ...(inv?.dueDate ? [['Expected settlement date', formatDate(inv.dueDate)]] : []),
+                    ...(inv?.createdAt ? [['Invested on', formatDateTime(inv.createdAt)]] : []),
+                  ]}
+                />
+                {role === 'investor' && agreement.investmentId && (
+                  <LinkButton to={`/investor/investments/${agreement.investmentId}`} variant="outline-green" block>
+                    <HandCoins size={16} />Open individual investment
+                  </LinkButton>
+                )}
+              </div>
+            ) : (
+              <div className="stack-sm">
+                <p className="small muted" style={{ margin: 0 }}>
+                  You accepted the agreement and risk disclosures, and can now complete your investment in this package.
+                </p>
+                {role === 'investor' && pkg.id && (
+                  <LinkButton to={`/investor/packages/${pkg.id}/invest`} block>
+                    Complete investment
+                  </LinkButton>
+                )}
+              </div>
+            )}
+          </Card>
+
+          <Card>
+            <CardHeader title="Package snapshot" subtitle="Package terms recorded with this agreement." />
+            <div className="stack">
+              <InfoList
+                compact
+                items={[
+                  ['Package', pkg.title],
+                  ...(pkg.code ? [['Package code', pkg.code]] : []),
+                  ...(pkg.cooperativeName ? [['Cooperative', pkg.cooperativeName]] : []),
+                  ['Category', [pkg.category, pkg.packageType].filter(Boolean).join(' · ')],
+                  ['Package fund amount', formatNaira(pkg.fundAmount)],
+                  ['Expected ROI', `${pkg.expectedRoi}%`],
+                  ['Cooperative share', `${pkg.cooperativeShare}%`],
+                  ...(pkg.investorRoiPercentage != null ? [['Investor ROI share', `${pkg.investorRoiPercentage}%`]] : []),
+                  ...(pkg.tenureMonths ? [['Tenure', `${pkg.tenureMonths} month${pkg.tenureMonths === 1 ? '' : 's'}`]] : []),
+                  ...(pkg.startDate ? [['Start date', formatDate(pkg.startDate)]] : []),
+                  ...(pkg.endDate ? [['End date', formatDate(pkg.endDate)]] : []),
+                ]}
+              />
+              {role === 'investor' && pkg.id && (
+                <LinkButton to={`/investor/packages/${pkg.id}`} variant="outline" block>
+                  <Package size={16} />View funding package
+                </LinkButton>
+              )}
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function ContractView({ c, base, listPath, listLabel }) {
