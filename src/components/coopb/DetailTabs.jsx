@@ -13,9 +13,10 @@ export const itemApproval = (pkg, b) => (PRE_APPROVAL.includes(pkg.status) ? 'Pe
 
 /* ---------------------------------------------------------------- Overview */
 export function OverviewTab({ pkg, farms }) {
-  const items = (pkg.inclusions?.length ? pkg.inclusions.map((i) => i.item) : (pkg.budget || []).map((b) => b.description)).filter(Boolean);
+  const items = (pkg.inclusions?.length ? pkg.inclusions.map((i) => (i.amount ? `${i.item} (${formatNaira(i.amount)})` : i.item)) : (pkg.budget || []).map((b) => b.description)).filter(Boolean);
   const chosen = farms.filter((f) => (pkg.farmIds || []).includes(f.id));
   const range = pkg.returnLow || pkg.returnHigh ? `${pkg.returnLow}% to ${pkg.returnHigh}%` : null;
+  const fs = pkg.financialSummary && typeof pkg.financialSummary === 'object' ? pkg.financialSummary : null;
   return (
     <div className="stack-lg">
       <div className="grid-main">
@@ -23,25 +24,42 @@ export function OverviewTab({ pkg, farms }) {
           <CardHeader title="About this package" subtitle="What it funds and the main terms." />
           <p style={{ marginBottom: 12 }}>{pkg.description || 'No description yet.'}</p>
           <InfoList compact items={[
+            ['Start and end dates', pkg.startDate && pkg.endDate ? `${formatDate(pkg.startDate)} to ${formatDate(pkg.endDate)}` : (pkg.startDate ? formatDate(pkg.startDate) : 'Not set')],
             ['Funding closes', pkg.closingDate ? formatDate(pkg.closingDate) : 'Not set'],
+            ...(pkg.expectedPaybackDate ? [['Expected payback date', formatDate(pkg.expectedPaybackDate)]] : []),
             ['Minimum funding target', pkg.minTarget ? formatNaira(pkg.minTarget) : 'Not set'],
-            ['Maximum funding amount', formatNaira(pkg.maxInvestment)],
+            ['Investment range', pkg.minInvestment ? `${formatNaira(pkg.minInvestment)} to ${formatNaira(pkg.maxInvestment)}` : formatNaira(pkg.maxInvestment)],
             ['Expected return (estimate)', `${range ? `${range}, about ` : ''}${pkg.expectedRoiPct}% (an estimate, not a promise)`],
             ['Cooperative share', `${pkg.coopSharePct}% of profit`],
+            ...(pkg.expectedSettlementAmount > 0 ? [['Expected settlement amount', formatNaira(pkg.expectedSettlementAmount)]] : []),
             ['Expected output', pkg.expectedOutput || 'Not set'],
+            ...(pkg.reviewNote ? [['Reviewer note', <span key="rn" style={{ whiteSpace: 'pre-wrap' }}>{pkg.reviewNote}</span>]] : []),
+            ...(pkg.cooperativeNote ? [['Cooperative response note', <span key="cn" style={{ whiteSpace: 'pre-wrap' }}>{pkg.cooperativeNote}</span>]] : []),
           ]} />
         </Card>
-        <Card>
-          <CardHeader title="What's Included" subtitle="Inputs and costs the money pays for." />
-          {items.length ? <Checklist items={items} /> : <p className="muted small">No items listed yet.</p>}
-          {chosen.length > 0 && (
-            <>
-              <hr className="divider" />
-              <div className="strong small" style={{ marginBottom: 8 }}>Farm locations</div>
-              <ul className="coopb-plain-list">{chosen.map((f) => <li key={f.id}>{f.name}, {f.location} ({f.areaHa} ha)</li>)}</ul>
-            </>
+        <div className="stack">
+          <Card>
+            <CardHeader title="What's Included" subtitle="Inputs and costs the money pays for." />
+            {items.length ? <Checklist items={items} /> : <p className="muted small">No items listed yet.</p>}
+            {chosen.length > 0 && (
+              <>
+                <hr className="divider" />
+                <div className="strong small" style={{ marginBottom: 8 }}>Farm locations</div>
+                <ul className="coopb-plain-list">{chosen.map((f) => <li key={f.id}>{f.name}, {f.location} ({f.areaHa} ha)</li>)}</ul>
+              </>
+            )}
+          </Card>
+          {fs && (
+            <Card>
+              <CardHeader title="Financial summary" subtitle="Live funding and disbursement totals for this package." />
+              <InfoList compact items={[
+                ['Total money invested', formatNaira(Number(fs.total_money_invested) || 0)],
+                ['Total disbursed to farmers', formatNaira(Number(fs.total_disbursed_to_farmers) || 0)],
+                ['Remaining balance', formatNaira(Number(fs.remaining_balance) || 0)],
+              ]} />
+            </Card>
           )}
-        </Card>
+        </div>
       </div>
     </div>
   );
@@ -168,10 +186,22 @@ export function FundingTab({ pkg, investors = [] }) {
 export function TranchesTab({ pkg, agreements }) {
   const { data } = useApp();
   const real = data.tranches.filter((t) => t.packageId === pkg.id).sort((a, b) => a.number - b.number);
+  const apiPlan = Array.isArray(pkg.fundingPlan) && pkg.fundingPlan.length
+    ? pkg.fundingPlan.map((t, index) => ({
+      id: t.id || `${pkg.id}-api-plan-${index + 1}`,
+      packageId: pkg.id,
+      number: t.number ?? index + 1,
+      name: t.tranche || t.name || `Tranche ${index + 1}`,
+      purpose: t.description || t.purpose || '',
+      conditions: Array.isArray(t.released_after) ? t.released_after : (Array.isArray(t.conditions) ? t.conditions : []),
+      amount: Number(t.amount) || 0,
+      status: t.status || (['Approved', 'Open for Funding', 'Active'].includes(pkg.status) ? 'Scheduled' : 'Locked'),
+    }))
+    : null;
   const projected = real.length === 0;
-  const rows = projected
-    ? trancheAmounts(pkg.amount, pkg.category).map((t) => ({ id: `${pkg.id}-plan-${t.number}`, packageId: pkg.id, number: t.number, name: t.name, purpose: t.purpose, conditions: t.conditions, amount: t.amount, status: 'Locked' }))
-    : real;
+  const rows = !projected
+    ? real
+    : (apiPlan || trancheAmounts(pkg.amount, pkg.category).map((t) => ({ id: `${pkg.id}-plan-${t.number}`, packageId: pkg.id, number: t.number, name: t.name, purpose: t.purpose, conditions: t.conditions, amount: t.amount, status: 'Locked' })));
   const nextIdx = rows.findIndex((t) => t.status !== 'Released');
   return (
     <div className="stack-lg">

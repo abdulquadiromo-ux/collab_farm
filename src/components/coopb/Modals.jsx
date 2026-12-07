@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Check, X } from 'lucide-react';
 import { Modal, Button, MoneyField, TextAreaField, Banner, InfoList, StatusPill } from '../ui/index.js';
-import { simulate } from '../../context/AppContext.jsx';
+import { simulate, useApp } from '../../context/AppContext.jsx';
+import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 import { formatNaira, formatDate } from '../../utils/format.js';
+import { useCoop } from './hooks.js';
+import { apiPackageToModel, proposedChangesDiff } from './logic.js';
 
 /* Request a budget change on an approved package. Creates an application of type "Budget change". */
 export function BudgetChangeModal({ open, onClose, pkg, onSubmit }) {
@@ -136,6 +140,204 @@ export function InvestmentModal({ open, onClose, row, loading = false, error = '
           </div></section>}
           <p className="caption muted">Investor contact details are not shown to the cooperative.</p>
         </>}
+      </div>
+    </Modal>
+  );
+}
+
+/* Review and accept or reject proposed package edits from an administrator. */
+export function PackageOfferReviewModal({ open, onClose, pkg, onResponded }) {
+  const { accessToken, patchData, toast } = useApp();
+  const { orgId } = useCoop();
+  const [detailPkg, setDetailPkg] = useState(pkg || null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [note, setNote] = useState('');
+  const [busyAction, setBusyAction] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!open || !pkg?.id) return undefined;
+    setDetailPkg(pkg);
+    setNote('');
+    setError('');
+    setBusyAction('');
+    if (!accessToken) return undefined;
+
+    const controller = new AbortController();
+    setLoadingDetail(true);
+    fetch(`${API_BASE_URL}/packages/${encodeURIComponent(pkg.id)}`, {
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const payload = await res.json().catch(() => null);
+        if (!res.ok || !payload) return;
+        const fresh = { ...apiPackageToModel(payload), coopId: pkg.coopId || orgId || payload.cooperative_id };
+        setDetailPkg(fresh);
+      })
+      .catch(() => {})
+      .finally(() => { if (!controller.signal.aborted) setLoadingDetail(false); });
+    return () => controller.abort();
+  }, [open, pkg?.id, accessToken, orgId]);
+
+  const activePkg = detailPkg?.id === pkg?.id ? detailPkg : pkg;
+  if (!activePkg) return null;
+
+  const raw = activePkg.apiPayload || activePkg;
+  const reviewNote = activePkg.reviewNote || raw?.review_note || '';
+  const previousCoopNote = activePkg.cooperativeNote || raw?.cooperative_note || '';
+  const diffs = proposedChangesDiff(activePkg);
+
+  const respond = async (acceptEdits) => {
+    if (!accessToken) {
+      setError('Your session has expired. Sign in again to submit your response.');
+      return;
+    }
+    setBusyAction(acceptEdits ? 'accept' : 'reject');
+    setError('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/packages/${encodeURIComponent(activePkg.id)}/review-response`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          accept_edits: acceptEdits,
+          note: note.trim() || null,
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(apiErrorMessage(payload, `Could not submit your response (${response.status}).`));
+      }
+      const updatedRaw = payload?.data || payload;
+      const updatedModel = {
+        ...apiPackageToModel(updatedRaw),
+        coopId: activePkg.coopId || orgId || updatedRaw?.cooperative_id,
+      };
+      patchData((current) => ({
+        packages: [...current.packages.filter((item) => String(item.id) !== String(updatedModel.id)), updatedModel],
+      }));
+      const toastMsg = acceptEdits
+        ? (['Approved', 'Open for Funding'].includes(updatedModel.status)
+          ? 'Offer accepted. Your package has been approved with the updated terms.'
+          : 'Offer accepted. Package terms updated.')
+        : (updatedModel.status === 'Under Review'
+          ? 'Offer declined. Your response was sent back to the administrator for review.'
+          : 'Offer declined. Your response has been recorded.');
+      toast(toastMsg);
+      onResponded?.(updatedModel);
+      onClose();
+    } catch (submitErr) {
+      setError(submitErr.message || 'Could not submit your response.');
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={() => !busyAction && onClose()}
+      title={`Review admin offer: ${activePkg.name}`}
+      wide
+      white
+      footer={(
+        <>
+          <Button variant="outline" onClick={onClose} disabled={Boolean(busyAction)}>Cancel</Button>
+          <Button
+            variant="danger-outline"
+            onClick={() => respond(false)}
+            loading={busyAction === 'reject'}
+            disabled={Boolean(busyAction)}
+          >
+            <X size={16} />Reject offer
+          </Button>
+          <Button
+            onClick={() => respond(true)}
+            loading={busyAction === 'accept'}
+            disabled={Boolean(busyAction)}
+          >
+            <Check size={16} />Accept offer
+          </Button>
+        </>
+      )}
+    >
+      <div className="stack">
+        {error && <Banner tone="danger" title="Could not submit response">{error}</Banner>}
+
+        <Banner tone="warn" title="Administrator review note">
+          <span style={{ whiteSpace: 'pre-wrap' }}>
+            {reviewNote || 'The administrator proposed updated terms for this package. Review the offer below and choose whether to accept or reject it.'}
+          </span>
+        </Banner>
+
+        <InfoList
+          compact
+          items={[
+            ['Package', activePkg.name],
+            ['Category and type', `${activePkg.category} · ${activePkg.tier}`],
+            ['Review status', <StatusPill key="status">{activePkg.status}</StatusPill>],
+            ...(previousCoopNote ? [['Previous cooperative note', previousCoopNote]] : []),
+          ]}
+        />
+
+        {loadingDetail && diffs.length === 0 ? (
+          <p className="small muted">Checking proposed changes…</p>
+        ) : diffs.length > 0 ? (
+          <section className="stack-sm">
+            <div>
+              <h3 className="strong" style={{ fontSize: 15, margin: 0 }}>Proposed changes ({diffs.length})</h3>
+              <p className="caption muted">Accepting this offer updates your package to the administrator values shown on the right.</p>
+            </div>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Term</th>
+                    <th>Your submission</th>
+                    <th>Admin offer</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {diffs.map((row) => (
+                    <tr key={row.key}>
+                      <td className="strong">{row.label}</td>
+                      <td className="muted">{row.currentDisplay}</td>
+                      <td><strong style={{ color: 'var(--primary-700)' }}>{row.proposedDisplay}</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : (
+          <section className="stack-sm">
+            <h3 className="strong" style={{ fontSize: 15, margin: 0 }}>Package terms under review</h3>
+            <InfoList
+              compact
+              items={[
+                ['Funding amount', formatNaira(activePkg.amount)],
+                ['Expected return on investment', `${activePkg.expectedRoiPct}%`],
+                ['Expected return range', `${activePkg.returnLow}% to ${activePkg.returnHigh}%`],
+                ['Cooperative share', `${activePkg.coopSharePct}%`],
+                ['Duration', `${activePkg.tenureMonths || 0} month${activePkg.tenureMonths === 1 ? '' : 's'}`],
+              ]}
+            />
+          </section>
+        )}
+
+        <TextAreaField
+          label="Note to administrator"
+          optional
+          rows={3}
+          value={note}
+          onChange={(e) => { setNote(e.target.value); if (error) setError(''); }}
+          placeholder="Add an optional note with your decision (for example, why you are declining the offer)"
+          hint="Accepting applies the proposed changes. Rejecting declines the offer."
+        />
       </div>
     </Modal>
   );

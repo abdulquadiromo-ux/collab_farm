@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Banknote, Sprout, RefreshCw, CircleDot, Users, HandCoins, Pencil } from 'lucide-react';
-import { Breadcrumb, PageHeader, Card, CardHeader, KpiStrip, Tabs, StatusPill, Banner, EmptyState, LinkButton, PageSkeleton } from '../../components/ui/index.js';
+import { Banknote, Sprout, RefreshCw, CircleDot, Users, HandCoins, Pencil, ClipboardCheck } from 'lucide-react';
+import { Breadcrumb, PageHeader, Card, CardHeader, KpiStrip, Tabs, StatusPill, Banner, EmptyState, LinkButton, Button, PageSkeleton } from '../../components/ui/index.js';
 import { Photo } from '../../components/common/Photo.jsx';
 import { useApp } from '../../context/AppContext.jsx';
 import { formatNaira } from '../../utils/format.js';
 import { useCoop } from '../../components/coopb/hooks.js';
 import { EDITABLE_STATUSES, PHOTO_THEME } from '../../components/coopb/constants.jsx';
-import { agreementSummary } from '../../components/coopb/logic.js';
-import { apiPackageToModel } from '../../components/coopb/logic.js';
+import { agreementSummary, apiPackageToModel, needsCooperativeReview } from '../../components/coopb/logic.js';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 import { StatusFlow, TierDot, UnverifiedBanner } from '../../components/coopb/Common.jsx';
 import { OverviewTab, FarmersTab, FundingTab, TranchesTab } from '../../components/coopb/DetailTabs.jsx';
+import { PackageOfferReviewModal } from '../../components/coopb/Modals.jsx';
 import '../../styles/pages/coopb.css';
 
 const TABS = [
@@ -30,6 +30,7 @@ export default function FundingDetail() {
   const [remoteInvestors, setRemoteInvestors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -58,6 +59,25 @@ export default function FundingDetail() {
   }, [accessToken, id, patchData]);
 
   const pkg = remotePackage?.id === id ? remotePackage : null;
+  const awaitingOffer = needsCooperativeReview(pkg);
+
+  useEffect(() => {
+    if (pkg && awaitingOffer && params.get('review') === '1') {
+      setReviewOpen(true);
+    }
+  }, [pkg, awaitingOffer, params]);
+
+  const closeReviewModal = () => {
+    setReviewOpen(false);
+    if (params.get('review')) {
+      setParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('review');
+        return next;
+      }, { replace: true });
+    }
+  };
+
   if (loading) return <PageSkeleton />;
   if (!pkg) {
     return (
@@ -93,6 +113,7 @@ export default function FundingDetail() {
         actions={(
           <>
             <span className="coopb-tier-chip"><TierDot tier={tierName} />{tierName}</span>
+            {awaitingOffer && <Button onClick={() => setReviewOpen(true)}><ClipboardCheck size={16} />Review Offer</Button>}
             {editable && <LinkButton to={`/coop/funding/new?edit=${pkg.id}`} variant="outline"><Pencil size={16} />Edit</LinkButton>}
           </>
         )}
@@ -101,10 +122,26 @@ export default function FundingDetail() {
 
       {!verified && <UnverifiedBanner what="submit funding requests or change budgets" />}
 
-      {pkg.status === 'Changes Requested' && (
-        <Banner tone="warn" title="The reviewer asked for changes">
-          {fundingApp?.notes || 'Open the package, make the changes the reviewer asked for and submit it again.'}
-          {' '}<Link to={`/coop/funding/new?edit=${pkg.id}`} className="strong">Edit package</Link>
+      {(pkg.status === 'Changes Requested' || awaitingOffer) && (
+        <Banner tone="warn" title={awaitingOffer ? 'An administrator proposed changes to this package' : 'The reviewer asked for changes'}>
+          <div className="stack-sm">
+            <div style={{ whiteSpace: 'pre-wrap' }}>
+              {pkg.reviewNote || fundingApp?.notes || 'Review the proposed terms from the administrator and choose whether to accept or reject the offer.'}
+            </div>
+            <div className="row-wrap" style={{ gap: 10, alignItems: 'center' }}>
+              {awaitingOffer && (
+                <Button size="sm" onClick={() => setReviewOpen(true)}>
+                  <ClipboardCheck size={15} />Review and respond to offer
+                </Button>
+              )}
+              <Link to={`/coop/funding/new?edit=${pkg.id}`} className="strong small">Edit package instead</Link>
+            </div>
+          </div>
+        </Banner>
+      )}
+      {pkg.status === 'Rejected' && (
+        <Banner tone="danger" title="This package was not approved">
+          <span style={{ whiteSpace: 'pre-wrap' }}>{pkg.reviewNote || 'The reviewer rejected this package submission.'}</span>
         </Banner>
       )}
       {pkg.status === 'Draft' && pkg.withdrawReason && (
@@ -112,8 +149,14 @@ export default function FundingDetail() {
       )}
       {['Submitted', 'Under Review'].includes(pkg.status) && (
         <Banner tone="info" title={pkg.status === 'Submitted' ? 'Waiting for a reviewer' : `Under review${fundingApp?.reviewer ? ` by ${fundingApp.reviewer}` : ''}`}>
-          {fundingApp?.notes || 'You cannot edit the package while it is being reviewed. You will be notified when there is a decision.'}
-          {pkg.status === 'Submitted' && ' You can still withdraw the request before review starts.'}
+          <div className="stack-sm">
+            <div>
+              {fundingApp?.notes || 'You cannot edit the package while it is being reviewed. You will be notified when there is a decision.'}
+              {pkg.status === 'Submitted' && ' You can still withdraw the request before review starts.'}
+            </div>
+            {pkg.reviewNote && <div className="small"><strong>Reviewer note:</strong> <span style={{ whiteSpace: 'pre-wrap' }}>{pkg.reviewNote}</span></div>}
+            {pkg.cooperativeNote && <div className="small"><strong>Your response note:</strong> <span style={{ whiteSpace: 'pre-wrap' }}>{pkg.cooperativeNote}</span></div>}
+          </div>
         </Banner>
       )}
 
@@ -143,6 +186,18 @@ export default function FundingDetail() {
       {tab === 'farmers' && <FarmersTab pkg={pkg} />}
       {tab === 'funding' && <FundingTab pkg={pkg} investors={remoteInvestors} />}
       {tab === 'tranches' && <TranchesTab pkg={pkg} agreements={agreements} />}
+
+      <PackageOfferReviewModal
+        open={reviewOpen}
+        onClose={closeReviewModal}
+        pkg={pkg}
+        onResponded={(updated) => {
+          setRemotePackage(updated);
+          if (Array.isArray(updated.investors) && updated.investors.length) {
+            setRemoteInvestors(updated.investors);
+          }
+        }}
+      />
 
     </div>
   );

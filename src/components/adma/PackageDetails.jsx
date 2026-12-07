@@ -12,6 +12,7 @@ const STATUS_LABELS = {
   UNDER_REVIEW: 'Under Review',
   IN_REVIEW: 'Under Review',
   REVIEWING: 'Under Review',
+  PENDING_COOPERATIVE: 'Changes Requested',
   CHANGES_REQUESTED: 'Changes Requested',
   PROPOSE_EDITS: 'Changes Requested',
   EDITS_PROPOSED: 'Changes Requested',
@@ -123,6 +124,7 @@ const FIELD_LABELS = {
   state: 'State',
   lga: 'LGA',
   review_note: 'Review note',
+  cooperative_note: 'Cooperative response note',
   admin_note: 'Admin note',
   rejection_reason: 'Rejection reason',
   rejectionReason: 'Rejection reason',
@@ -213,6 +215,7 @@ const HIDDEN_KEYS = new Set([
   'state',
   'lga',
   'review_note',
+  'cooperative_note',
   'admin_note',
   'rejection_reason',
   'rejectionReason',
@@ -570,6 +573,9 @@ function buildOverviewRows(record) {
   const reviewNote = firstPresent(record, ['review_note', 'admin_note']);
   if (reviewNote) push('Review note', reviewNote, 'review_note');
 
+  const cooperativeNote = firstPresent(record, ['cooperative_note', 'cooperativeNote']);
+  if (cooperativeNote) push('Cooperative response note', cooperativeNote, 'cooperative_note');
+
   const rejectionReason = firstPresent(record, ['rejection_reason', 'rejectionReason']);
   if (rejectionReason) push('Rejection reason', rejectionReason, 'rejection_reason');
 
@@ -579,6 +585,7 @@ function buildOverviewRows(record) {
     if (HIDDEN_KEYS.has(key) || key.startsWith('__') || /password|secret|token/i.test(key)) return;
     if (value == null || value === '') return;
     if (Array.isArray(value) && value.length === 0) return;
+    if (typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0) return;
     const label = formatPackageLabel(key);
     if (seenLabels.has(label)) return;
     seenLabels.add(label);

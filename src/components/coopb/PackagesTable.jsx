@@ -1,16 +1,19 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Eye, Pencil, Plus } from 'lucide-react';
+import { ArrowRight, ClipboardCheck, Eye, Pencil, Plus } from 'lucide-react';
 import { DataTable, StatusPill, KebabMenu, LinkButton, Button } from '../ui/index.js';
 import { formatNaira, formatDate, formatNumber } from '../../utils/format.js';
 import { EDITABLE_STATUSES } from './constants.jsx';
 import { TierDot } from './Common.jsx';
+import { needsCooperativeReview } from './logic.js';
+import { PackageOfferReviewModal } from './Modals.jsx';
 
 /**
  * Table of this cooperative's packages (Figma 7131:19180). Actions: View, and a kebab with
  * View, Edit (Draft or Changes Requested), Submit for review and Duplicate as draft.
  */
 export default function PackagesTable({ rows, verified, emptyTitle, emptyText, emptyAction, totalLabel = 'packages', pageSize = 8, showCategory = true }) {
+  const [reviewingPkg, setReviewingPkg] = useState(null);
   const columns = [
     {
       key: 'name', header: 'Package', sortable: true,
@@ -31,11 +34,19 @@ export default function PackagesTable({ rows, verified, emptyTitle, emptyText, e
       key: 'actions', header: 'Actions',
       render: (p) => {
         const editable = EDITABLE_STATUSES.includes(p.status);
+        const awaitingOffer = needsCooperativeReview(p);
         const items = [{ label: 'View', icon: <Eye size={16} />, to: `/coop/funding/${p.id}` }];
+        if (awaitingOffer) items.push({ label: 'Review admin offer', icon: <ClipboardCheck size={16} />, onClick: () => setReviewingPkg(p) });
         if (editable) items.push({ label: 'Edit', icon: <Pencil size={16} />, to: `/coop/funding/new?edit=${p.id}` });
         return (
           <div className="row" style={{ gap: 8 }}>
-            <LinkButton to={`/coop/funding/${p.id}`} variant="primary" size="sm" className="coopb-view-package" aria-label={`View package ${p.name}`}>View Package <ArrowRight size={16} /></LinkButton>
+            {awaitingOffer ? (
+              <Button size="sm" onClick={() => setReviewingPkg(p)} aria-label={`Review admin offer for ${p.name}`}>
+                <ClipboardCheck size={16} />Review Offer
+              </Button>
+            ) : (
+              <LinkButton to={`/coop/funding/${p.id}`} variant="primary" size="sm" className="coopb-view-package" aria-label={`View package ${p.name}`}>View Package <ArrowRight size={16} /></LinkButton>
+            )}
             <KebabMenu items={items} label={`More actions for ${p.name}`} />
           </div>
         );
@@ -64,6 +75,11 @@ export default function PackagesTable({ rows, verified, emptyTitle, emptyText, e
         emptyTitle={emptyTitle || 'No packages yet'}
         emptyText={emptyText}
         emptyAction={emptyAction}
+      />
+      <PackageOfferReviewModal
+        open={Boolean(reviewingPkg)}
+        onClose={() => setReviewingPkg(null)}
+        pkg={reviewingPkg}
       />
     </>
   );

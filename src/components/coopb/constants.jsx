@@ -54,7 +54,7 @@ export const ALLOCATABLE_STATUSES = ['Draft', 'Changes Requested', 'Approved', '
 export const BUDGET_CHANGE_STATUSES = ['Approved', 'Open for Funding', 'Funding Target Reached', 'Ready for Disbursement', 'Active', 'Paused'];
 export const AGREEMENT_REQUIRED_STATUSES = ['Approved', 'Open for Funding', 'Funding Target Reached', 'Ready for Disbursement', 'Active'];
 export const LIVE_STATUSES = ['Open for Funding', 'Funding Target Reached', 'Ready for Disbursement', 'Active'];
-export const PENDING_REVIEW_STATUSES = ['Submitted', 'Under Review'];
+export const PENDING_REVIEW_STATUSES = ['Submitted', 'Under Review', 'Changes Requested'];
 export const FINISHED_STATUSES = ['Completed', 'Failed or Terminated'];
 
 // Status timeline (detail page). `hint` is plain language for what the stage means.

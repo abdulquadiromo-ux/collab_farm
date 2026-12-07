@@ -2,7 +2,7 @@
 import { newId } from '../../context/AppContext.jsx';
 import { tranchePlanFor } from '../../data/funding.js';
 import { budgetReconciles, sum } from '../../utils/rules.js';
-import { formatNaira } from '../../utils/format.js';
+import { formatDate, formatNaira } from '../../utils/format.js';
 import { TIERS, TEMPLATE_CATEGORIES, ALL_CATEGORIES, AGREEMENT_REQUIRED_STATUSES } from './constants.jsx';
 
 export const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -58,11 +58,35 @@ export function packageToForm(pkg) {
 export function apiPackageToModel(pkg) {
   const categoryLabels = { CROP_FARMING: 'Crop Farming', FISHERY: 'Fishery', MIXED_FARMING: 'Mixed Farming', LIVESTOCK: 'Livestock', POULTRY: 'Poultry', CUSTOM: 'Custom' };
   const tierLabels = { STARTER: 'Starter', GROWTH: 'Growth', COMMERCIAL: 'Commercial', CUSTOM: 'Custom' };
-  const statusLabels = { DRAFT: 'Draft', PENDING: 'Submitted', PENDING_ADMIN: 'Under Review', SUBMITTED: 'Submitted', UNDER_REVIEW: 'Under Review', CHANGES_REQUESTED: 'Changes Requested', APPROVED: 'Approved', OPEN_FOR_FUNDING: 'Open for Funding', FUNDING_TARGET_REACHED: 'Funding Target Reached', READY_FOR_DISBURSEMENT: 'Ready for Disbursement', ACTIVE: 'Active', PAUSED: 'Paused', COMPLETED: 'Completed', FAILED: 'Failed or Terminated' };
+  const statusLabels = {
+    DRAFT: 'Draft',
+    PENDING: 'Submitted',
+    PENDING_ADMIN: 'Under Review',
+    SUBMITTED: 'Submitted',
+    UNDER_REVIEW: 'Under Review',
+    PENDING_COOPERATIVE: 'Changes Requested',
+    CHANGES_REQUESTED: 'Changes Requested',
+    APPROVED: 'Approved',
+    OPEN_FOR_FUNDING: 'Open for Funding',
+    FUNDING_TARGET_REACHED: 'Funding Target Reached',
+    READY_FOR_DISBURSEMENT: 'Ready for Disbursement',
+    ACTIVE: 'Active',
+    ONGOING: 'Active',
+    PAUSED: 'Paused',
+    CLOSED: 'Closed',
+    COMPLETED: 'Completed',
+    REJECTED: 'Rejected',
+    FAILED: 'Failed or Terminated',
+  };
   const inclusions = Array.isArray(pkg?.whats_included) ? pkg.whats_included : [];
   const farmers = Array.isArray(pkg?.farmers) ? pkg.farmers : Array.isArray(pkg?.assigned_farmers) ? pkg.assigned_farmers : [];
   const budget = inclusions.map((item, index) => ({ id: item.id || `api-budget-${index}`, category: item.category || 'Other', description: item.item || item.description || String(item), amount: Number(item.amount) || 0, responsible: item.responsible || '', docs: '', approval: 'Pending' }));
-  const rawStatus = String(pkg?.current_status || pkg?.status || pkg?.review_status || 'PENDING').toUpperCase();
+  const rawReviewStatus = String(pkg?.review_status || '').toUpperCase();
+  const rawStatus = rawReviewStatus === 'PENDING_COOPERATIVE'
+    ? 'PENDING_COOPERATIVE'
+    : rawReviewStatus === 'REJECTED'
+      ? 'REJECTED'
+      : String(pkg?.current_status || pkg?.status || pkg?.review_status || 'PENDING').toUpperCase();
   const rawCategory = String(pkg?.category || 'CUSTOM').toUpperCase();
   const rawTier = String(pkg?.package_type || 'STARTER').toUpperCase();
   return {
@@ -87,15 +111,151 @@ export function apiPackageToModel(pkg) {
     returnHigh: Number(pkg?.expected_return_max ?? pkg?.returnHigh) || 0,
     expectedRoiPct: Number(pkg?.expected_roi ?? pkg?.expectedRoiPct) || 0,
     coopSharePct: Number(pkg?.cooperative_share ?? pkg?.coopSharePct) || 0,
+    expectedPaybackDate: pkg?.expected_payback_date || pkg?.expectedPaybackDate || '',
+    expectedSettlementAmount: Number(pkg?.expected_settlement_amount ?? pkg?.expectedSettlementAmount) || 0,
+    raised: Number(pkg?.financial_summary?.total_money_invested ?? pkg?.raised) || 0,
+    financialSummary: pkg?.financial_summary || pkg?.financialSummary || null,
+    fundingPlan: Array.isArray(pkg?.funding_plan) ? pkg.funding_plan : [],
+    investors: Array.isArray(pkg?.investors) ? pkg.investors : [],
     farmersCount: Number(pkg?.farmers_count ?? farmers.length) || 0,
     investorsCount: Number(pkg?.investors_count) || 0,
     createdAt: pkg?.created_at || pkg?.createdAt || '',
     status: statusLabels[rawStatus] || rawStatus.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()),
+    reviewStatus: rawReviewStatus || rawStatus,
+    reviewNote: pkg?.review_note ?? pkg?.reviewNote ?? '',
+    cooperativeNote: pkg?.cooperative_note ?? pkg?.cooperativeNote ?? '',
+    proposedChanges: pkg?.proposed_changes ?? pkg?.proposedChanges ?? null,
     inclusions: inclusions.map((item) => ({ ...item, item: item.item || item.description || String(item) })),
     budget,
     farmers: farmers.map((farmer) => ({ ...farmer, farmerId: farmer.farmer_id || farmer.farmerId || farmer.id, allocatedAmount: farmer.allocated_amount ?? farmer.allocatedAmount ?? '' })),
     apiPayload: pkg,
   };
+}
+
+export function needsCooperativeReview(pkg) {
+  if (!pkg) return false;
+  const statuses = [
+    pkg.reviewStatus,
+    pkg.review_status,
+    pkg.current_status,
+    pkg.apiPayload?.review_status,
+    pkg.apiPayload?.current_status,
+  ].map((value) => String(value || '').trim().toUpperCase());
+  if (statuses.includes('PENDING_COOPERATIVE')) return true;
+  const proposed = pkg.proposedChanges || pkg.proposed_changes || pkg.apiPayload?.proposed_changes;
+  return pkg.status === 'Changes Requested' && Boolean(proposed && typeof proposed === 'object' && Object.keys(proposed).length);
+}
+
+const OFFER_CATEGORY_LABELS = { CROP_FARMING: 'Crop Farming', FISHERY: 'Fishery', MIXED_FARMING: 'Mixed Farming', LIVESTOCK: 'Livestock', POULTRY: 'Poultry', CUSTOM: 'Custom' };
+const OFFER_TIER_LABELS = { STARTER: 'Starter', GROWTH: 'Growth', COMMERCIAL: 'Commercial', CUSTOM: 'Custom' };
+
+export function proposedChangesDiff(pkg) {
+  if (!pkg) return [];
+  const raw = pkg.apiPayload || pkg;
+  const proposed = raw?.proposed_changes || pkg.proposedChanges || pkg.proposed_changes;
+  if (!proposed || typeof proposed !== 'object') return [];
+
+  const farmerNames = new Map();
+  (Array.isArray(raw.farmers) ? raw.farmers : Array.isArray(pkg.farmers) ? pkg.farmers : []).forEach((f) => {
+    const fid = String(f.farmer_id || f.farmerId || f.id || '');
+    const fname = f.name || f.full_name || f.farmer_name || [f.first_name, f.last_name].filter(Boolean).join(' ');
+    if (fid && fname) farmerNames.set(fid, fname);
+  });
+
+  const fmtPct = (v) => (v == null || v === '' ? 'Not set' : `${Number(v)}%`);
+  const fmtMoney = (v) => (v == null || v === '' ? 'Not set' : formatNaira(Number(v)));
+  const fmtDateVal = (v) => (v ? formatDate(v) : 'Not set');
+  const fmtText = (v) => (v == null || String(v).trim() === '' ? 'Not set' : String(v).trim());
+  const fmtIncluded = (arr) => {
+    const items = (Array.isArray(arr) ? arr : []).map((i) => ({
+      item: String(i?.item || i?.description || '').trim(),
+      amount: Number(i?.amount ?? 0),
+    })).filter((i) => i.item);
+    return items.length ? items.map((i) => `${i.item} (${formatNaira(i.amount)})`).join(', ') : 'None';
+  };
+  const fmtFarmers = (arr) => {
+    const items = (Array.isArray(arr) ? arr : []).map((f) => {
+      const id = String(f?.farmer_id || f?.farmerId || f?.id || '');
+      const label = f?.name || f?.full_name || farmerNames.get(id) || 'Farmer';
+      return { id, label, amount: Number(f?.allocated_amount ?? f?.allocatedAmount ?? 0) };
+    });
+    return items.length ? items.map((f) => `${f.label}: ${formatNaira(f.amount)}`).join(', ') : 'None';
+  };
+
+  const specs = [
+    { key: 'title', alt: ['name'], label: 'Package title', kind: 'text', format: fmtText },
+    { key: 'package_type', alt: ['tier'], label: 'Package type', kind: 'enum', format: (v) => OFFER_TIER_LABELS[String(v || '').toUpperCase()] || fmtText(v) },
+    { key: 'category', alt: [], label: 'Category', kind: 'enum', format: (v) => OFFER_CATEGORY_LABELS[String(v || '').toUpperCase()] || fmtText(v) },
+    { key: 'fund_amount', alt: ['amount'], label: 'Funding amount', kind: 'num', format: fmtMoney },
+    { key: 'minimum_funding_target', alt: ['minTarget'], label: 'Minimum funding target', kind: 'num', format: fmtMoney },
+    { key: 'minimum_investment', alt: ['minInvestment'], label: 'Minimum investment', kind: 'num', format: fmtMoney },
+    { key: 'maximum_investment', alt: ['maxInvestment'], label: 'Maximum investment', kind: 'num', format: fmtMoney },
+    { key: 'expected_roi', alt: ['expectedRoiPct'], label: 'Expected return on investment', kind: 'num', format: fmtPct },
+    { key: 'expected_return_min', alt: ['returnLow'], label: 'Minimum expected return', kind: 'num', format: fmtPct },
+    { key: 'expected_return_max', alt: ['returnHigh'], label: 'Maximum expected return', kind: 'num', format: fmtPct },
+    { key: 'cooperative_share', alt: ['coopSharePct'], label: 'Cooperative share', kind: 'num', format: fmtPct },
+    { key: 'tenure_months', alt: ['tenureMonths'], label: 'Duration', kind: 'num', format: (v) => (v == null || v === '' ? 'Not set' : `${Number(v)} month${Number(v) === 1 ? '' : 's'}`) },
+    { key: 'farming_cycle', alt: ['season'], label: 'Farming cycle', kind: 'text', format: fmtText },
+    { key: 'start_date', alt: ['startDate'], label: 'Start date', kind: 'text', format: fmtDateVal },
+    { key: 'end_date', alt: ['endDate'], label: 'End date', kind: 'text', format: fmtDateVal },
+    { key: 'funding_closes_on', alt: ['closingDate'], label: 'Funding close date', kind: 'text', format: fmtDateVal },
+    { key: 'expected_payback_date', alt: ['expectedPaybackDate'], label: 'Expected payback date', kind: 'text', format: fmtDateVal },
+    { key: 'expected_output', alt: ['expectedOutput'], label: 'Expected output', kind: 'text', format: fmtText },
+    { key: 'short_description', alt: ['description'], label: 'Description', kind: 'text', format: fmtText },
+    { key: 'whats_included', alt: ['inclusions', 'budget'], label: "What's included", kind: 'included', format: fmtIncluded },
+    { key: 'farmers', alt: ['assigned_farmers'], label: 'Farmer allocations', kind: 'farmers', format: fmtFarmers },
+  ];
+
+  const rows = [];
+  const handled = new Set();
+
+  specs.forEach((spec) => {
+    const propKey = [spec.key, ...spec.alt].find((k) => proposed[k] !== undefined && proposed[k] !== null);
+    if (!propKey) return;
+    handled.add(spec.key);
+    spec.alt.forEach((k) => handled.add(k));
+
+    const nextVal = proposed[propKey];
+    const currKey = [spec.key, ...spec.alt].find((k) => raw[k] !== undefined && raw[k] !== null);
+    const currVal = currKey ? raw[currKey] : pkg[spec.alt[0] || spec.key];
+
+    let same = false;
+    if (spec.kind === 'num') {
+      same = Number(currVal ?? 0) === Number(nextVal ?? 0);
+    } else if (spec.kind === 'enum') {
+      same = spec.format(currVal).toLowerCase() === spec.format(nextVal).toLowerCase();
+    } else if (spec.kind === 'included') {
+      const norm = (arr) => (Array.isArray(arr) ? arr : []).map((i) => ({ item: String(i?.item || i?.description || '').trim(), amount: Number(i?.amount ?? 0) }));
+      same = JSON.stringify(norm(currVal)) === JSON.stringify(norm(nextVal));
+    } else if (spec.kind === 'farmers') {
+      const norm = (arr) => (Array.isArray(arr) ? arr : [])
+        .map((f) => ({ id: String(f?.farmer_id || f?.farmerId || f?.id || ''), amount: Number(f?.allocated_amount ?? f?.allocatedAmount ?? 0) }))
+        .sort((a, b) => a.id.localeCompare(b.id));
+      same = JSON.stringify(norm(currVal)) === JSON.stringify(norm(nextVal));
+    } else {
+      same = String(currVal ?? '').trim() === String(nextVal ?? '').trim();
+    }
+
+    if (!same) {
+      rows.push({
+        key: spec.key,
+        label: spec.label,
+        currentDisplay: spec.format(currVal),
+        proposedDisplay: spec.format(nextVal),
+      });
+    }
+  });
+
+  Object.entries(proposed).forEach(([key, nextVal]) => {
+    if (handled.has(key) || nextVal === undefined || nextVal === null) return;
+    const currVal = raw[key];
+    if (JSON.stringify(currVal) === JSON.stringify(nextVal)) return;
+    const label = key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    const fmtExtra = (v) => (typeof v === 'object' ? JSON.stringify(v) : fmtText(v));
+    rows.push({ key, label, currentDisplay: fmtExtra(currVal), proposedDisplay: fmtExtra(nextVal) });
+  });
+
+  return rows;
 }
 
 export function regionsFor(farmIds, farms) {

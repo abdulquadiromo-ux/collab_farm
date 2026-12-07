@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Package, CircleCheck, FilePen, Hourglass } from 'lucide-react';
-import { PageHeader, PillTabs, KpiStrip, LinkButton, PageSkeleton, EmptyState, Banner } from '../../components/ui/index.js';
+import { PageHeader, PillTabs, KpiStrip, LinkButton, Button, PageSkeleton, EmptyState, Banner } from '../../components/ui/index.js';
 import { useApp } from '../../context/AppContext.jsx';
 import { useCoop, useMyProfile } from '../../components/coopb/hooks.js';
-import { apiPackageToModel } from '../../components/coopb/logic.js';
+import { apiPackageToModel, needsCooperativeReview } from '../../components/coopb/logic.js';
+import { PackageOfferReviewModal } from '../../components/coopb/Modals.jsx';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 import { FUNDING_TABS, CATEGORY_ICON_LARGE, PANEL_SUBTITLE, LIVE_STATUSES, PENDING_REVIEW_STATUSES } from '../../components/coopb/constants.jsx';
 import PackagesTable, { CreatePackageButton } from '../../components/coopb/PackagesTable.jsx';
@@ -56,7 +57,9 @@ export default function Funding() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [reviewingPkg, setReviewingPkg] = useState(null);
   const tab = FUNDING_TABS.find((t) => t.id === params.get('tab')) || FUNDING_TABS[0];
+  const pendingOffers = packages.filter(needsCooperativeReview);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -89,6 +92,21 @@ export default function Funding() {
         actions={<CreatePackageButton verified={verified} />}
       />
       {profileError && <Banner tone="warn" title="Verification status unavailable">{profileError} Package creation is disabled until your status can be confirmed.</Banner>}
+      {pendingOffers.length > 0 && (
+        <Banner
+          tone="warn"
+          title={pendingOffers.length === 1
+            ? `Admin proposed changes on "${pendingOffers[0].name}"`
+            : `${pendingOffers.length} packages have proposed changes awaiting your response`}
+        >
+          <div className="row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <span>Review the proposed terms from the administrator and choose whether to accept or reject the offer.</span>
+            <Button size="sm" onClick={() => setReviewingPkg(pendingOffers[0])}>
+              {pendingOffers.length === 1 ? 'Review offer' : `Review first (${pendingOffers[0].name})`}
+            </Button>
+          </div>
+        </Banner>
+      )}
       <div className="coopb-pilltabs">
         <PillTabs
           items={FUNDING_TABS.map((t) => ({ id: t.id, label: t.label, icon: t.icon }))}
@@ -98,6 +116,11 @@ export default function Funding() {
         />
       </div>
       {tab.id === 'all' ? <AllView packages={packages} verified={verified} /> : <CategoryView tab={tab} packages={packages} verified={verified} />}
+      <PackageOfferReviewModal
+        open={Boolean(reviewingPkg)}
+        onClose={() => setReviewingPkg(null)}
+        pkg={reviewingPkg}
+      />
     </div>
   );
 }

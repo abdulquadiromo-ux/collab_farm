@@ -8,7 +8,7 @@ const TONES = {
   reconciled: 'green', delivered: 'green', 'ready for disbursement': 'green', 'funding target reached': 'green', 'open for funding': 'green',
   // waiting
   pending: 'amber', reviewing: 'amber', 'under review': 'amber', submitted: 'amber', draft: 'gray', initiated: 'amber',
-  'pending evidence': 'amber', 'awaiting response': 'amber', 'additional information required': 'amber', 'changes requested': 'amber',
+  'pending evidence': 'amber', 'awaiting response': 'amber', 'additional information required': 'amber', 'changes requested': 'amber', 'pending cooperative': 'amber',
   'awaiting partner': 'amber', 'awaiting signature': 'amber', 'under reconciliation': 'amber', 'in progress': 'amber', 'at risk': 'amber', delayed: 'amber', due: 'amber',
   'partially funded': 'amber', invited: 'amber', 'awaiting confirmation': 'amber', committed: 'amber', 'not started': 'gray', scheduled: 'amber',
   // negative
