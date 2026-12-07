@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Sprout, Wheat, Fish, Bird, Tractor, Users } from 'lucide-react';
 import { cx } from '../../utils/format.js';
 
@@ -19,13 +19,15 @@ const THEMES = {
   machinery: { g: 'linear-gradient(160deg, #e7f3ec 0%, #498d63 60%, #0a140e 100%)', Icon: Tractor },
 };
 
-export function Photo({ name, theme = 'field', alt = '', className, style, children, label, loading = 'lazy' }) {
+export function Photo({ name, theme = 'field', alt = '', className, style, position, children, label, loading = 'lazy' }) {
   const [failed, setFailed] = useState(!name);
+  useEffect(() => { setFailed(!name); }, [name]);
   const t = THEMES[theme] || THEMES.field;
   const Icon = t.Icon;
+  const imgStyle = position ? { objectPosition: position } : undefined;
   return (
     <div className={cx('photo', className)} style={style}>
-      {!failed && <img src={`/images/${name}`} alt={alt} loading={loading} onError={() => setFailed(true)} />}
+      {!failed && <img src={`/images/${name}`} alt={alt} loading={loading} style={imgStyle} onError={() => setFailed(true)} />}
       {failed && (
         <div className="photo__fallback" role={alt ? 'img' : undefined} aria-label={alt || undefined} style={{ background: t.g }}>
           <svg width="100%" height="100%" aria-hidden="true" style={{ position: 'absolute', inset: 0, opacity: 0.12 }}>
@@ -46,6 +48,6 @@ export function Photo({ name, theme = 'field', alt = '', className, style, child
 }
 
 // Absolute-fill variant for hero and card backgrounds.
-export function PhotoFill({ name, theme, className, loading }) {
-  return <Photo name={name} theme={theme} className={cx('photo-fill', className)} style={{ position: 'absolute', inset: 0 }} loading={loading} />;
+export function PhotoFill({ name, theme, className, loading, position }) {
+  return <Photo name={name} theme={theme} position={position} className={cx('photo-fill', className)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} loading={loading} />;
 }

@@ -3,10 +3,10 @@ import { cx } from '../../utils/format.js';
 import { NEVER_CONFUSE } from './content.jsx';
 
 // Compact hero used at the top of every public information page.
-export function PubHero({ eyebrow, title, lead, actions, photo = 'hero-farm.jpg', theme = 'field', children }) {
+export function PubHero({ eyebrow, title, lead, actions, photo = 'hero-farm.jpg', theme = 'field', position = 'center 35%', children }) {
   return (
     <section className="pub-hero" aria-labelledby="pub-hero-title">
-      <div className="pub-hero__bg pub-quiet" aria-hidden="true"><PhotoFill name={photo} theme={theme} /></div>
+      <div className="pub-hero__bg pub-quiet" aria-hidden="true"><PhotoFill name={photo} theme={theme} position={position} /></div>
       <div className="container pub-hero__inner">
         {eyebrow && <span className="pub-eyebrow">{eyebrow}</span>}
         <h1 id="pub-hero-title">{title}</h1>
@@ -62,11 +62,11 @@ export function RulesBox({ title = 'Three things never to confuse', intro }) {
 }
 
 // Closing call to action over a photo.
-export function CtaBand({ title, text, children, photo = 'cta-field.jpg', theme = 'seedling', note }) {
+export function CtaBand({ title, text, children, photo = 'cta-field.jpg', theme = 'seedling', position = 'center 42%', note }) {
   return (
     <section className="pub-cta container" aria-labelledby="pub-cta-title">
       <div className="pub-cta__panel">
-        <div className="pub-cta__bg pub-quiet" aria-hidden="true"><PhotoFill name={photo} theme={theme} /></div>
+        <div className="pub-cta__bg pub-quiet" aria-hidden="true"><PhotoFill name={photo} theme={theme} position={position} /></div>
         <div className="pub-cta__content">
           <h2 id="pub-cta-title">{title}</h2>
           {text && <p>{text}</p>}

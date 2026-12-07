@@ -26,6 +26,7 @@ export default function VerifyOtp() {
   const [verified, setVerified] = useState(false);
   const [verifiedNeedsLogin, setVerifiedNeedsLogin] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [resentNotice, setResentNotice] = useState('');
 
   useEffect(() => {
     if (seconds <= 0) return undefined;
@@ -121,6 +122,7 @@ export default function VerifyOtp() {
       }
       setDigits(EMPTY);
       setSeconds(RESEND_SECONDS);
+      setResentNotice(`A new ${OTP_LENGTH}-digit verification code has been sent to ${maskEmail(email)}.`);
     } catch {
       setError('Could not connect to the verification service. Check your connection and try again.');
     } finally {
@@ -147,10 +149,11 @@ export default function VerifyOtp() {
 
   return (
     <div className="auth-pane">
-      <AuthHeading title="Check your email" subtitle={`We sent a ${OTP_LENGTH} digit verification code to ${maskEmail(email)}. Enter it below to verify your account.`} />
+      <AuthHeading title="Verify your email" subtitle={`We sent a ${OTP_LENGTH}-digit verification code to ${maskEmail(email)}. Enter it below to activate your account and continue to KYC profile setup.`} />
 
       <form className="auth-form" onSubmit={onVerify} noValidate aria-label="Verify code">
         {error && <Banner tone="danger" title="Unable to verify">{error}</Banner>}
+        {!error && resentNotice && <Banner tone="green" title="Code resent">{resentNotice}</Banner>}
         <div className="field">
           <span className="field__label" id="otp-label">Verification code<span className="req" aria-hidden="true">*</span></span>
           <OtpInput value={digits} onChange={(value) => { setDigits(value); setError(''); }} invalid={!!error} disabled={loading || resending} describedBy={error ? errorId : undefined} />
@@ -162,7 +165,7 @@ export default function VerifyOtp() {
         <div className="auth-resend">
           {seconds > 0
             ? <span className="small muted" aria-live="polite">You can request another code in {seconds} seconds.</span>
-            : <span className="small">Did not get a code? <button type="button" className="link-btn" onClick={resend} disabled={resending}>{resending ? 'Sending…' : 'Send a new code'}</button></span>}
+            : <span className="small">Did not get a code? <button type="button" className="link-btn" onClick={resend} disabled={resending}>{resending ? 'Sending...' : 'Send a new code'}</button></span>}
         </div>
       </form>
 
