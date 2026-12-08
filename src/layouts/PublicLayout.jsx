@@ -12,8 +12,6 @@ import { cx } from '../utils/format.js';
 
 const LINKS = [
   { to: '/how-it-works', label: 'How it Works' },
-  { to: '/cooperative-funding', label: 'Cooperatives' },
-  { to: '/investor-information', label: 'Investors' },
   { to: '/about', label: 'About Us' },
   { to: '/contact', label: 'Contact' },
 ];
