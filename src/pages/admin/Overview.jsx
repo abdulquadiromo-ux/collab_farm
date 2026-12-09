@@ -103,7 +103,7 @@ export default function Overview() {
   const metrics = overview?.metrics || {};
   const workQueue = overview?.work_queue || {};
   const pipeline = overview?.funding_pipeline || {};
-  const activities = Array.isArray(overview?.recent_activity) ? overview.recent_activity.map(activityFields).slice(0, 6) : [];
+  const activities = Array.isArray(overview?.recent_activity) ? overview.recent_activity.map(activityFields).slice(0, 3) : [];
   const adminName = admin.full_name || user?.name || 'Administrator';
   const metricCards = [
     { icon: Users, label: 'Registered users', value: metrics.registered_users, sub: 'Across all user roles' },
