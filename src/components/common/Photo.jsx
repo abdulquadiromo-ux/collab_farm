@@ -3,11 +3,7 @@ import { Sprout, Wheat, Fish, Bird, Tractor, Users } from 'lucide-react';
 import { cx } from '../../utils/format.js';
 
 /**
- * Photo placeholder system.
- * The Figma photos could not be downloaded in the build environment (the image host was blocked), so every
- * photograph is rendered through this component. It first tries /images/<name> from the public folder.
- * If the file is missing it shows a generated gradient illustration instead, so nothing ever looks broken.
- * To use the real photos, drop files into public/images using the names listed in public/images/README.md.
+ * Loads local photographs from /images and shows a themed illustration if an asset is unavailable.
  */
 const THEMES = {
   field: { g: 'linear-gradient(160deg, #6eb489 0%, #305d41 60%, #1e3928 100%)', Icon: Wheat },
