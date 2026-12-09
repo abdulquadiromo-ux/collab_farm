@@ -9,6 +9,7 @@ import { useInvestor } from '../../components/inv/useInvestor.js';
 import { useInvestorDashboardApi } from '../../components/inv/useInvestorDashboardApi.js';
 import { KpiLink } from '../../components/inv/Common.jsx';
 import { appNow, cropOf, downloadCsv } from '../../components/inv/invData.js';
+import { resolveNotificationTarget } from '../../components/shr/notificationRouting.js';
 import '../../styles/pages/inv.css';
 
 function greeting() {
@@ -151,16 +152,25 @@ export default function Dashboard() {
             {dashboardActivities.length === 0 && notifications.length === 0 && <p className="small muted">You are all caught up.</p>}
             {(dashboardActivities.length ? dashboardActivities.slice(0, 4) : notifications.slice(0, 4)).map((n, index) => (
               dashboardActivities.length ? (
-                <div key={n.id ?? index} className="inv-notif">
+                <Link
+                  key={n.id ?? index}
+                  to={resolveNotificationTarget({
+                    ...n,
+                    title: rowTitle(n),
+                    message: firstValue(n, ['message', 'description', 'details']),
+                    notification_type: n.activity_type || n.notification_type || n.type,
+                  }, 'investor')}
+                  className="inv-notif"
+                >
                   <span className="dot" style={{ background: 'var(--green-500)', marginTop: 8 }} />
                   <span>
                     <span className="small strong" style={{ display: 'block' }}>{rowTitle(n)}</span>
                     <span className="caption muted" style={{ display: 'block' }}>{firstValue(n, ['message', 'description', 'details'])}</span>
                     {rowDate(n) && <span className="caption muted">{relativeTime(rowDate(n))}</span>}
                   </span>
-                </div>
+                </Link>
               ) : (
-                <Link key={n.id} to={n.link || '/investor/notifications'} className="inv-notif" onClick={() => !n.read && update('notifications', n.id, { read: true })}>
+                <Link key={n.id} to={resolveNotificationTarget(n, 'investor')} className="inv-notif" onClick={() => !n.read && update('notifications', n.id, { read: true })}>
                   <span className="dot" style={{ background: n.read ? 'var(--grey-400)' : 'var(--green-500)', marginTop: 8 }} />
                   <span>
                     <span className={cx('small', !n.read && 'strong')} style={{ display: 'block' }}>{n.title}</span>

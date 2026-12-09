@@ -26,6 +26,10 @@
 /* notifications */
 .shr-notif-list { list-style: none; margin: 0; padding: 0; }
 .shr-notif { display: flex; gap: var(--s-4); align-items: flex-start; padding: var(--s-4) var(--s-6); border-bottom: 1px solid var(--grey-200); }
+.shr-notif--clickable { cursor: pointer; transition: background .15s; }
+.shr-notif--clickable:hover { background: #f1f8f4; }
+.shr-notif__chev { color: var(--grey-600); flex: none; transition: transform .15s, color .15s; }
+.shr-notif--clickable:hover .shr-notif__chev { color: var(--primary-500); transform: translateX(2px); }
 .shr-notif:last-child { border-bottom: 0; }
 .shr-notif--unread { background: #f7fbf8; }
 .shr-notif__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

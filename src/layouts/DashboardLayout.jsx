@@ -10,6 +10,7 @@ import { Dropdown } from '../components/ui/Dropdown.jsx';
 import { PageSkeleton } from '../components/ui/Card.jsx';
 import { relativeTime, cx } from '../utils/format.js';
 import { API_BASE_URL, apiErrorMessage } from '../utils/api.js';
+import { resolveNotificationTarget } from '../components/shr/notificationRouting.js';
 
 function Sidebar({ role, open, onClose, unreadCount = 0 }) {
   const nav = NAV[role];
@@ -79,6 +80,26 @@ function NotificationBell({ role, base, onUnreadChange }) {
     load(); return () => { controller.abort(); window.removeEventListener('notifications:changed', refresh); };
   }, [accessToken, location.pathname, onUnreadChange]);
 
+  const handleSelect = (n, close) => {
+    const target = resolveNotificationTarget(n, role);
+    close();
+    if (!n.read && n.id && accessToken) {
+      setItems((current) => current.map((entry) => (entry.id === n.id ? { ...entry, read: true } : entry)));
+      setUnread((current) => {
+        const next = Math.max(0, current - 1);
+        onUnreadChange(next);
+        return next;
+      });
+      fetch(`${API_BASE_URL}/notifications/${encodeURIComponent(n.id)}/read`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+      })
+        .then(() => window.dispatchEvent(new Event('notifications:changed')))
+        .catch(() => {});
+    }
+    if (target) navigate(target);
+  };
+
   return (
     <Dropdown
       trigger={({ toggle }) => (
@@ -96,14 +117,19 @@ function NotificationBell({ role, base, onUnreadChange }) {
             <Link to={`${base}/notifications`} onClick={close} className="small">View all</Link>
           </div>
           {items.slice(0, 5).map((n) => (
-            <div key={n.id} className={cx('notif-item', !n.read && 'notif-item--unread')}>
+            <button
+              key={n.id}
+              type="button"
+              className={cx('notif-item', !n.read && 'notif-item--unread')}
+              onClick={() => handleSelect(n, close)}
+            >
               <span className="dot" style={{ background: n.read ? 'var(--grey-400)' : 'var(--green-500)', marginTop: 8 }} />
-              <span>
+              <span style={{ minWidth: 0, flex: 1 }}>
                 <span className="notif-item__title small" style={{ display: 'block' }}>{n.title}</span>
                 <span className="caption muted" style={{ display: 'block' }}>{n.message}</span>
                 <span className="caption muted">{relativeTime(n.createdAt)}</span>
               </span>
-            </div>
+            </button>
           ))}
           {items.length === 0 && <p className="small muted" style={{ padding: 12 }}>You are all caught up.</p>}
         </div>
