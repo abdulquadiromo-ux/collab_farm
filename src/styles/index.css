@@ -477,3 +477,9 @@ img { max-width: 100%; display: block; }
 .app-shell--investor .inv-note-box {
   display: none !important;
 }
+
+/* Onboarding reminder (shown until cooperative / investor submits KYC details). Not a .banner, so investor pages keep it. */
+.onboard-reminder { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; margin: var(--s-6) var(--s-6) 0; padding: 14px 18px; border-radius: var(--r-md); background: var(--yellow-100); border: 1px solid var(--gold-300); color: #7a3e03; }
+.onboard-reminder__text { display: flex; flex-direction: column; gap: 2px; font-size: 14px; min-width: 0; flex: 1 1 320px; }
+.onboard-reminder__text strong { font-size: 15px; color: #5a2d02; }
+@media (max-width: 720px) { .onboard-reminder { margin: var(--s-4) var(--s-4) 0; } .onboard-reminder .btn { width: 100%; } }

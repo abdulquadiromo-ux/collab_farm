@@ -84,24 +84,48 @@ export function AppProvider({ children }) {
 
   const user = useMemo(() => data.users.find((u) => u.id === sessionUserId) || null, [data.users, sessionUserId]);
 
-  // The profile endpoint is the source of truth for investor verification. Keep the local
-  // investor record in sync so every existing feature gate sees the same verified status.
+  // The profile endpoint is the source of truth for cooperative and investor verification.
+  // Keep the local organisation and user records in sync so onboarding wizards and feature gates match the server.
   useEffect(() => {
-    if (!accessToken || user?.role !== 'investor' || !user.orgId) return undefined;
+    if (!accessToken || !['cooperative', 'investor'].includes(user?.role) || !user.orgId) return undefined;
     const controller = new AbortController();
     authenticatedApiRequest('/onboard/profile/me', { accessToken, signal: controller.signal })
       .then((payload) => {
-        const profile = payload?.data?.user || payload?.data || payload?.user || payload?.account || payload?.profile || payload || {};
-        const status = verificationStatusFrom(profile, payload);
+        const root = payload?.data?.user || payload?.data || payload?.user || payload?.account || payload || {};
+        const nestedProfile = root?.profile && typeof root.profile === 'object' ? root.profile : null;
+        const hasProfile = Boolean(
+          nestedProfile && (nestedProfile.id || nestedProfile.cooperative_name || nestedProfile.id_number || nestedProfile.company_name),
+        );
+        let status = verificationStatusFrom(root, nestedProfile, payload);
+        if (!status && hasProfile) status = 'Submitted';
+        if (status === 'Draft' && hasProfile) status = 'Submitted';
         if (!status) return;
-        const verifiedAt = profile.verified_at || profile.approved_at || null;
-        setData((current) => ({
-          ...current,
-          investors: current.investors.map((investor) => investor.id === user.orgId
-            ? { ...investor, status, ...(verifiedAt ? { verifiedAt } : {}) }
-            : investor),
-          users: current.users.map((account) => account.id === user.id ? { ...account, status } : account),
-        }));
+        const verifiedAt = root.verified_at || root.approved_at || nestedProfile?.verified_at || null;
+        const collection = user.role === 'cooperative' ? 'cooperatives' : 'investors';
+        const orgName = nestedProfile?.cooperative_name || nestedProfile?.company_name || '';
+        setData((current) => {
+          const exists = current[collection].some((item) => item.id === user.orgId);
+          const nextOrgs = exists
+            ? current[collection].map((org) => (org.id === user.orgId
+              ? {
+                ...org,
+                status,
+                ...(orgName ? { name: orgName } : {}),
+                ...(verifiedAt ? { verifiedAt } : {}),
+              }
+              : org))
+            : [
+              user.role === 'cooperative'
+                ? { id: user.orgId, name: orgName, regNumber: nestedProfile?.registration_number || '', yearEstablished: nestedProfile?.year_established || null, email: user.email || '', phone: user.phone || '', address: nestedProfile?.address || '', state: nestedProfile?.state || '', lga: nestedProfile?.lga || '', status, verifiedAt, documents: [], bank: { name: nestedProfile?.bank_name || '', accountName: nestedProfile?.account_name || '', last4: '' }, onboarding: { step: 0 }, statusHistory: [] }
+                : { id: user.orgId, name: orgName || user.name || '', email: user.email || '', phone: user.phone || '', status, verifiedAt, onboarding: { step: 0 }, statusHistory: [] },
+              ...current[collection],
+            ];
+          return {
+            ...current,
+            [collection]: nextOrgs,
+            users: current.users.map((account) => (account.id === user.id ? { ...account, status } : account)),
+          };
+        });
       })
       .catch((error) => { if (error.name !== 'AbortError') { /* Retain the current local profile if sync is unavailable. */ } });
     return () => controller.abort();

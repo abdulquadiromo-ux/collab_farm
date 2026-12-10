@@ -11,6 +11,25 @@ import { PageSkeleton } from '../components/ui/Card.jsx';
 import { relativeTime, cx } from '../utils/format.js';
 import { API_BASE_URL, apiErrorMessage } from '../utils/api.js';
 import { resolveNotificationTarget } from '../components/shr/notificationRouting.js';
+import { useOnboardingSubmissionStatus } from '../components/auth/useOnboardingSubmissionStatus.js';
+
+// Shown on every page of the cooperative and investor portals until onboarding details are submitted.
+function OnboardingReminder({ role }) {
+  const { accessToken, data, user } = useApp();
+  const collection = role === 'cooperative' ? 'cooperatives' : 'investors';
+  const org = data[collection]?.find((o) => o.id === user?.orgId);
+  const notSubmitted = useOnboardingSubmissionStatus({ accessToken, role, statuses: [org?.status] });
+  if (!notSubmitted) return null;
+  return (
+    <div className="onboard-reminder" role="alert">
+      <div className="onboard-reminder__text">
+        <strong>You have not yet submitted your details</strong>
+        <span>Submit your {role === 'cooperative' ? 'cooperative' : 'investor'} onboarding details so your account can be verified. Some features stay locked until verification is complete.</span>
+      </div>
+      <Link className="btn btn--primary btn--sm" to={`/onboarding/${role}`}>Submit onboarding details</Link>
+    </div>
+  );
+}
 
 function Sidebar({ role, open, onClose, unreadCount = 0 }) {
   const nav = NAV[role];
@@ -230,6 +249,7 @@ export default function DashboardLayout({ role }) {
       </header>
       <Sidebar role={role} open={menu} onClose={() => setMenu(false)} unreadCount={unreadNotifications} />
       <main className="app-main" id="main">
+        {(role === 'cooperative' || role === 'investor') && <OnboardingReminder role={role} />}
         <Suspense fallback={<PageSkeleton />}>
           <Outlet />
         </Suspense>
