@@ -1,8 +1,8 @@
 import { AlertCircle, Check, Sprout, TrendingUp } from 'lucide-react';
 
 const OPTIONS = [
-  { id: 'cooperative', title: 'Cooperative', icon: Sprout, text: 'Register your farmers and apply for funding for approved projects.' },
-  { id: 'investor', title: 'Investor', icon: TrendingUp, text: 'Review verified projects and commit funds through a regulated partner.' },
+  { id: 'cooperative', title: 'Cooperative', icon: Sprout, text: 'Complete KYC, manage verified farmers and farms, build funding packages and request milestone tranches.' },
+  { id: 'investor', title: 'Investor', icon: TrendingUp, text: 'Onboard as an individual or investment group, fund your Paystack wallet, accept package agreements and track returns.' },
 ];
 
 // Two selectable cards built on real radio inputs, so keyboard and screen reader use works without extra code.

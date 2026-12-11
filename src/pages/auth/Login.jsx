@@ -26,7 +26,7 @@ export default function Login() {
 
   const validate = () => {
     const e = {};
-    if (!form.username.trim()) e.username = 'Enter your username.';
+    if (!form.username.trim()) e.username = 'Enter your email address.';
     if (!form.password) e.password = 'Enter your password.';
     return e;
   };
@@ -57,7 +57,7 @@ export default function Login() {
           ? payload.detail
           : Array.isArray(payload?.detail) ? payload.detail.map((item) => item.msg).join(' ') : '';
         const credentialsRejected = [400, 401, 403].includes(response.status);
-        setRequestError(detail || (credentialsRejected ? 'Incorrect username or password. Check your details and try again.' : `Login failed (${response.status}). Please try again.`));
+        setRequestError(detail || (credentialsRejected ? 'Incorrect email or password. Check your details and try again.' : `Login failed (${response.status}). Please try again.`));
         return;
       }
 
@@ -92,24 +92,24 @@ export default function Login() {
 
   return (
     <div className="auth-pane">
-      <AuthHeading title="Welcome Back" subtitle="Sign in to follow your funding, farmers and approvals in one place." />
+      <AuthHeading title="Welcome Back" subtitle="Sign in to manage funding packages, wallet transactions, agreements, milestone approvals and analytics reports." />
 
       <form className="auth-form" onSubmit={onSubmit} noValidate ref={formRef} aria-label="Sign in">
         {requestError && <Banner tone="danger" title="Unable to sign in">{requestError}</Banner>}
         <TextField
-          label="Username" required type="text" name="username" autoComplete="username" placeholder="Enter your username"
+          label="Email address" required type="text" inputMode="email" name="username" autoComplete="username" placeholder="youremail@email.com"
           value={form.username} error={errors.username} onChange={(e) => set('username', e.target.value)}
         />
         <PasswordField
-          label="Password" required name="password" autoComplete="current-password" placeholder="Input password"
+          label="Password" required name="password" autoComplete="current-password" placeholder="Enter your password"
           value={form.password} error={errors.password} onChange={(e) => set('password', e.target.value)}
         />
         <div className="auth-form__aside"><Link to="/forgot-password">Forgot Password?</Link></div>
-        <Button type="submit" size="lg" block loading={loading}>{loading ? 'Signing in' : 'Login'}</Button>
+        <Button type="submit" size="lg" block loading={loading}>{loading ? 'Signing in' : 'Sign in'}</Button>
       </form>
 
-      <p className="center small">Don&apos;t have account? <Link to="/register" className="strong">Create Account</Link></p>
-      <p className="center small muted">Invited by your cooperative? <Link to="/farmer-activation">Activate your farmer account</Link></p>
+      <p className="center small">Don&apos;t have an account? <Link to="/register" className="strong">Create Account</Link></p>
+      <p className="center small muted">Are you a farmer? <Link to="/farmer-activation">See how cooperatives onboard farmers</Link></p>
     </div>
   );
 }

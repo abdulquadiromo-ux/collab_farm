@@ -3,7 +3,7 @@
 import {
   HandCoins, Landmark, ClipboardCheck, Layers, Camera, Wheat, Coins, Building2, ShieldCheck, FileCheck2, Users, UserCheck,
   Scale, CloudRain, TrendingDown, Hourglass, Lock, ShieldAlert, AlertTriangle, MapPin, Sprout, FileSignature, Eye,
-  Handshake, Truck, FileSearch, Search, Flag, LifeBuoy, Gavel, Briefcase, Headphones, Shield, Banknote, ListChecks,
+  Handshake, Truck, FileSearch, Search, Flag, LifeBuoy, Gavel, Briefcase, Headphones, Shield, Banknote, ListChecks, BarChart3, Wallet, MessageSquare,
 } from 'lucide-react';
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -19,7 +19,7 @@ export const ROLE_TABS = [
 export const ROLE_END_LINK = {
   investor: { to: '/register/investor', label: 'Register as an investor' },
   cooperative: { to: '/register/cooperative', label: 'Register your cooperative' },
-  farmer: { to: '/farmer-activation', label: 'Activate your farmer account' },
+  farmer: { to: '/farmer-activation', label: 'How farmer onboarding works' },
 };
 
 export const LIFECYCLE = [
@@ -29,22 +29,22 @@ export const LIFECYCLE = [
     term: ['Commitment', 'Your signed promise to invest an amount. It is not money received.'],
     roles: {
       investor: {
-        headline: 'You pick an approved package and sign Agreement A.',
-        does: ['Browse approved funding packages and read the budget, risks and terms', 'Tick the risk acknowledgement and sign Agreement A with your typed name', 'Commit an amount between the package minimum and maximum'],
-        sees: ['Your commitment, shown as Pending', 'The version and time of the agreement you signed'],
-        guard: 'Only verified investors who have acknowledged the risks can commit. A commitment is a promise, not received money.',
+        headline: 'You pick an approved package and accept the Investment Agreement & Risk Disclosures.',
+        does: ['Fund your wallet via Paystack and browse approved Starter, Growth or Commercial packages', 'Review the budget inclusions, ROI and tenure, then accept the pre-investment agreement and risk disclosures', 'Confirm an investment amount within the package minimum and maximum limits'],
+        sees: ['Your investment record and transaction reference', 'The exact version, acknowledged risks and timestamp of your accepted agreement in your Agreements history'],
+        guard: 'Only verified investors who accept the package terms and risk disclosures in the pre-investment modal can confirm an investment.',
       },
       cooperative: {
-        headline: 'Your approved project opens to investors.',
-        does: ['Submit the project and funding request for review', 'Wait for the decision. Approval does not guarantee funding or success', 'Sign Agreement B, the funding and accountability agreement'],
-        sees: ['How much has been committed and how much is confirmed', 'The review status of your request'],
-        guard: 'A package is shown to investors only after an administrator approves it. Only confirmed funds count toward the funding target.',
+        headline: 'Your approved package opens to verified investors.',
+        does: ['Submit your funding package with budget inclusions and farmer allocations for admin review', 'Review and accept or decline any ROI or cooperative share edits proposed by an administrator', 'Track live investor funding progress toward your target'],
+        sees: ['Total money invested, disbursed amounts and remaining balance', 'The review status and any reviewer notes on your package'],
+        guard: 'A package is visible to investors only after administrator approval and cooperative acceptance of any proposed terms.',
       },
       farmer: {
-        headline: 'Your cooperative proposes you for support.',
-        does: ['Complete your profile and identity check', 'Read your Farmer Participation Agreement (Agreement C). A plain language copy is available', 'Give consent to share limited details with investors'],
-        sees: ['Your membership and proposed support'],
-        guard: 'You are not active in a project until identity, membership and consent checks are complete.',
+        headline: 'Your cooperative registers your profile and allocates you to a package.',
+        does: ['Provide your details, phone number, NIN and ID document to your cooperative', 'Share your farm location and size in hectares for cooperative registration', 'Stay informed through your cooperative as funding progresses'],
+        sees: ['Verified farmer status and farm records managed by your cooperative'],
+        guard: 'You are not eligible for package allocations until your cooperative registers your profile and an administrator verifies your identity.',
       },
     },
   },
@@ -220,25 +220,25 @@ export const SEPARATION_CHAIN = [
 /* ------------------------------------------------------------------------------------------------ */
 
 export const COOP_STEPS = [
-  { title: 'Register', icon: Building2, body: 'Create the cooperative account with its name, registration number, address, official contacts and authorised representatives.' },
-  { title: 'Get verified', icon: ShieldCheck, body: 'Upload your registration certificate, proof of address and leadership identification. An administrator reviews each one.' },
-  { title: 'Build a budget', icon: ClipboardCheck, body: 'List every planned cost by category, with an amount, a purpose and a supporting quotation. The lines must add up to the funding plan.' },
-  { title: 'Allocate farmers', icon: Users, body: 'Propose how much support each verified farmer receives and whether it is cash or goods. Totals cannot exceed the budget.' },
-  { title: 'Sign agreements', icon: FileSignature, body: 'Sign the Cooperative Funding and Accountability Agreement. Each farmer signs a participation agreement of their own.' },
-  { title: 'Receive funds in four stages', icon: Layers, body: 'Funds are released in stages, each one after the previous stage is released and its evidence is approved.' },
-  { title: 'Report evidence', icon: Camera, body: 'Upload receipts, invoices, inspection and progress reports as the farming cycle moves forward.' },
-  { title: 'Record harvest and sales', icon: Wheat, body: 'Record what was harvested and sold. Sales count as received only when payment is confirmed.' },
+  { title: 'Register and verify email', icon: Building2, body: 'Create your cooperative account, confirm your email with a 6-digit OTP code, and complete your organisation profile.' },
+  { title: 'Complete KYC and payout setup', icon: ShieldCheck, body: 'Upload your registration certificate and proof of address, and submit your 10-digit cooperative bank account for administrator verification.' },
+  { title: 'Add farmers and farms', icon: Users, body: 'Register member farmers with their NIN and ID photo, and record farm locations and sizes in hectares for admin verification.' },
+  { title: 'Create funding packages', icon: ClipboardCheck, body: 'Build Starter, Growth or Commercial packages across Crop Farming, Fishery, Mixed Farming, Livestock, Poultry or Custom categories.' },
+  { title: 'Review admin offer terms', icon: FileSignature, body: 'If an administrator proposes edits to ROI or cooperative share, review the side-by-side comparison modal and accept or decline the offer.' },
+  { title: 'Request milestone tranches', icon: Layers, body: 'Request the initial tranche and upload milestone evidence for subsequent staged disbursements to your verified payout account.' },
+  { title: 'Upload field evidence', icon: Camera, body: 'Submit receipts, invoices and milestone progress documentation so reviewers can verify farming activity at each stage.' },
+  { title: 'Report settlements and exports', icon: BarChart3, body: 'Submit harvest settlement returns for investor distribution and export unified PDF or Excel analytics reports at any time.' },
 ];
 
 export const COOP_REGISTRATION = [
   'Cooperative name and registration number',
-  'Year established, official email and phone',
-  'Address, state and local government area',
-  'Authorised representatives and their roles',
-  'Registration certificate and proof of address',
-  'Payout account details, where required',
-  'Information about participating farmers',
-  'Land access and agricultural documents',
+  'Year established, official email and Nigerian mobile phone',
+  'Office street address, state and local government area (LGA)',
+  'Government registration certificate (PDF, JPG or PNG)',
+  'Proof of cooperative office address (PDF, JPG or PNG)',
+  'Cooperative bank name, account name and 10-digit account number',
+  'Member farmers\' names, phone numbers, NINs and ID photos (added after KYC)',
+  'Farm names, locations and sizes in hectares (added when ready)',
 ];
 
 export const COOP_RULES = [
@@ -255,11 +255,11 @@ export const COOP_RULES = [
 /* ------------------------------------------------------------------------------------------------ */
 
 export const INVESTOR_STEPS = [
-  { title: 'Register and verify', body: 'Confirm your identity and eligibility, and acknowledge the risks.', icon: UserCheck },
-  { title: 'Browse approved packages', body: 'Only projects that passed review are shown. Read the budget, farmers\' privacy-safe profiles, risks and terms.', icon: Search },
-  { title: 'Sign Agreement A and commit', body: 'Choose an amount within the package limits, then sign with your typed name. The version and time are recorded.', icon: FileSignature },
-  { title: 'Pay the financial partner', body: 'Funds go to the regulated partner, not to CollabFarm. The partner confirms receipt.', icon: Landmark },
-  { title: 'Follow every stage', body: 'See stage releases, evidence, harvest, sales and the calculation of what is paid back.', icon: Eye },
+  { title: 'Register and verify KYC', body: 'Verify your email via OTP and submit Individual Investor ID or Investment Group registration documents for admin review.', icon: UserCheck },
+  { title: 'Fund your Paystack wallet', body: 'Deposit funds via Paystack, verify deposits instantly, and resolve Nigerian bank accounts for withdrawals.', icon: Wallet },
+  { title: 'Browse approved packages', body: 'Explore verified cooperatives, privacy-safe farmer profiles, package budgets, tenures and expected return terms.', icon: Search },
+  { title: 'Accept agreement and invest', body: 'Review and accept the mandatory Investment Agreement and Risk Disclosures modal before confirming each investment.', icon: FileSignature },
+  { title: 'Track tranches and reports', body: 'Follow milestone disbursements, settlement payouts, agreement history, and export PDF or Excel portfolio analytics.', icon: BarChart3 },
 ];
 
 export const INVESTOR_CAN_SEE = [
@@ -384,23 +384,24 @@ export const COMPLAINT_TIMELINES = [
 /* ------------------------------------------------------------------------------------------------ */
 
 export const VERIFY_CARDS = [
-  { icon: MapPin, title: 'GPS Mapping', body: 'Farm locations are recorded with GPS coordinates to help planning and transparency. GPS supports a review but is not conclusive on its own.' },
-  { icon: Eye, title: 'Field Visits', body: 'On-site inspections check farm activity and collect ground data that desk checks cannot.' },
-  { icon: FileCheck2, title: 'Document Authentication', body: 'People review identity and ownership documents. Uploaded and verified documents are always shown apart.' },
-  { icon: ClipboardCheck, title: 'Risk Review', body: 'A reviewer weighs each project against documented criteria and records the reasons. There is no automated scoring in this release.' },
+  { icon: ShieldCheck, title: 'Cooperative & Investor KYC', body: 'Administrators verify cooperative registration certificates, proof of address, payout accounts, and individual or investment group KYC records.' },
+  { icon: UserCheck, title: 'Farmer NIN & Farm Directory', body: 'Cooperatives register member farmers with NIN and ID documents alongside farm locations and hectare sizes for administrator verification.' },
+  { icon: FileSignature, title: 'Package & Offer Governance', body: 'Reviewers inspect budgets and tenures, propose ROI or share adjustments where needed, and record versioned pre-investment agreements.' },
+  { icon: Layers, title: 'Milestone-Gated Payouts', body: 'Tranches move through milestone evidence checks and Paystack payout verification before funds reach cooperatives or return to investors.' },
 ];
 
 export const WHY_CARDS = [
-  { icon: ShieldCheck, title: 'Comprehensive Verification', body: 'Layered checks on cooperatives, farmers and documents help reduce the chance of fraud and misuse of funds.', tone: 'green' },
-  { icon: MapPin, title: 'GPS Land Records', body: 'Field-recorded GPS mapping gives investors farm size and location data. It supports a review and is not proof by itself.', tone: 'gold' },
-  { icon: ClipboardCheck, title: 'Transparent Risk Review', body: 'People review each project against documented criteria, and the main risks are written in plain language before you commit.', tone: 'green' },
+  { icon: FileSignature, title: 'Mandatory Pre-Investment Agreements', body: 'Every investment requires explicit acceptance of package terms and risk disclosures, stored with versioned audit history and linked investment records.', tone: 'green' },
+  { icon: Wallet, title: 'Paystack Wallet & Staged Tranches', body: 'Fund investor wallets, resolve Nigerian bank accounts for withdrawals, and track milestone-gated tranche disbursements and settlement payouts.', tone: 'gold' },
+  { icon: BarChart3, title: 'Unified Analytics & AI Support', body: 'Monitor role-tailored performance dashboards with 7, 30 and 90-day filters, PDF and Excel exports, complaint tracking and an AI assistant.', tone: 'green' },
 ];
 
 export const HERO_FEATURES = [
-  { icon: UserCheck, label: 'Verified Farmers' },
-  { icon: Building2, label: 'Verified Cooperatives' },
-  { icon: MapPin, label: 'GPS-tagged Farms' },
-  { icon: ListChecks, label: 'Funding Tracking' },
+  { icon: ShieldCheck, label: 'KYC & NIN Verification' },
+  { icon: Wallet, label: 'Paystack Wallet & Payouts' },
+  { icon: FileSignature, label: 'Pre-Investment Agreements' },
+  { icon: Layers, label: 'Milestone Tranches' },
+  { icon: BarChart3, label: 'PDF & Excel Analytics' },
 ];
 
 export const CONTACT_TOPICS = [

@@ -1,9 +1,13 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, MapPin, MessageSquareWarning, Sprout, TrendingUp, Users } from 'lucide-react';
-import { Breadcrumb, Card, CardHeader, InfoList, PageHeader, PageSkeleton, Progress, StatusPill } from '../../components/ui/index.js';
+import { ArrowLeft, CalendarDays, FileSignature, MapPin, MessageSquareWarning, ShieldCheck, Sprout, TrendingUp, Users } from 'lucide-react';
+import { Breadcrumb, Card, CardHeader, InfoList, PageSkeleton, Progress, StatusPill } from '../../components/ui/index.js';
 import { LinkButton } from '../../components/ui/Button.jsx';
-import { formatDate, formatNaira } from '../../utils/format.js';
+import { formatDate, formatDateTime, formatNaira } from '../../utils/format.js';
+import { useApp } from '../../context/AppContext.jsx';
 import { useInvestorInvestmentsApi } from '../../components/inv/useInvestorInvestmentsApi.js';
+import { getAgreementByInvestment } from '../../components/inv/agreementsApi.js';
+import { RISK_ITEMS } from '../../components/inv/invData.js';
 import '../../styles/pages/inv.css';
 
 const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
@@ -11,7 +15,32 @@ const locationsOf = (locations) => Array.isArray(locations) ? locations.map((loc
 
 export default function InvestmentDetail() {
   const { id } = useParams();
-  const { detail, progressError, loading, error } = useInvestorInvestmentsApi({ investmentId: id });
+  const { accessToken } = useApp();
+  const { detail, loading, error } = useInvestorInvestmentsApi({ investmentId: id });
+  const [agreement, setAgreement] = useState(null);
+  const [agreementLoading, setAgreementLoading] = useState(Boolean(accessToken && id));
+
+  useEffect(() => {
+    if (!accessToken || !id) {
+      setAgreement(null);
+      setAgreementLoading(false);
+      return undefined;
+    }
+    const controller = new AbortController();
+    setAgreementLoading(true);
+    getAgreementByInvestment({ accessToken, investmentId: id, signal: controller.signal })
+      .then((record) => {
+        if (!controller.signal.aborted) setAgreement(record);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAgreement(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setAgreementLoading(false);
+      });
+    return () => controller.abort();
+  }, [accessToken, id]);
+
   if (loading) return <PageSkeleton />;
   if (error || !detail) {
     return <div className="page"><LinkButton to="/investor/investments" variant="outline-green"><ArrowLeft size={16} />Back to investments</LinkButton></div>;
@@ -43,6 +72,11 @@ export default function InvestmentDetail() {
           </div>
         </div>
         <div className="row-wrap">
+          {agreement?.id && (
+            <LinkButton to={`/investor/contracts/${agreement.id}`} variant="outline">
+              <FileSignature size={16} />View Agreement
+            </LinkButton>
+          )}
           {packageId && <LinkButton to={`/investor/packages/${packageId}`} variant="outline">View Package</LinkButton>}
           <LinkButton to={concernTo} variant="outline-green"><MessageSquareWarning size={16} />Raise a concern</LinkButton>
         </div>
@@ -89,6 +123,38 @@ export default function InvestmentDetail() {
         </div>
         {packageProgress.target_amount != null && <p className="caption muted mt-2">Target amount: {formatNaira(packageProgress.target_amount)} · Farm size: {number(packageProgress.total_farm_size_ha)} ha</p>}
         {locations.length > 0 && <div className="row-wrap mt-2" aria-label="Farm locations">{locations.map((location) => <span key={location} className="chip">{location}</span>)}</div>}
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Signed Agreement & Risk Disclosure"
+          subtitle="Investment terms and risk acknowledgement recorded prior to confirming this investment."
+          action={agreement ? <StatusPill tone="green"><ShieldCheck size={14} />Accepted</StatusPill> : null}
+        />
+        {agreementLoading ? (
+          <p className="small muted" style={{ margin: 0 }}>Loading linked agreement…</p>
+        ) : agreement ? (
+          <div className="stack">
+            <InfoList
+              compact
+              items={[
+                ['Agreement reference', <strong key="aref">{agreement.reference}</strong>],
+                ['Agreement version', `v${agreement.agreementVersion}`],
+                ['Accepted at', agreement.acceptedAt ? formatDateTime(agreement.acceptedAt) : 'Recorded'],
+                ['Terms & risk disclosures', `Accepted (${agreement.acknowledgedRisks.length || RISK_ITEMS.length} risks acknowledged)`],
+              ]}
+            />
+            <div>
+              <LinkButton to={`/investor/contracts/${agreement.id}`} variant="outline-green" size="sm">
+                <FileSignature size={15} />View full agreement & risks
+              </LinkButton>
+            </div>
+          </div>
+        ) : (
+          <p className="small muted" style={{ margin: 0 }}>
+            No linked digital agreement record was found for this investment. View all accepted agreements on your <Link to="/investor/contracts" className="strong">Agreements</Link> page.
+          </p>
+        )}
       </Card>
 
       <Card tone="tint">
