@@ -66,15 +66,19 @@ export default function Login() {
       const refreshToken = payload?.refresh_token || payload?.data?.refresh_token || payload?.tokens?.refresh_token || payload?.data?.tokens?.refresh_token || null;
       const cachedAccount = data.users.find((item) => item.email?.trim().toLowerCase() === form.username.trim().toLowerCase());
       let account = accountFromAuthResponse(payload, token, form.username.trim(), cachedAccount || {});
-      if (!account) {
+      try {
         const profileResponse = await fetch(`${API_BASE_URL}/onboard/profile/me`, {
           headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
         });
         const profilePayload = await profileResponse.json().catch(() => null);
-        if (!profileResponse.ok) {
+        if (profileResponse.ok && profilePayload) {
+          const hydrated = accountFromAuthResponse(profilePayload, token, form.username.trim(), account || cachedAccount || {});
+          if (hydrated) account = hydrated;
+        } else if (!account) {
           throw new Error(apiErrorMessage(profilePayload, `Login succeeded, but your account profile could not be loaded (${profileResponse.status}).`));
         }
-        account = accountFromAuthResponse(profilePayload, token, form.username.trim(), cachedAccount || {});
+      } catch (profileErr) {
+        if (!account) throw profileErr;
       }
       if (!account) {
         setRequestError('Login succeeded, but your profile did not include an account role. Please contact support.');

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, Banknote, BarChart3 as BarChart3Icon, Printer, ShieldCheck, TrendingUp as TrendingUpIcon, Wheat } from 'lucide-react';
-import { Button, Card, CardHeader, EmptyState, PageHeader, PageSkeleton, StatusPill } from '../../components/ui/index.js';
+import { Banner, Button, Card, CardHeader, EmptyState, PageHeader, PageSkeleton, StatusPill } from '../../components/ui/index.js';
 import { LinkButton } from '../../components/ui/Button.jsx';
 import { DonutChart } from '../../components/charts/Charts.jsx';
 import { formatNaira, formatDate, relativeTime, cx } from '../../utils/format.js';
@@ -31,7 +31,7 @@ const rowDate = (item) => firstValue(item, ['timestamp', 'date', 'created_at', '
 
 export default function Dashboard() {
   const { dashboard, loading: dashboardLoading } = useInvestorDashboardApi();
-  const { data, user, investments, pkgById, coopById, update } = useInvestor();
+  const { accessToken, data, user, investments, pkgById, coopById, update } = useInvestor();
 
   const notifications = useMemo(() => data.notifications.filter((n) => n.role === 'investor').sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))), [data.notifications]);
 
