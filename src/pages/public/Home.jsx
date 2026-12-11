@@ -59,7 +59,7 @@ export default function Home() {
         </div>
         <a
           className="pub-home-hero__photo-credit"
-          href="https://commons.wikimedia.org/wiki/File:A_Nigerian_farmer_farming_in_drying_season.jpg"
+          href="https://commons.wikimedia.org/wiki/File:Farmer_at_harvest.jpg"
           target="_blank"
           rel="noreferrer"
         >
@@ -119,7 +119,7 @@ export default function Home() {
       {/* ---------------- Verification ---------------- */}
       <PubSection id="verification" title="Secure Identity Verification" sub="Layered checks and real-time monitoring for transparency and safety.">
         <div className="pub-verify">
-          <div className="pub-verify__photo"><Photo name="verification-farmers.jpg" theme="seedling" alt="Farmers tending young plants" /></div>
+          <div className="pub-verify__photo"><Photo name="verification-farmers.jpg" theme="seedling" alt="A woman harvesting crops among green plants on a Nigerian farm" /></div>
           <div className="pub-verify__cards">
             {VERIFY_CARDS.map((c) => (
               <article key={c.title} className="pub-verify__card">
@@ -147,7 +147,7 @@ export default function Home() {
             );
           })}
         </div>
-        <div className="pub-why__photo"><Photo name="why-choose-us.jpg" theme="harvest" alt="A smiling grower carrying a crate of fresh produce" /></div>
+        <div className="pub-why__photo"><Photo name="why-choose-us.jpg" theme="harvest" alt="Fresh vegetables displayed at an open-air market in Lagos, Nigeria" /></div>
       </PubSection>
 
       {/* ---------------- Honest note + final call ---------------- */}
@@ -162,6 +162,8 @@ export default function Home() {
         title="Ready to Fund or Farm With Full Visibility?"
         text="Join verified cooperatives and investors who want every naira approved, released in stages and traced from commitment to harvest."
         note="Investing carries risk. Returns are never guaranteed."
+        photo="cta-field.jpg"
+        theme="field"
       >
         {signedIn ? (
           <>
