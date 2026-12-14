@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Landmark, PackageCheck, Printer, ShieldCheck, Users, Banknote, Circle } from 'lucide-react';
 import {
-  Avatar, Button, Card, CardHeader, DataTable, EmptyState, KpiCard, LinkButton, PageHeader, PageSkeleton, StatusPill,
+  Avatar, Banner, Button, Card, CardHeader, DataTable, EmptyState, KpiCard, LinkButton, PageHeader, PageSkeleton, StatusPill,
 } from '../../components/ui/index.js';
 import { BarChart, DonutChart } from '../../components/charts/Charts.jsx';
 import { useApp } from '../../context/AppContext.jsx';

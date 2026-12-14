@@ -46,13 +46,24 @@ export function BarChart({ data, height = 300, unit = '%' }) {
 /**
  * Donut with a total in the centre and an interactive legend.
  * data: [{ label, value, display? }]  total: centre text
+ * Renders an empty neutral ring when `data` has no positive values.
  */
-export function DonutChart({ data, total, size = 240, colors = DONUT_COLORS, format }) {
+export function DonutChart({
+  data = [],
+  total,
+  size = 240,
+  colors = DONUT_COLORS,
+  format,
+  emptyLabel = 'No active allocation',
+  emptyValue = '0%',
+}) {
   const [active, setActive] = useState(null);
-  const validData = data.filter((d) => Number(d.value) > 0);
+  const validData = (Array.isArray(data) ? data : []).filter((d) => Number(d?.value) > 0);
+  const isEmpty = validData.length === 0;
   const sum = validData.reduce((s, d) => s + Number(d.value), 0) || 1;
   const r = size / 2; const ir = r * 0.3;
   const outerR = r - 2;
+  const holeR = ir + r * 0.2;
   let acc = -Math.PI / 2;
   const arcs = validData.map((d, i) => {
     const val = Number(d.value);
@@ -65,32 +76,51 @@ export function DonutChart({ data, total, size = 240, colors = DONUT_COLORS, for
     const path = isFull ? '' : `M ${r} ${r} L ${x0} ${y0} A ${outerR} ${outerR} 0 ${large} 1 ${x1} ${y1} Z`;
     return { path, isFull, color: colors[i % colors.length], d, i };
   });
-  const activeItem = active !== null ? validData[active] : null;
+  const activeItem = !isEmpty && active !== null ? validData[active] : null;
   return (
     <div className="row-wrap" style={{ justifyContent: 'center', alignItems: 'center', gap: 32 }}>
-      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label="Donut chart" style={{ maxWidth: '100%', flexShrink: 0 }}>
-        {arcs.map((a) => (
-          a.isFull ? (
-            <circle key={a.d.label} cx={r} cy={r} r={outerR} fill={a.color} stroke="#fff" strokeWidth="1" opacity={active === null || active === a.i ? 1 : 0.5} onMouseEnter={() => setActive(a.i)} onMouseLeave={() => setActive(null)} />
-          ) : (
-            <path key={a.d.label} d={a.path} fill={a.color} stroke="#fff" strokeWidth="1" opacity={active === null || active === a.i ? 1 : 0.5} onMouseEnter={() => setActive(a.i)} onMouseLeave={() => setActive(null)} />
-          )
-        ))}
-        <circle cx={r} cy={r} r={ir + r * 0.2} fill="#fff" />
-        <text x={r} y={r + 7} textAnchor="middle" fontSize="22" fontWeight="600" fill="#181818">{activeItem ? (format ? format(activeItem.value) : activeItem.value) : total}</text>
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={isEmpty ? 'Empty donut chart' : 'Donut chart'} style={{ maxWidth: '100%', flexShrink: 0 }}>
+        {isEmpty ? (
+          <circle cx={r} cy={r} r={outerR} fill="#edf2ef" stroke="#d5dfd9" strokeWidth="1.5" />
+        ) : (
+          arcs.map((a) => (
+            a.isFull ? (
+              <circle key={a.d.label} cx={r} cy={r} r={outerR} fill={a.color} stroke="#fff" strokeWidth="1" opacity={active === null || active === a.i ? 1 : 0.5} onMouseEnter={() => setActive(a.i)} onMouseLeave={() => setActive(null)} />
+            ) : (
+              <path key={a.d.label} d={a.path} fill={a.color} stroke="#fff" strokeWidth="1" opacity={active === null || active === a.i ? 1 : 0.5} onMouseEnter={() => setActive(a.i)} onMouseLeave={() => setActive(null)} />
+            )
+          ))
+        )}
+        <circle cx={r} cy={r} r={holeR} fill="#fff" stroke={isEmpty ? '#e2e8e4' : 'none'} strokeWidth={isEmpty ? '1' : '0'} />
+        {isEmpty ? (
+          <>
+            <text x={r} y={r + 1} textAnchor="middle" fontSize="20" fontWeight="600" fill="#717171">{total ?? '0'}</text>
+            <text x={r} y={r + 19} textAnchor="middle" fontSize="11" fontWeight="500" fill="#8e8e8e">No data</text>
+          </>
+        ) : (
+          <text x={r} y={r + 7} textAnchor="middle" fontSize="22" fontWeight="600" fill="#181818">{activeItem ? (format ? format(activeItem.value) : activeItem.value) : total}</text>
+        )}
       </svg>
-      <div className="legend" style={{ minWidth: 160 }}>
-        {validData.map((d, i) => {
-          const color = colors[i % colors.length];
-          const isLight = color === '#d0e7d9' || color === '#e7f3ec';
-          return (
-            <div key={d.label} className="legend__row" onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} style={{ fontWeight: active === i ? 700 : 400 }}>
-              <span className="dot" style={{ background: color, border: isLight ? '1px solid #b5d3c1' : 0 }} />
-              <span>{d.label}</span>
-              <span>{d.display ?? (format ? format(d.value) : `${d.value}`)}</span>
-            </div>
-          );
-        })}
+      <div className="legend" style={{ minWidth: 180 }}>
+        {isEmpty ? (
+          <div className="legend__row" style={{ color: 'var(--grey-700)' }}>
+            <span className="dot" style={{ background: '#d5dfd9', border: '1px solid #c0cec6' }} />
+            <span>{emptyLabel}</span>
+            <span>{emptyValue}</span>
+          </div>
+        ) : (
+          validData.map((d, i) => {
+            const color = colors[i % colors.length];
+            const isLight = color === '#d0e7d9' || color === '#e7f3ec';
+            return (
+              <div key={d.label} className="legend__row" onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} style={{ fontWeight: active === i ? 700 : 400 }}>
+                <span className="dot" style={{ background: color, border: isLight ? '1px solid #b5d3c1' : 0 }} />
+                <span>{d.label}</span>
+                <span>{d.display ?? (format ? format(d.value) : `${d.value}`)}</span>
+              </div>
+            );
+          })
+        )}
       </div>
     </div>
   );

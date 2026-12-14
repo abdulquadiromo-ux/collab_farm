@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowRight, Check, EyeOff } from 'lucide-react';
 import '../../styles/pages/pub.css';
 import { useApp } from '../../context/AppContext.jsx';
-import { Banner } from '../../components/ui/index.js';
+import { Banner, StatusPill } from '../../components/ui/index.js';
 import { useDocTitle, useHashScroll, useJoinLinks } from '../../components/pub/hooks.js';
 import { CtaBand, PubHero, PubSection, RulesBox } from '../../components/pub/PubChrome.jsx';
 import { ProfitCalculator } from '../../components/pub/ProfitCalculator.jsx';
@@ -39,7 +39,7 @@ export default function InvestorInformation() {
         </Banner>
       </div>
 
-      <PubSection id="how" title="How investing works" sub="Five steps, and nothing moves until you have signed an agreement." tone="white">
+      <PubSection id="how" title="How investing works" sub="Five steps, with wallet funding and a mandatory pre-investment agreement before any investment is confirmed." tone="white">
         <ol className="pub-timeline">
           {INVESTOR_STEPS.map((s, i) => {
             const Icon = s.icon;
@@ -123,7 +123,7 @@ export default function InvestorInformation() {
           <div className="card card--pad pub-model">
             <h3>The funding model and return structure are set in each agreement</h3>
             <p>Whether a package is a loan, profit sharing or harvest participation, and how any amount due is worked out, is written in the signed Investor Funding Agreement. The terms shown on this site are examples and can be configured. Repayment of your capital is never confused with profit.</p>
-            {role === 'investor' && <p className="small"><Link to="/investor/risk-disclosures" className="pub-link">Open my risk disclosures<ArrowRight size={14} /></Link></p>}
+            {role === 'investor' && <p className="small"><Link to="/investor/contracts" className="pub-link">Open my agreements and risk disclosures<ArrowRight size={14} /></Link></p>}
           </div>
         </div>
       </section>

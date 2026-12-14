@@ -12,7 +12,6 @@ import { cx } from '../utils/format.js';
 
 const LINKS = [
   { to: '/how-it-works', label: 'How it Works' },
-  { to: '/cooperative-funding', label: 'Solutions' },
   { to: '/about', label: 'About Us' },
   { to: '/contact', label: 'Contact' },
 ];
@@ -45,7 +44,14 @@ export default function PublicLayout() {
         {open && (
           <nav className="container stack-sm" style={{ paddingBottom: 16 }} aria-label="Mobile">
             {LINKS.map((l) => <Link key={l.to} to={l.to} className="nav-item">{l.label}</Link>)}
-            <Link to="/login" className="nav-item">Login</Link>
+            {user ? (
+              <Link to={ROLE_META[user.role].base} className="nav-item">Dashboard</Link>
+            ) : (
+              <>
+                <Link to="/login" className="nav-item">Login</Link>
+                <Link to="/register" className="nav-item">Get Started</Link>
+              </>
+            )}
           </nav>
         )}
       </header>

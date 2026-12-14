@@ -11,7 +11,7 @@ export const COOP_STEPS = ['Organisation', 'Documents', 'Payout account', 'Revie
 export const COOP_STEP_META = [
   { title: 'Organisation details', help: 'Tell us who you are. Use the details exactly as they appear on your registration certificate.' },
   { title: 'Documents', help: 'Upload clear copies of your registration certificate and proof of address. They are sent securely when you submit your profile.' },
-  { title: 'Payout account details', help: 'Enter the cooperative bank and full 10-digit account number. Only the last 4 digits are retained in this demo.' },
+  { title: 'Payout account details', help: 'Enter the cooperative bank name, account name and full 10-digit account number used for approved tranche disbursements.' },
   { title: 'Review and submit', help: 'Check everything. You can go back and change any section before you submit.' },
 ];
 

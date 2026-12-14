@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCheck, MailOpen, BellOff } from 'lucide-react';
+import { CheckCheck, MailOpen, BellOff, ChevronRight } from 'lucide-react';
 import '../../styles/pages/shr.css';
 import { useApp } from '../../context/AppContext.jsx';
 import { Banner, Button, Card, EmptyState, PageHeader, PageSkeleton, SearchInput, Pagination } from '../../components/ui/index.js';
 import { FilterChips } from '../../components/shr/ShrBits.jsx';
 import { notifMeta } from '../../components/shr/notifMeta.jsx';
+import { inferNotificationCategory, resolveNotificationTarget } from '../../components/shr/notificationRouting.js';
 import { relativeTime, cx } from '../../utils/format.js';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 
 const PAGE_SIZE = 20;
 const readParam = (value) => value === 'unread' ? 'false' : value === 'read' ? 'true' : '';
-const typeValue = (item) => String(item.notification_type || item.type || 'general').toLowerCase().replaceAll('_', '-');
+const typeValue = (item) => {
+  const rawType = String(item.notification_type || item.type || 'general').toLowerCase().replaceAll('_', '-');
+  if (rawType !== 'general' && rawType !== 'notification' && notifMeta(rawType).label !== 'General') return rawType;
+  return inferNotificationCategory(item.entity_type || item.entityType, rawType, item.title, item.message) || rawType;
+};
 const mapNotification = (item = {}) => ({
   ...item,
   id: item.id,
@@ -24,7 +29,7 @@ const mapNotification = (item = {}) => ({
 });
 
 export default function Notifications() {
-  const { accessToken, toast } = useApp();
+  const { accessToken, role, toast } = useApp();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [items, setItems] = useState([]);
@@ -92,21 +97,33 @@ export default function Notifications() {
     return ['Today', 'Yesterday', 'Earlier'].map((group) => ({ group, items: filtered.filter((item) => bucket(item.createdAt) === group) })).filter((entry) => entry.items.length);
   }, [filtered]);
 
-  const markOne = async (item) => {
+  const markOne = async (item, { silent = false } = {}) => {
     if (item.read || !item.id) return true;
-    setBusyId(item.id);
+    if (!silent) setBusyId(item.id);
+    setItems((current) => current.map((entry) => (entry.id === item.id ? { ...entry, read: true } : entry)));
+    setUnread((count) => Math.max(0, count - 1));
     try {
       const response = await fetch(`${API_BASE_URL}/notifications/${encodeURIComponent(item.id)}/read`, { method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } });
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(apiErrorMessage(payload, `Could not mark notification as read (${response.status}).`));
-      setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, read: true } : entry));
-      setUnread((count) => Math.max(0, count - 1));
       window.dispatchEvent(new Event('notifications:changed'));
       return true;
-    } catch (actionError) { toast(actionError.message || 'Could not mark notification as read.', 'error'); return false; }
-    finally { setBusyId(''); }
+    } catch (actionError) {
+      if (!silent) {
+        setItems((current) => current.map((entry) => (entry.id === item.id ? { ...entry, read: false } : entry)));
+        setUnread((count) => count + 1);
+        toast(actionError.message || 'Could not mark notification as read.', 'error');
+      }
+      return false;
+    } finally {
+      if (!silent) setBusyId('');
+    }
   };
-  const open = async (item) => { const success = await markOne(item); if (success && item.link) navigate(item.link); };
+  const open = (item) => {
+    const target = resolveNotificationTarget(item, role);
+    if (!item.read) markOne(item, { silent: true });
+    if (target) navigate(target);
+  };
   const markAll = async () => {
     if (!unread || markingAll) return;
     setMarkingAll(true);
@@ -133,12 +150,44 @@ export default function Notifications() {
         : !filtered.length ? <Card><EmptyState icon={<BellOff size={28} />} title="No notifications match your filters" action={<Button variant="outline" onClick={clear}>Clear filters</Button>}>Try a different search word or filter.</EmptyState></Card>
           : <>{grouped.map(({ group, items: groupItems }) => <section key={group} aria-labelledby={`notif-${group}`}><h2 id={`notif-${group}`} className="shr-group-title">{group}</h2><Card pad={false}><ul className="shr-notif-list">{groupItems.map((item) => {
             const meta = notifMeta(item.type);
-            return <li key={item.id} className={cx('shr-notif', !item.read && 'shr-notif--unread')}><span className={`shr-ico shr-ico--${meta.tone}`} aria-hidden="true">{meta.icon}</span><div className="shr-notif__body">
-              <button type="button" className="shr-notif__title" onClick={() => open(item)} disabled={busyId === item.id}><>{!item.read && <span className="shr-unread-dot" aria-hidden="true" />}{!item.read && <span className="sr-only">Unread: </span>}{item.title}</></button>
-              <p className="small">{item.message}</p><p className="caption muted">{meta.label} · {relativeTime(item.createdAt)}</p>
-            </div><div className="shr-notif__actions">
-              {!item.read && <Button size="sm" variant="ghost" onClick={() => markOne(item)} disabled={busyId === item.id} aria-label={`Mark "${item.title}" as read`}><MailOpen size={16} /><span className="shr-hide-sm">Mark read</span></Button>}
-            </div></li>;
+            return (
+              <li
+                key={item.id}
+                className={cx('shr-notif shr-notif--clickable', !item.read && 'shr-notif--unread')}
+                onClick={() => open(item)}
+              >
+                <span className={`shr-ico shr-ico--${meta.tone}`} aria-hidden="true">{meta.icon}</span>
+                <div className="shr-notif__body">
+                  <button
+                    type="button"
+                    className="shr-notif__title"
+                    onClick={(e) => { e.stopPropagation(); open(item); }}
+                    disabled={busyId === item.id}
+                  >
+                    {!item.read && <span className="shr-unread-dot" aria-hidden="true" />}
+                    {!item.read && <span className="sr-only">Unread: </span>}
+                    {item.title}
+                  </button>
+                  <p className="small">{item.message}</p>
+                  <p className="caption muted">{meta.label} · {relativeTime(item.createdAt)}</p>
+                </div>
+                <div className="shr-notif__actions" onClick={(e) => e.stopPropagation()}>
+                  {!item.read && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => markOne(item)}
+                      disabled={busyId === item.id}
+                      aria-label={`Mark "${item.title}" as read`}
+                    >
+                      <MailOpen size={16} />
+                      <span className="shr-hide-sm">Mark read</span>
+                    </Button>
+                  )}
+                  <ChevronRight size={18} className="shr-notif__chev" aria-hidden="true" />
+                </div>
+              </li>
+            );
           })}</ul></Card></section>)}
           <div className="pagination-bar" style={{ marginTop: 0 }}><span className="muted">Showing {(page - 1) * PAGE_SIZE + 1} - {Math.min(page * PAGE_SIZE, total)} of {total} notifications</span><Pagination page={page} pages={pages} onPage={setPage} /></div>
           </>}

@@ -92,11 +92,11 @@ export default function Register() {
 
   return (
     <div className="auth-pane">
-      <AuthHeading title="Create an account" subtitle="Register your cooperative or your investor profile. It takes a few minutes and you can finish later." />
+      <AuthHeading title="Create an account" subtitle="Create your cooperative or investor account, verify your email with a 6-digit code, and complete your KYC profile." />
 
       {farmerParam && (
-        <Banner tone="green" title="Farmers are invited by their cooperative">
-          You do not register yourself. Your cooperative sends you an invite code. <Link to="/farmer-activation">Activate your farmer account</Link>.
+        <Banner tone="green" title="Farmers are registered by their cooperative">
+          Farmers do not create standalone login accounts. Your verified cooperative registers your profile, NIN and farm records directly. <Link to="/farmer-activation">Learn how farmer onboarding works</Link>.
         </Banner>
       )}
 
@@ -113,7 +113,7 @@ export default function Register() {
 
         <RoleCards value={form.role} onChange={(r) => set('role', r)} error={errors.role} />
         <p className="caption muted auth-farmer-note">
-          Are you a farmer? Farmers are invited by their cooperative and do not register here. <Link to="/farmer-activation">Activate your farmer account with your invite code</Link>.
+          Are you a farmer? Cooperatives register and manage member farmers directly in the Cooperative Portal. <Link to="/farmer-activation">How farmer onboarding works</Link>.
         </p>
 
         <div className="stack-sm">
