@@ -2,7 +2,7 @@
 // EVERYTHING here is clearly labelled sample text. The legal wording, funding model and liability are open decisions
 // (PRD section 21) and stay configurable. Nothing here promises a return.
 import { formatNaira, formatDateShort } from '../../utils/format.js';
-import { TRANCHE_PLAN } from '../../data/funding.js';
+import { tranchePlanFor } from '../../data/funding.js';
 import { byId } from './shrUtils.js';
 
 export const SAMPLE_NOTE = 'Sample wording for demonstration. Final legal text, the funding model and liability terms are configurable and not yet decided.';
@@ -10,7 +10,7 @@ export const SAMPLE_NOTE = 'Sample wording for demonstration. Final legal text, 
 const FUNDING_MODEL_OPEN = 'Set in this agreement. Open decision: loan, grant, profit share or other.';
 
 function trancheClauses(pkg) {
-  return TRANCHE_PLAN.map((t) => `Tranche ${t.number}, ${t.name} (${Math.round(t.share * 100)}% of the approved budget${pkg ? `, about ${formatNaira(Math.round(pkg.amount * t.share))}` : ''}). Released only after: ${t.conditions.join('; ')}. No tranche is released on request alone.`);
+  return tranchePlanFor(pkg?.category).map((t) => `Installment ${t.number}, ${t.name} (${Math.round(t.share * 100)}% of the approved budget${pkg ? `, about ${formatNaira(Math.round(pkg.amount * t.share))}` : ''}). Released after: ${t.conditions.join('; ')}.`);
 }
 function budgetClauses(pkg) {
   if (!pkg || !pkg.budget?.length) return ['The approved budget has not been attached yet. Budget lines must add up to the approved funding plan before funding steps continue.'];
@@ -33,7 +33,7 @@ export function buildAgreement(c, data) {
       plain: [
         `You agree to commit money to ${pkgLabel}, run by ${coop?.name || 'a verified cooperative'}.`,
         `The funding model is: ${c.fundingModel || 'not yet set'}. This is an open decision and is set in the agreement, not assumed.`,
-        'Money is released to the project in stages (tranches) only when evidence is approved. A commitment is not received money until the financial partner confirms it.',
+        'Money is released to the project in installments only when evidence is approved. A commitment is not received money until the financial partner confirms it.',
         'Returns are estimates and are not guaranteed. You can lose part or all of the money committed. Approval of a project is not a guarantee of success.',
         'You can raise a complaint at any time and nobody is named publicly.',
       ],
@@ -58,7 +58,7 @@ export function buildAgreement(c, data) {
     return {
       plain: [
         `The cooperative agrees how ${pkgLabel} will be spent, reported and accounted for.`,
-        'Money is released in tranches only when milestone evidence is approved by a reviewer and a payment approver.',
+        'Money is released in installments only when milestone evidence is approved by a reviewer and a payment approver.',
         'The cooperative may not change an approved budget without authorisation. Material changes need a second reviewer.',
         `Liability: ${(c.liability || 'to be set in the agreement').replace(/\.$/, '')}. This is configurable and is not assumed.`,
         'Unspent funds are reconciled and a final account is submitted. A failed harvest is not treated as fraud.',

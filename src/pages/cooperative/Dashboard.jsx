@@ -6,7 +6,7 @@ import {
 } from '../../components/ui/index.js';
 import { BarChart, DonutChart } from '../../components/charts/Charts.jsx';
 import { useApp } from '../../context/AppContext.jsx';
-import { formatDate, formatNaira, formatNumber, formatTime } from '../../utils/format.js';
+import { formatDate, formatEnum, formatNaira, formatNumber, formatTime } from '../../utils/format.js';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
 import { downloadCsv, toCsv, timeOfDay } from '../../components/coopa/helpers.js';
 import '../../styles/pages/coopa.css';
@@ -59,7 +59,7 @@ export default function Dashboard() {
         setDirectoryFarmers((Array.isArray(payload?.items) ? payload.items : []).map((item, index) => ({
           id: item?.id || item?.farmer_id || `directory-${index}`,
           name: item?.full_name || [item?.first_name, item?.last_name].filter(Boolean).join(' ') || item?.name || 'Farmer',
-          cropType: item?.farming_category || item?.crop_type || item?.crop || '—',
+          cropType: formatEnum(item?.farming_category || item?.crop_type || item?.crop, '—'),
           dateAdded: item?.date_added || '',
           status: item?.verification_status || item?.status || '—',
           profileId: item?.id || item?.farmer_id,
@@ -92,7 +92,7 @@ export default function Dashboard() {
   const categoryRows = useMemo(() => {
     const source = Array.isArray(overview?.farmers_by_farming_category) ? overview.farmers_by_farming_category : [];
     const rows = source.map((item) => ({
-      label: String(item?.category || item?.farming_category || item?.farmingCategory || item?.name || 'Other'),
+      label: formatEnum(item?.category || item?.farming_category || item?.farmingCategory || item?.name, 'Other'),
       value: numericValue(item?.count ?? item?.total ?? item?.value ?? item?.farmers) ?? 0,
     })).filter((item) => item.value > 0);
     const total = rows.reduce((sum, item) => sum + item.value, 0);
@@ -105,7 +105,7 @@ export default function Dashboard() {
     return source.map((item, index) => ({
       id: item?.id || item?.farmer_id || `recent-${index}`,
       name: item?.name || item?.farmer_name || item?.full_name || 'Farmer',
-      cropType: item?.crop_type || item?.farming_category || item?.farmingCategory || item?.crop || '—',
+      cropType: formatEnum(item?.crop_type || item?.farming_category || item?.farmingCategory || item?.crop, '—'),
       dateAdded: item?.date_added || item?.created_at || item?.createdAt || item?.date || '',
       status: item?.status || '—',
       profileId: item?.id || item?.farmer_id,

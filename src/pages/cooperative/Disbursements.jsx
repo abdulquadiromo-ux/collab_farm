@@ -202,7 +202,7 @@ export default function Disbursements() {
           disbursedAmount: 0,
           pendingAmount: 0,
           latestDate: row.date,
-          currentTranche: row.trancheName || (row.trancheNumber != null ? `Tranche ${row.trancheNumber}` : ''),
+          currentTranche: row.trancheName || (row.trancheNumber != null ? `Installment ${row.trancheNumber}` : ''),
           farmerIds: new Set(),
           tranches: Array.isArray(row.pkg?.tranches) ? row.pkg.tranches : [],
           transactions: [],
@@ -288,7 +288,7 @@ export default function Disbursements() {
 
   const requestTrancheOne = async () => {
     if (!requestPackage || requestBusy) { if (!requestPackage) setRequestError('Choose a package first.'); return; }
-    if (!accessToken) { setRequestError('Your session expired. Sign in again to request a tranche.'); return; }
+    if (!accessToken) { setRequestError('Your session expired. Sign in again to request an installment.'); return; }
     setRequestBusy(true);
     setRequestError('');
     try {
@@ -298,7 +298,7 @@ export default function Disbursements() {
       const accountNumber = String(profile.account_number || profile.accountNumber || bank.account_number || bank.accountNumber || '').trim();
       const bankName = String(profile.bank_name || profile.bankName || bank.name || coop?.bank?.name || '').trim();
       if (!/^\d{10}$/.test(accountNumber)) {
-        throw new Error('Your 10-digit cooperative account number is unavailable. Update your payout details before requesting a tranche.');
+        throw new Error('Your 10-digit cooperative account number is unavailable. Update your payout details before requesting an installment.');
       }
       const bankCode = bankCodeByName.get(normaliseBankName(bankName));
       if (!bankCode) {
@@ -318,16 +318,16 @@ export default function Disbursements() {
         body: JSON.stringify({ package_id: requestPackage, notes: requestNotes.trim() || null }),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not request the first tranche.'));
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not request the first installment.'));
       setRequestOpen(false);
       setRequestNotes('');
       setRequestPackage('');
       setReloadKey((key) => key + 1);
       toast(payload.auto_disbursed
-        ? `Tranche 1 was sent to your cooperative account${payload.paystack_reference ? ` (${payload.paystack_reference})` : ''}.`
-        : payload.message || 'Tranche 1 request submitted.');
+        ? `Installment 1 has been sent to your cooperative bank account${payload.paystack_reference ? ` (Ref: ${payload.paystack_reference})` : ''}.`
+        : 'Installment 1 request submitted.');
     } catch (error) {
-      setRequestError(error.message || 'Could not request the first tranche.');
+      setRequestError(error.message || 'Could not request the first installment.');
     } finally {
       setRequestBusy(false);
     }
@@ -369,7 +369,7 @@ export default function Disbursements() {
     },
     {
       key: 'tranchePrimaryLabel',
-      header: 'Tranche',
+      header: 'Installment',
       render: (group) => (
         <div>
           <div className="strong">{group.tranchePrimaryLabel}</div>
@@ -425,8 +425,8 @@ export default function Disbursements() {
     <div className="page coopc-page">
       <PageHeader
         title="Disbursements"
-        subtitle="Track total package disbursements. Open any package to view individual tranche and farmer transactions."
-        actions={<Button onClick={() => { setRequestError(''); setRequestOpen(true); }}><Send size={16} />Request Tranche 1</Button>}
+        subtitle="Track total package disbursements. Open any package to view individual installment and farmer transactions."
+        actions={<Button onClick={() => { setRequestError(''); setRequestOpen(true); }}><Send size={16} />Request Installment 1</Button>}
       />
 
       {metricsError && <Banner tone="warn" title="Disbursement metrics unavailable">{metricsError}</Banner>}
@@ -500,7 +500,7 @@ export default function Disbursements() {
                 items={[
                   ['Package', selected.pkgName],
                   ...(selected.pkgCategory ? [['Category', formatCategory(selected.pkgCategory)]] : []),
-                  ['Tranche', <strong key="tr">{selected.trancheSummaryText}</strong>],
+                  ['Installment', <strong key="tr">{selected.trancheSummaryText}</strong>],
                   ['Status', <StatusPill key="status">{formatPackageStatus(selected.status)}</StatusPill>],
                   ['Total disbursement amount', <strong key="amt">{formatNaira(selected.totalAmount)}</strong>],
                   ['Disbursed', formatNaira(selected.disbursedAmount)],
@@ -512,8 +512,8 @@ export default function Disbursements() {
             </section>
 
             {selected.tranches.length > 0 && (
-              <section className="stack-sm" aria-label="Package tranches">
-                <h3 className="adma-minor">Package tranches</h3>
+              <section className="stack-sm" aria-label="Package installments">
+                <h3 className="adma-minor">Package installments</h3>
                 <div className="coopb-six">
                   {selected.tranches.map((tranche, index) => {
                     const current = isCurrentTranche(tranche, index);
@@ -526,7 +526,7 @@ export default function Disbursements() {
                         <span className="coopb-six__no">{trancheNumber}</span>
                         <div>
                           <div className="strong small">{trancheLabel}</div>
-                          <div className="caption muted">{current ? 'Current tranche' : formatPackageStatus(tranche.status || (tranche.passed ? 'DISBURSED' : 'Pending'))}</div>
+                          <div className="caption muted">{current ? 'Current installment' : formatPackageStatus(tranche.status || (tranche.passed ? 'DISBURSED' : 'Pending'))}</div>
                         </div>
                         <div className="coopb-six__val">{formatNaira(trancheAmount)}</div>
                       </div>
@@ -537,15 +537,15 @@ export default function Disbursements() {
             )}
 
             <section className="stack-sm">
-              <h3 className="adma-minor">Per-farmer tranche payouts ({selected.displayTransactions.length})</h3>
+              <h3 className="adma-minor">Per-farmer installment payouts ({selected.displayTransactions.length})</h3>
               <div className="table-wrap" style={{ border: '1px solid var(--grey-200)', borderRadius: 10, background: 'var(--white)' }}>
                 <table className="data-table">
                   <thead>
                     <tr>
                       <th>Farmer</th>
-                      <th>Tranche</th>
+                      <th>Installment</th>
                       <th>Reference &amp; date</th>
-                      <th style={{ textAlign: 'right' }}>Tranche amount</th>
+                      <th style={{ textAlign: 'right' }}>Installment amount</th>
                       <th>Status</th>
                     </tr>
                   </thead>
@@ -586,7 +586,7 @@ export default function Disbursements() {
       <Modal
         open={requestOpen}
         onClose={() => !requestBusy && setRequestOpen(false)}
-        title="Request Tranche 1"
+        title="Request Installment 1"
         footer={(
           <>
             <Button variant="outline" disabled={requestBusy} onClick={() => setRequestOpen(false)}>Cancel</Button>

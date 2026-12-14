@@ -9,7 +9,7 @@ const EXTRA = [
   { roles: ['investor'], q: 'When do I get repayments or a share of the harvest?', a: 'Only after harvest, sales and reconciliation, and only as set out in your signed agreement. Any amounts you see before then are estimates, not promises. You can lose some or all of the money you put in.' },
   { roles: ['investor'], q: 'What can I see about the farmers?', a: 'A privacy preserving view: counts, crop type and progress. You never see ID numbers, phone numbers or exact addresses.' },
   { roles: ['cooperative'], q: 'Why is my funding request not visible to investors?', a: 'A request is shown to investors only after your cooperative is verified, Agreement B is signed and an administrator has approved the package. Approval is not a guarantee that it will be funded or succeed.' },
-  { roles: ['cooperative'], q: 'How are tranches released?', a: 'Tranche 1 is requested from Disbursements and sent automatically to your cooperative bank account. For tranches 2–4, submit milestone evidence on the Milestones page; that submission automatically requests the next tranche for admin review. You do not need to make a separate disbursement request for those later tranches.' },
+  { roles: ['cooperative'], q: 'How are installments released?', a: 'Installment 1 (40%) is requested from Disbursements and sent automatically to your cooperative bank account. For installments 2 (35%) and 3 (25%), submit milestone evidence on the Milestones page; that submission automatically requests the next installment for admin review. You do not need to make a separate disbursement request for those later installments.' },
   { roles: ['cooperative'], q: 'What evidence should I upload for a milestone?', a: 'Clear photos, receipts, delivery notes or inspection notes that match the milestone. Evidence you upload is marked User-submitted until an administrator reviews it.' },
   { roles: ['cooperative'], q: 'A farmer is waiting for activation. What do I do?', a: 'Open the farmer record and check that the phone number is correct, then ask them to complete activation with the code they received. Identity checks are done by administrators.' },
   { roles: ['farmer'], q: 'What is my agreement and why do I need to sign it?', a: 'It is the plain agreement between you and your cooperative about the support you receive and what you will deliver or repay. Read the short summary first. Ask your cooperative if anything is unclear before you sign.' },
@@ -31,10 +31,10 @@ export function faqFor(role) {
 
 // Plain language meanings. `example` is illustrative only.
 export const GLOSSARY = [
-  { term: 'Funding package', meaning: 'A farming project that asks for money. It has a budget, a plan and a set of tranches. It is not a savings product and nothing about it is guaranteed.', example: `A 12 hectare maize project with a budget of ${formatNaira(8500000)}.` },
+  { term: 'Funding package', meaning: 'A farming project that asks for money. It has a budget, a plan and a set of installments. It is not a savings product and nothing about it is guaranteed.', example: `A 12 hectare maize project with a budget of ${formatNaira(8500000)}.` },
   { term: 'Commitment', meaning: 'A promise to fund. It is not money that has been received. It becomes confirmed funding only after the financial partner confirms the payment.', example: `You commit ${formatNaira(500000)} today. Your funding is confirmed when the partner confirms receipt.` },
-  { term: 'Tranche', meaning: 'One stage of the money. Funds are released in stages instead of all at once, so each stage can be checked before the next one is paid.', example: 'Tranche 1 pays for seeds and land preparation. Tranche 2 is released after the first milestone is approved.' },
-  { term: 'Milestone', meaning: 'A checkpoint in the farming plan with evidence, such as planting finished or harvest started. Approving a milestone can unlock the next tranche.', example: 'Planting complete, with photos and an inspection note.' },
+  { term: 'Installment', meaning: 'One stage of the money. Funds are released in installments instead of all at once, so each stage can be checked before the next one is paid.', example: 'Installment 1 pays for seeds and land preparation. Installment 2 is released after the first milestone is approved.' },
+  { term: 'Milestone', meaning: 'A checkpoint in the farming plan with evidence, such as planting finished or harvest started. Approving a milestone can unlock the next installment.', example: 'Planting complete, with photos and an inspection note.' },
   { term: 'Disbursement', meaning: 'A payment going out to a supplier, farmer or cooperative. A request is not the same as money received. Look for the partner confirmation.', example: 'Seed supplier paid for 40 bags of seed.' },
   { term: 'Reconciliation', meaning: 'Matching what the platform records against what the financial partner reports, line by line, so differences can be found and explained.', example: `The platform shows ${formatNaira(600000)} released. The partner statement shows ${formatNaira(600000)} paid out. They match.` },
   { term: 'Distribution', meaning: 'A payment back to investors after harvest, sales and reconciliation, as set in the agreement. Amounts before then are estimates.', example: 'A share of sales proceeds paid back after the season closes.' },
@@ -50,7 +50,7 @@ export const TOPICS = ['Funding or commitments', 'Payments or disbursements', 'A
 // Quick links by role. `to` is relative to the role base path.
 export const QUICK_LINKS = {
   cooperative: [
-    { label: 'How funding works', hint: 'Funding requests and tranches', to: '/funding', icon: 'wallet' },
+    { label: 'How funding works', hint: 'Funding requests and installments', to: '/funding', icon: 'wallet' },
     { label: 'Raise a complaint', hint: 'Report a problem and get a reference', to: '/complaints/new', icon: 'flag' },
     { label: 'My agreements', hint: 'Sign or read Agreements B and C', to: '/contracts', icon: 'file' },
     { label: 'Milestones', hint: 'Submit evidence and read admin decisions', to: '/milestones', icon: 'sprout' },

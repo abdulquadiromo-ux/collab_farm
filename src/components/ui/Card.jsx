@@ -1,5 +1,5 @@
 import { ArrowUp, ArrowDown, Check, Inbox, AlertTriangle, Info, CheckCircle2 } from 'lucide-react';
-import { cx, initials } from '../../utils/format.js';
+import { cx, formatDisplayText, formatEnum, initials } from '../../utils/format.js';
 import { statusTone } from '../../utils/status.js';
 
 export function Card({ pad = true, tone, className, children, ...rest }) {
@@ -89,7 +89,10 @@ export function KpiStrip({ cells, columns }) {
 
 export function StatusPill({ children, tone, className }) {
   const t = tone || statusTone(children);
-  return <span className={cx('pill', `pill--${t}`, className)}>{children}</span>;
+  const label = typeof children === 'string' && (/^[a-z0-9]+(?:_[a-z0-9]+)+$/i.test(children.trim()) || /^[A-Z]{4,}$/.test(children.trim()) || /^[a-z]{3,}$/.test(children.trim()))
+    ? formatEnum(children, children)
+    : children;
+  return <span className={cx('pill', `pill--${t}`, className)}>{label}</span>;
 }
 
 export function Chip({ children, bg, fg, border }) {
@@ -139,7 +142,7 @@ export function InfoList({ items, compact }) {
       {items.map(([k, v]) => (
         <div className="info-row" key={k}>
           <dt>{k}</dt>
-          <dd>{v ?? '-'}</dd>
+          <dd>{v == null ? '-' : formatDisplayText(v)}</dd>
         </div>
       ))}
     </dl>

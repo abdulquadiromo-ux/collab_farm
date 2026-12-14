@@ -131,10 +131,10 @@ export function InvestmentModal({ open, onClose, row, loading = false, error = '
             ['Release progress', row.release_percentage != null ? `${row.release_percentage}%` : '—'],
             ['Current stage', row.current_stage || '—'],
           ]} />
-          {tranches.length > 0 && <section className="stack-sm"><h3 className="strong">Tranches</h3><div className="coopb-six" aria-label="Investment tranches">
+          {tranches.length > 0 && <section className="stack-sm"><h3 className="strong">Installments</h3><div className="coopb-six" aria-label="Investment installments">
             {tranches.map((tranche, index) => <div key={tranche.id || tranche.number || index} className="coopb-six__row">
               <span className="coopb-six__no">{tranche.number ?? index + 1}</span>
-              <div><div className="strong small">{tranche.name || tranche.title || `Tranche ${index + 1}`}</div><div className="caption muted">{tranche.purpose || tranche.description || ''}</div><div className="caption muted">{tranche.status || '—'}</div></div>
+              <div><div className="strong small">{tranche.name || tranche.title || `Installment ${index + 1}`}</div><div className="caption muted">{tranche.purpose || tranche.description || ''}</div><div className="caption muted">{tranche.status || '—'}</div></div>
               <div className="coopb-six__val">{formatNaira(tranche.amount)}</div>
             </div>)}
           </div></section>}

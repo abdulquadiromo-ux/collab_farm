@@ -180,7 +180,7 @@ function ApiAgreementDetailView({ agreement, role, listPath, listLabel }) {
           </Card>
 
           <Card>
-            <CardHeader title={`Investment Agreement clauses (v${agreement.agreementVersion})`} subtitle="Standard terms governing package participation, tranche releases, and settlement." />
+            <CardHeader title={`Investment Agreement clauses (v${agreement.agreementVersion})`} subtitle="Standard terms governing package participation, installment releases, and settlement." />
             <dl className="stack-sm" style={{ margin: 0 }}>
               {AGREEMENT_SECTIONS.map(([heading, text]) => (
                 <div key={heading} style={{ paddingBottom: 10, borderBottom: '1px solid var(--grey-200)' }}>

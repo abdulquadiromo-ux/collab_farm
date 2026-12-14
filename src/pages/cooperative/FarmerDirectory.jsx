@@ -5,7 +5,7 @@ import {
   Avatar, Button, Card, DataTable, EmptyState, FilterSelect, KebabMenu, KpiStrip, LinkButton, PageHeader, PageSkeleton, Pagination, SearchInput, StatusPill,
 } from '../../components/ui/index.js';
 import { useApp } from '../../context/AppContext.jsx';
-import { formatDate, formatTime } from '../../utils/format.js';
+import { formatDate, formatEnum, formatTime } from '../../utils/format.js';
 import { RemoveFarmerModal } from '../../components/coopa/RemoveFarmerModal.jsx';
 import { downloadCsv, maskNin, toCsv } from '../../components/coopa/helpers.js';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
@@ -51,7 +51,7 @@ export default function FarmerDirectory() {
         const payload = await response.json().catch(() => null);
         if (!response.ok) throw new Error(apiErrorMessage(payload, `Could not load farmers (${response.status}).`));
         const items = Array.isArray(payload?.items) ? payload.items : [];
-        const mapped = items.map((f) => ({ ...f, name: f.full_name || [f.first_name, f.last_name].filter(Boolean).join(' ') || f.name || 'Unnamed farmer', firstName: f.first_name, lastName: f.last_name, dob: f.date_of_birth, experienceYears: f.years_of_experience, consent: f.terms_accepted ?? f.consent, gender: f.gender === 'FEMALE' ? 'Female' : f.gender === 'MALE' ? 'Male' : f.gender || '', bankName: f.bank_name || '', accountNumber: f.account_number || '', cropType: f.farming_category || f.crop_type || f.cropType || '-', farmingCategory: f.farming_category || f.crop_type || '', phone: f.phone_number || f.phone || '-', status: normaliseStatus(f.verification_status || f.status), dateAdded: f.date_added || f.created_at || f.dateAdded || '', farmIds: f.farms?.map((farm) => farm.id) || f.farmIds || [], farmCount: Array.isArray(f.farms) ? f.farms.length : Number.isFinite(Number(f.farm_count ?? f.farmCount)) ? Number(f.farm_count ?? f.farmCount) : null, nin: f.nin || '', id: f.id, coopId: f.cooperative_id || f.coopId }));
+        const mapped = items.map((f) => ({ ...f, name: f.full_name || [f.first_name, f.last_name].filter(Boolean).join(' ') || f.name || 'Unnamed farmer', firstName: f.first_name, lastName: f.last_name, dob: f.date_of_birth, experienceYears: f.years_of_experience, consent: f.terms_accepted ?? f.consent, gender: f.gender === 'FEMALE' ? 'Female' : f.gender === 'MALE' ? 'Male' : f.gender || '', bankName: f.bank_name || '', accountNumber: f.account_number || '', cropType: formatEnum(f.farming_category || f.crop_type || f.cropType, '-'), farmingCategory: formatEnum(f.farming_category || f.crop_type, ''), phone: f.phone_number || f.phone || '-', status: normaliseStatus(f.verification_status || f.status), dateAdded: f.date_added || f.created_at || f.dateAdded || '', farmIds: f.farms?.map((farm) => farm.id) || f.farmIds || [], farmCount: Array.isArray(f.farms) ? f.farms.length : Number.isFinite(Number(f.farm_count ?? f.farmCount)) ? Number(f.farm_count ?? f.farmCount) : null, nin: f.nin || '', id: f.id, coopId: f.cooperative_id || f.coopId }));
         const farmersWithCounts = await Promise.all(mapped.map(async (farmer) => {
           if (farmer.farmCount != null || !farmer.id) return farmer;
           try {

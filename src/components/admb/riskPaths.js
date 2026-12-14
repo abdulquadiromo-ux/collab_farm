@@ -35,11 +35,11 @@ export const RISK_PATHS = {
       'Ask the cooperative what caused the delay and give them time to reply.',
       'Collect supplier notes, delivery records, weather information or inspection reports.',
       'Decide the cause: weather, supply, capacity, or something that needs a closer look.',
-      'Choose the response: a revised timeline, moving a tranche date, or practical support.',
+      'Choose the response: a revised timeline, moving an installment date, or practical support.',
       'Record the agreed plan and close the case once the activity is back on track.',
     ],
     classifications: ['Weather or season related', 'Supplier or logistics delay', 'Cooperative capacity gap', 'Cause not yet clear'],
-    actions: ['Approve a revised timeline', 'Move the next tranche date', 'Arrange extra supervision or support', 'Keep monitoring with a check date'],
+    actions: ['Approve a revised timeline', 'Move the next installment date', 'Arrange extra supervision or support', 'Keep monitoring with a check date'],
   },
   'Disputed expense': {
     blurb: 'An expense that does not match a quotation needs an explanation before any conclusion.',

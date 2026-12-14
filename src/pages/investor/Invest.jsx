@@ -204,7 +204,7 @@ export default function Invest() {
   const summaryRows = [
     ['Recipient', `${pkg.name}, run by ${coop?.name || 'the cooperative'}`],
     ['Amount to invest', formatNaira(amount)],
-    ['Purpose', 'Farming inputs and costs in the approved budget, released in tranches'],
+    ['Purpose', 'Farming inputs and costs in the approved budget, released in installments'],
     ['Agreement & risks', activeAgreement
       ? `Accepted (${activeAgreement.reference} · v${activeAgreement.agreementVersion})`
       : 'Pending acceptance'],

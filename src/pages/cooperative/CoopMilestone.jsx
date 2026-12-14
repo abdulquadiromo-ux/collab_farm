@@ -175,7 +175,7 @@ export default function CoopMilestone() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not submit milestone.'));
-      toast(isNew ? 'Milestone submitted. The next tranche has been requested for admin review.' : 'Milestone updated and sent to admin review.');
+      toast(isNew ? 'Milestone submitted. The next installment has been requested for admin review.' : 'Milestone updated and sent to admin review.');
       navigate('/coop/milestones');
     } catch (saveError) {
       setError(saveError.message || 'Could not submit milestone.');
@@ -200,7 +200,7 @@ export default function CoopMilestone() {
       <Breadcrumb items={[{ label: 'Milestones', to: '/coop/milestones' }, { label: isNew ? 'Submit milestone' : title || 'Milestone details' }]} />
       <PageHeader
         title={isNew ? 'Submit milestone' : title || 'Milestone details'}
-        subtitle={isNew ? 'Submitting evidence automatically requests the next tranche from admins.' : milestone?.description}
+        subtitle={isNew ? 'Submitting evidence automatically requests the next installment from admins.' : milestone?.description}
         actions={<LinkButton to="/coop/milestones" variant="outline"><ArrowLeft size={16} />All milestones</LinkButton>}
       />
 
@@ -220,7 +220,7 @@ export default function CoopMilestone() {
           <Card>
             <CardHeader
               title="Milestone status"
-              subtitle={`${milestone.package_title || 'Package'} · ${milestone.tranche_name || `Tranche ${milestone.tranche_number || ''}`}`}
+              subtitle={`${milestone.package_title || 'Package'} · ${milestone.tranche_name || `Installment ${milestone.tranche_number || ''}`}`}
             />
             <div className="row-wrap" style={{ gap: 8, marginBottom: 12 }}>
               <StatusPill>{labelStatus(milestone.status)}</StatusPill>
@@ -246,11 +246,11 @@ export default function CoopMilestone() {
 
             {milestone.payout_details && (
               <div className="stack-sm" style={{ marginTop: 12 }}>
-                <h3 className="adma-minor">Next tranche</h3>
+                <h3 className="adma-minor">Next installment</h3>
                 <InfoList
                   compact
                   items={[
-                    ['Tranche', milestone.payout_details.tranche_name || `Tranche ${milestone.payout_details.tranche_number || ''}`],
+                    ['Installment', milestone.payout_details.tranche_name || `Installment ${milestone.payout_details.tranche_number || ''}`],
                     ['Amount', formatNaira(milestone.payout_details.tranche_amount)],
                     ['Payout account', [milestone.payout_details.account_name, milestone.payout_details.bank_name, milestone.payout_details.account_number].filter(Boolean).join(' · ') || 'Not provided'],
                     ['Ready for payout', milestone.payout_details.ready_for_payout ? 'Ready' : 'Awaiting approval'],
@@ -310,17 +310,15 @@ export default function CoopMilestone() {
                 </label>
 
                 <label className="field">
-                  <span className="field__label">Tranche (optional)</span>
+                  <span className="field__label">Installment (optional)</span>
                   <select
                     className="select"
                     value={trancheNumber}
                     onChange={(event) => setTrancheNumber(event.target.value)}
                   >
-                    <option value="">Auto-detect next tranche</option>
-                    <option value="1">Tranche 1</option>
-                    <option value="2">Tranche 2</option>
-                    <option value="3">Tranche 3</option>
-                    <option value="4">Tranche 4</option>
+                    <option value="">Auto-detect next installment</option>
+                    <option value="2">Installment 2 (35%)</option>
+                    <option value="3">Installment 3 (25%)</option>
                   </select>
                 </label>
               </div>

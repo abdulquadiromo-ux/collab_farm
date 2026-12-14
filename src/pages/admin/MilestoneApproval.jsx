@@ -46,7 +46,7 @@ export default function MilestoneApproval() {
   const columns = [
     { key: 'title', header: 'Milestone', sortable: true, render: (m) => (<div><div className="strong">{m.title}</div><div className="cell-sub admb-clamp">{m.description}</div></div>) },
     { key: 'pkgLabel', header: 'Project', sortable: true, render: (m) => (<div><PkgLink id={m.packageId} name={m.pkgLabel} /><div className="cell-sub">{m.coopLabel}</div></div>) },
-    { key: 'tranche', header: 'Tranche', render: (m) => <span className="small">{trancheLabel(m.tranche)}</span> },
+    { key: 'tranche', header: 'Installment', render: (m) => <span className="small">{trancheLabel(m.tranche)}</span> },
     {
       key: 'dueDate', header: 'Due', sortable: true, render: (m) => (
         <div>
@@ -85,7 +85,7 @@ export default function MilestoneApproval() {
       <PageHeader title="Milestone approval" subtitle="Check the evidence that cooperatives submit. Milestones waiting for review come first." />
 
       <Banner tone="info" title="Approving a milestone is not a payment">
-        Approving a milestone says the evidence is acceptable. It never releases funds. A tranche is paid only after the separate payment approval steps on the Disbursements page. Approval is also not a guarantee that the project will succeed.
+        Approving a milestone says the evidence is acceptable. It never releases funds. An installment is paid only after the separate payment approval steps on the Disbursements page. Approval is also not a guarantee that the project will succeed.
       </Banner>
 
       <KpiStrip cells={[
@@ -98,7 +98,7 @@ export default function MilestoneApproval() {
 
       <Glossary terms={[
         ['Milestone', 'A step in the farming plan with evidence, for example land preparation or input delivery.'],
-        ['Tranche', 'One slice of the project money. Each tranche is released only after its milestones are approved.'],
+        ['Installment', 'One slice of the project money. Each installment is released only after its milestones are approved.'],
         ['Overdue', 'The due date has passed and the milestone is not approved. This is a prompt to look, never a penalty.'],
         ['Independent review', 'Asking a person outside the normal review chain to look at the evidence.'],
       ]}
@@ -110,7 +110,7 @@ export default function MilestoneApproval() {
         pageSize={8}
         totalLabel="milestones"
         emptyTitle="No milestones yet"
-        emptyText="Milestones appear here when a project is approved and its tranche plan is set."
+        emptyText="Milestones appear here when a project is approved and its installment plan is set."
         onRowClick={(m) => navigate(`/admin/milestones/${m.id}`)}
         toolbarLeft={<SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder="Search milestone or project" />}
         toolbarExtra={(

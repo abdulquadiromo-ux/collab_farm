@@ -227,10 +227,10 @@ export default function MilestoneQueueApi() {
           },
           {
             key: 'tranche_name',
-            header: 'Tranche',
+            header: 'Installment',
             render: (row) => (
               <div>
-                <div>{row.tranche_number ? `Tranche ${row.tranche_number}` : 'Tranche'}{row.tranche_name ? ` · ${cleanBackendText(row.tranche_name)}` : ''}</div>
+                <div>{row.tranche_number ? `Installment ${row.tranche_number}` : 'Installment'}{row.tranche_name ? ` · ${cleanBackendText(row.tranche_name)}` : ''}</div>
                 <div className="cell-sub">{row.tranche_amount != null ? formatNaira(row.tranche_amount) : ''}</div>
               </div>
             ),

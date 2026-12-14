@@ -169,7 +169,7 @@ export default function InvestmentAgreementModal({
             }}
             error={fieldErrors.terms}
           >
-            I have read and accept the Investment Agreement (v{AGREEMENT_DOC_VERSION}) terms for <strong>{pkg.name}</strong>, including the tranche release conditions and funding structure.
+            I have read and accept the Investment Agreement (v{AGREEMENT_DOC_VERSION}) terms for <strong>{pkg.name}</strong>, including the installment release conditions and funding structure.
           </Checkbox>
         </section>
 

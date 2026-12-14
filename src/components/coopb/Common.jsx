@@ -103,14 +103,14 @@ export function ReconPanel({ budget, amount }) {
   );
 }
 
-// Read-only funding plan: how the target is split into the four tranches (shared platform rule).
+// Read-only funding plan: how the target is split into the three tranches (shared platform rule).
 export function FundingPlanTable({ amount, category }) {
   const rows = trancheAmounts(amount, category);
   return (
     <div className="table-wrap">
       <table className="data-table coopb-plan">
         <thead>
-          <tr><th>Tranche</th><th className="right">Share</th><th className="right">Amount</th><th>Released after</th></tr>
+          <tr><th>Installment</th><th className="right">Share</th><th className="right">Amount</th><th>Released after</th></tr>
         </thead>
         <tbody>
           {rows.map((t) => (

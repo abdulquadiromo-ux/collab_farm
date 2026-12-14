@@ -119,7 +119,7 @@ export function ContactForm() {
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(apiErrorMessage(payload, `Could not send your support request (${response.status}).`));
-      const message = payload?.message || 'Your message was sent to the support team.';
+      const message = 'Your message has been sent to our support team.';
       setSuccessMessage(message); toast(message, 'success'); setF({ ...EMPTY, replyTo: user.email || '' });
     } catch (error) { setRequestError(error.message || 'Could not send your support request.'); }
     finally { setBusy(false); }

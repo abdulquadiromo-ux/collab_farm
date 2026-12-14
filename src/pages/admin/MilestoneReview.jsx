@@ -72,14 +72,14 @@ export default function MilestoneReview() {
       const gate = canReleaseTranche(tranche, data.tranches, nextMs, false);
       if (gate.evidenceOk && gate.prevOk && ['Locked', 'Pending Evidence', 'Under Review'].includes(tranche.status)) {
         update('tranches', tranche.id, { status: 'Approved', approvedAt: at, reviewer: user.name }, {
-          action: 'Tranche approved for release', entityType: 'Tranche', summary: `${trancheLabel(tranche)} (${formatNaira(tranche.amount)}). Status ${tranche.status} to Approved. Payment still needs maker-checker approval.`, reason: 'All milestone evidence approved and the previous tranche is released',
+          action: 'Installment approved for release', entityType: 'Installment', summary: `${trancheLabel(tranche)} (${formatNaira(tranche.amount)}). Status ${tranche.status} to Approved. Payment still needs maker-checker approval.`, reason: 'All milestone evidence approved and the previous installment is released',
         });
-        notify('admin', 'Tranche approved, payment approval next', `${trancheLabel(tranche)} for ${pkg?.name} can now go through payment approval.`, '/admin/disbursements', 'disbursement');
+        notify('admin', 'Installment approved, payment approval next', `${trancheLabel(tranche)} for ${pkg?.name} can now go through payment approval.`, '/admin/disbursements', 'disbursement');
         msg = `Milestone approved. ${trancheLabel(tranche)} is now Approved for release. Funds are paid only after payment approval.`;
       } else if (gate.evidenceOk && !gate.prevOk) {
-        msg = `Milestone approved. ${trancheLabel(tranche)} stays as it is until the previous tranche is released.`;
+        msg = `Milestone approved. ${trancheLabel(tranche)} stays as it is until the previous installment is released.`;
       } else if (!gate.evidenceOk) {
-        msg = 'Milestone approved. The tranche still has other milestones waiting for approval.';
+        msg = 'Milestone approved. The installment still has other milestones waiting for approval.';
       }
     }
     notify('cooperative', 'Milestone approved', `${m.title} for ${pkg?.name} was approved by a reviewer. This is not a payment. Funds are released in a separate approval step.`, '/coop/milestones', 'milestone');
@@ -96,7 +96,7 @@ export default function MilestoneReview() {
       action: 'Milestone returned for more evidence', entityType: 'Milestone', summary: `${m.title} (${pkg?.name}). Status ${m.status} to ${next}.`, reason: message,
     });
     if (tranche && tranche.status === 'Under Review') {
-      update('tranches', tranche.id, { status: 'Pending Evidence' }, { action: 'Tranche waiting for evidence', entityType: 'Tranche', summary: `${trancheLabel(tranche)}: Under Review to Pending Evidence`, reason: 'Milestone returned for more evidence' });
+      update('tranches', tranche.id, { status: 'Pending Evidence' }, { action: 'Installment waiting for evidence', entityType: 'Installment', summary: `${trancheLabel(tranche)}: Under Review to Pending Evidence`, reason: 'Milestone returned for more evidence' });
     }
     notify('cooperative', 'More evidence needed', `${m.title} for ${pkg?.name} was returned: ${message}`, '/coop/milestones', 'milestone');
     setReturnOpen(false);
@@ -117,7 +117,7 @@ export default function MilestoneReview() {
     toast('Referral recorded and the cooperative was told. The milestone stays under review.', 'info');
   };
 
-  const decisionSummary = [['Milestone', m.title], ['Project', pkg?.name], ['Tranche', trancheLabel(tranche)], ['Effect', 'Milestone becomes Approved. No money moves.'], ['Reviewer', user.name]];
+  const decisionSummary = [['Milestone', m.title], ['Project', pkg?.name], ['Installment', trancheLabel(tranche)], ['Effect', 'Milestone becomes Approved. No money moves.'], ['Reviewer', user.name]];
 
   return (
     <div className="page">
@@ -133,16 +133,16 @@ export default function MilestoneReview() {
       <div className="admb-main">
         <div className="admb-col">
           <Card>
-            <h2 className="admb-card-title">Milestone and tranche</h2>
+            <h2 className="admb-card-title">Milestone and installment</h2>
             <InfoList compact items={[
               ['What it covers', m.description],
               ['Project', <Link key="p" to={`/admin/monitoring/${m.packageId}`}>{pkg?.name}</Link>],
               ['Cooperative', coopNameOfPkg(data, m.packageId)],
-              ['Tranche', tranche ? <span key="t">{trancheLabel(tranche)} <StatusPill>{tranche.status}</StatusPill></span> : '-'],
-              ['Tranche amount', tranche ? `${formatNaira(tranche.amount)} (released only after payment approval)` : '-'],
+              ['Installment', tranche ? <span key="t">{trancheLabel(tranche)} <StatusPill>{tranche.status}</StatusPill></span> : '-'],
+              ['Installment amount', tranche ? `${formatNaira(tranche.amount)} (released only after payment approval)` : '-'],
               ['Due date', formatDateShort(m.dueDate)],
               ['Submitted', m.submittedAt ? <span key="s">{m.submittedBy}, <At value={m.submittedAt} /></span> : 'Not submitted yet'],
-              ['Other milestones in this tranche', siblings.length > 1 ? siblings.filter((x) => x.id !== m.id).map((x) => <div key={x.id}><Link to={`/admin/milestones/${x.id}`}>{x.title}</Link> ({x.status})</div>) : 'None'],
+              ['Other milestones in this installment', siblings.length > 1 ? siblings.filter((x) => x.id !== m.id).map((x) => <div key={x.id}><Link to={`/admin/milestones/${x.id}`}>{x.title}</Link> ({x.status})</div>) : 'None'],
             ]}
             />
           </Card>
@@ -151,11 +151,11 @@ export default function MilestoneReview() {
             <div className="admb-head">
               <div>
                 <h2 className="admb-card-title">Release conditions</h2>
-                <p className="admb-card-sub">What must be true before this tranche can be paid. {reviewing ? 'Tick each one you have checked against the evidence.' : ''}</p>
+                <p className="admb-card-sub">What must be true before this installment can be paid. {reviewing ? 'Tick each one you have checked against the evidence.' : ''}</p>
               </div>
               {conditions.length > 0 && <span className="small muted">{m.status === 'Approved' ? conditions.length : conditions.filter((_, i) => checks[i]).length} of {conditions.length} checked</span>}
             </div>
-            {conditions.length === 0 ? <p className="small muted">No conditions are set for this tranche.</p> : (
+            {conditions.length === 0 ? <p className="small muted">No conditions are set for this installment.</p> : (
               <ul className="admb-conds">
                 {conditions.map((c, i) => {
                   const done = m.status === 'Approved' ? (m.conditionChecks ? m.conditionChecks[i] !== false : true) : !!checks[i];
@@ -248,7 +248,7 @@ export default function MilestoneReview() {
           </Card>
           <RuleList title="What approving does" items={[
             'It records that the evidence is acceptable. It is not a payment and never releases funds.',
-            'The tranche becomes Approved only when every milestone in it is approved and the previous tranche is Released.',
+            'The installment becomes Approved only when every milestone in it is approved and the previous installment is Released.',
             'Payment then needs its own maker-checker approval on the Disbursements page.',
             'Approval is not a guarantee that the project will succeed.',
           ]}

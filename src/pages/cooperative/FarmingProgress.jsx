@@ -79,7 +79,7 @@ export default function FarmingProgress() {
       render: (m) => (<div><div className="strong">{m.title}</div><div className="cell-sub">{m.description}</div></div>),
     },
     { key: 'pkgName', header: 'Package', sortable: true },
-    { key: 'trancheNo', header: 'Tranche', sortable: true, render: (m) => (m.tranche ? <div><div>{trancheShort(m.tranche)}</div><div className="cell-sub">{m.tranche.status}</div></div> : '-') },
+    { key: 'trancheNo', header: 'Installment', sortable: true, render: (m) => (m.tranche ? <div><div>{trancheShort(m.tranche)}</div><div className="cell-sub">{m.tranche.status}</div></div> : '-') },
     { key: 'submittedAt', header: 'Submitted', sortable: true, className: 'nowrap', render: (m) => m.submittedAt ? formatDate(m.submittedAt) : '—' },
     { key: 'status', header: 'Status', render: (m) => (<div className="stack-sm" style={{ alignItems: 'flex-start', gap: 4 }}><StatusPill>{m.status}</StatusPill>{m.returned && <span className="cell-sub">Returned for changes</span>}</div>) },
     { key: 'adminDecision', header: 'Admin review', render: (m) => {
@@ -120,12 +120,12 @@ export default function FarmingProgress() {
         searchPlaceholder="Search milestones"
         filters={[
           { key: 'status', allLabel: 'All statuses', options: MS_STATUSES },
-          { key: 'trancheNo', allLabel: 'All tranches', options: [1, 2, 3, 4].map((n) => ({ value: String(n), label: `Tranche ${n}` })) },
+          { key: 'trancheNo', allLabel: 'All installments', options: [1, 2, 3].map((n) => ({ value: String(n), label: `Installment ${n}` })) },
         ]}
         defaultSort={{ key: 'submittedAt', dir: 'desc' }}
         totalLabel="milestones"
         emptyTitle="No milestones yet"
-        emptyText="Submit a milestone for the next tranche. The submission automatically requests disbursement review from admins."
+        emptyText="Submit a milestone for the next installment. The submission automatically requests disbursement review from admins."
       />
     </div>
   );

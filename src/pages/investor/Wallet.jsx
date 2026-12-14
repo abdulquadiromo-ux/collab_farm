@@ -86,7 +86,7 @@ export default function Wallet() {
           <span className="inv-kpi-sub">Confirmed by the partner and free to commit</span>
         </KpiLink>
         <KpiLink icon={<Lock size={20} />} label="Locked Funds" value={formatNaira(wallet.locked)} to="/investor/investments?status=Active">
-          <span className="inv-kpi-sub">Committed to packages and released in tranches</span>
+          <span className="inv-kpi-sub">Committed to packages and released in installments</span>
         </KpiLink>
         <KpiLink icon={<Banknote size={20} />} label="Actively Distributed" value={formatNaira(wallet.activelyDistributed)} to="/investor/investments">
           <span className="inv-kpi-sub">Currently distributed from the wallet</span>

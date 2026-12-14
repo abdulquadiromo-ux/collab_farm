@@ -193,7 +193,7 @@ export default function MilestoneReviewApi() {
         }),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not disburse this milestone tranche.'));
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Could not disburse this milestone installment.'));
       setMilestone(payload.milestone || milestone);
       setPayoutOpen(false);
       setPreview(null);
@@ -201,7 +201,7 @@ export default function MilestoneReviewApi() {
       setBankCode('');
       toast(`Payout sent${payload.paystack_reference ? ` (${payload.paystack_reference})` : ''}.`);
     } catch (payoutError) {
-      setError(payoutError.message || 'Could not disburse this milestone tranche.');
+      setError(payoutError.message || 'Could not disburse this milestone installment.');
     } finally {
       setBusy(false);
     }
@@ -232,7 +232,7 @@ export default function MilestoneReviewApi() {
   const disbursementIds = Array.isArray(milestone.disbursement_ids) ? milestone.disbursement_ids : [];
 
   const trancheLabel = [
-    milestone.tranche_number != null ? `Tranche ${milestone.tranche_number}` : '',
+    milestone.tranche_number != null ? `Installment ${milestone.tranche_number}` : '',
     milestone.tranche_name ? cleanBackendText(milestone.tranche_name) : '',
   ].filter(Boolean).join(' · ');
 
@@ -243,8 +243,8 @@ export default function MilestoneReviewApi() {
     ['Package', cleanBackendText(milestone.package_title) || 'Not provided'],
     ...(milestone.package_code ? [['Package code', milestone.package_code]] : []),
     ['Cooperative', cleanBackendText(milestone.cooperative_name || payout?.cooperative_name) || 'Not provided'],
-    ['Tranche', trancheLabel || 'Not provided'],
-    ['Tranche amount', milestone.tranche_amount != null ? formatNaira(milestone.tranche_amount) : <span className="muted">Not provided</span>],
+    ['Installment', trancheLabel || 'Not provided'],
+    ['Installment amount', milestone.tranche_amount != null ? formatNaira(milestone.tranche_amount) : <span className="muted">Not provided</span>],
     ['Submitted by', cleanBackendText(milestone.submitted_by_name) || <span className="muted">Not recorded</span>],
     ['Submitted on', milestone.created_at ? formatDateTime(milestone.created_at) : <span className="muted">Not recorded</span>],
     ...(milestone.updated_at && milestone.updated_at !== milestone.created_at ? [['Last updated', formatDateTime(milestone.updated_at)]] : []),
@@ -270,8 +270,8 @@ export default function MilestoneReviewApi() {
 
   const payoutRows = payout ? [
     ...(payout.cooperative_name ? [['Cooperative', cleanBackendText(payout.cooperative_name)]] : []),
-    ['Tranche', [payout.tranche_number != null ? `Tranche ${payout.tranche_number}` : '', payout.tranche_name ? cleanBackendText(payout.tranche_name) : ''].filter(Boolean).join(' · ') || trancheLabel || 'Not provided'],
-    ['Tranche amount', payout.tranche_amount != null ? formatNaira(payout.tranche_amount) : formatNaira(milestone.tranche_amount)],
+    ['Installment', [payout.tranche_number != null ? `Installment ${payout.tranche_number}` : '', payout.tranche_name ? cleanBackendText(payout.tranche_name) : ''].filter(Boolean).join(' · ') || trancheLabel || 'Not provided'],
+    ['Installment amount', payout.tranche_amount != null ? formatNaira(payout.tranche_amount) : formatNaira(milestone.tranche_amount)],
     ['Account name', cleanBackendText(payout.account_name) || <span className="muted">Not provided</span>],
     ['Bank name', cleanBackendText(payout.bank_name) || <span className="muted">Not provided</span>],
     ['Account number', payout.account_number || <span className="muted">Not provided</span>],
@@ -306,7 +306,7 @@ export default function MilestoneReviewApi() {
             <Card>
               <CardHeader
                 title="Payout account details"
-                subtitle="Cooperative bank details associated with this tranche."
+                subtitle="Cooperative bank details associated with this installment."
               />
               <InfoList compact items={payoutRows} />
             </Card>
@@ -315,7 +315,7 @@ export default function MilestoneReviewApi() {
           <Card>
             <CardHeader
               title={`Required conditions (${conditions.length})`}
-              subtitle="Conditions associated with releasing this tranche."
+              subtitle="Conditions associated with releasing this installment."
             />
             {conditions.length ? (
               <InfoList
@@ -442,7 +442,7 @@ export default function MilestoneReviewApi() {
                     checked={payOnApproval}
                     onChange={(event) => setPayOnApproval(event.target.checked)}
                   />
-                  Approve and pay this tranche now
+                  Approve and pay this installment now
                 </label>
                 {payOnApproval && (
                   <Banner tone="warn">
@@ -504,7 +504,7 @@ export default function MilestoneReviewApi() {
               compact
               items={[
                 ['Cooperative', cleanBackendText(previewPayout.cooperative_name || preview.cooperative_name || milestone.cooperative_name) || 'Not provided'],
-                ['Tranche', cleanBackendText(previewPayout.tranche_name || preview.tranche_name || milestone.tranche_name) || trancheLabel || 'Not provided'],
+                ['Installment', cleanBackendText(previewPayout.tranche_name || preview.tranche_name || milestone.tranche_name) || trancheLabel || 'Not provided'],
                 ['Amount', formatNaira(previewPayout.tranche_amount ?? preview.tranche_amount ?? milestone.tranche_amount)],
                 ['Account name', cleanBackendText(previewPayout.account_name || preview.account_name) || 'Not provided'],
                 ['Bank', cleanBackendText(previewPayout.bank_name || preview.bank_name) || 'Not provided'],

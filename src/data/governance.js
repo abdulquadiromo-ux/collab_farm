@@ -15,7 +15,7 @@ export const FAQ = [
   { q: 'Does CollabFarm hold my money?', a: 'No. Payments are received and paid out by a regulated financial partner. CollabFarm records commitments, approvals and confirmations. It does not claim to hold or transfer money itself.' },
   { q: 'Is my return guaranteed?', a: 'No. Project approval is not a guarantee of success and returns depend on the signed agreement and crop outcomes. Expected figures on the platform are estimates, never promises.' },
   { q: 'What happens if a crop fails?', a: 'A genuine crop failure is assessed on evidence and the signed agreement. It is not treated as fraud, and it does not automatically excuse repayment unless the agreement or law says so.' },
-  { q: 'How do farmers get paid?', a: 'Funds are released in tranches. Where possible suppliers are paid directly. Payments to farmers need confirmed identity, an approved amount and purpose, and independent approval.' },
+  { q: 'How do farmers get paid?', a: 'Funds are released in installments. Where possible suppliers are paid directly. Payments to farmers need confirmed identity, an approved amount and purpose, and independent approval.' },
   { q: 'Who checks the cooperatives?', a: 'CollabFarm administrators review identity, leadership, registration, membership, farming capacity, location and documents. Uploaded and verified documents are shown separately.' },
   { q: 'How do I raise a complaint?', a: 'Sign in and open Complaints. Every complaint gets a reference, an assigned reviewer and a visible status. A complaint never triggers a public accusation.' },
   { q: 'Do you offer a mobile app?', a: 'The first release is a responsive website that works on phones, tablets and computers. Native apps are not part of the first release.' },

@@ -59,7 +59,7 @@ export default function HowItWorks() {
           </Link>
           <Link to="/cooperative-funding" className="pub-linkcard">
             <h3>Cooperative funding</h3>
-            <p>How to register, get verified, build a budget and receive funds in four stages.</p>
+            <p>How to register, get verified, build a budget and receive funds in three stages.</p>
             <span className="pub-link">Read the guide<ArrowRight size={14} /></span>
           </Link>
           <Link to="/faq" className="pub-linkcard">

@@ -1,7 +1,7 @@
 import { AlertCircle, Check, Sprout, TrendingUp } from 'lucide-react';
 
 const OPTIONS = [
-  { id: 'cooperative', title: 'Cooperative', icon: Sprout, text: 'Complete KYC, manage verified farmers and farms, build funding packages and request milestone tranches.' },
+  { id: 'cooperative', title: 'Cooperative', icon: Sprout, text: 'Complete KYC, manage verified farmers and farms, build funding packages and request milestone installments.' },
   { id: 'investor', title: 'Investor', icon: TrendingUp, text: 'Onboard as an individual or investment group, fund your Paystack wallet, accept package agreements and track returns.' },
 ];
 

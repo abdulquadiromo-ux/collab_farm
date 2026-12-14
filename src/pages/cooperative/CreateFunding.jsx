@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Breadcrumb, PageHeader, Stepper, Tabs, Button, ConfirmDialog, EmptyState, Banner, LinkButton, PageSkeleton } from '../../components/ui/index.js';
 import { useApp } from '../../context/AppContext.jsx';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
+import { formatEnum } from '../../utils/format.js';
 import { useCoop, useMyProfile } from '../../components/coopb/hooks.js';
 import { WIZARD_STEPS, EDITABLE_STATUSES, TEMPLATE_CATEGORIES, TIERS } from '../../components/coopb/constants.jsx';
 import {
@@ -80,7 +81,7 @@ export default function CreateFunding() {
         const items = Array.isArray(payload?.items) ? payload.items : [];
         setDirectoryFarmers(items.map((farmer) => ({
           ...farmer, id: farmer.id, name: farmer.full_name || [farmer.first_name, farmer.last_name].filter(Boolean).join(' ') || 'Farmer',
-          farmingCategory: farmer.farming_category || '', cropType: farmer.farming_category || '', phone: farmer.phone_number || '',
+          farmingCategory: formatEnum(farmer.farming_category, ''), cropType: formatEnum(farmer.farming_category, ''), phone: farmer.phone_number || '',
           status: String(farmer.verification_status || farmer.status || 'Pending'), allocationPackageId: farmer.package_id || farmer.allocation_package_id || null,
         })));
       })

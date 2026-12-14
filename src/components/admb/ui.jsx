@@ -110,13 +110,13 @@ export function HealthPill({ health }) {
   return <StatusPill tone={health.tone}>{health.tag}</StatusPill>;
 }
 
-/* Four small bars, one per tranche, coloured by status. */
+/* Small bars, one per tranche, coloured by status. */
 export function TrancheChain({ tranches }) {
   return (
-    <div className="admb-chain" role="img" aria-label={tranches.map((t) => `Tranche ${t.number} ${t.status}`).join(', ')}>
-      {tranches.length === 0 && <span className="cell-sub">No tranches yet</span>}
+    <div className="admb-chain" role="img" aria-label={tranches.map((t) => `Installment ${t.number} ${t.status}`).join(', ')}>
+      {tranches.length === 0 && <span className="cell-sub">No installments yet</span>}
       {tranches.map((t) => (
-        <span key={t.id} className="admb-chain__item" title={`Tranche ${t.number} ${t.name}: ${t.status}`}>
+        <span key={t.id} className="admb-chain__item" title={`Installment ${t.number} ${t.name}: ${t.status}`}>
           <span className={`admb-chain__seg admb-chain__seg--${t.status.toLowerCase().replace(/\s+/g, '-')}`} />
           <span className="admb-chain__n">T{t.number}</span>
         </span>

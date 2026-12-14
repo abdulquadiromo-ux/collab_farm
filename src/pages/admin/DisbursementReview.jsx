@@ -60,7 +60,7 @@ export default function DisbursementReview() {
     const role = step === 'first' ? 'Project reviewer' : 'Payment approver';
     const n = plan.have + 1;
     update('disbursements', d.id, (r) => ({ approvals: [...(r.approvals || []), { by: user.name, role, at: nowIso() }], status: 'Reviewing' }), {
-      action: `Approved disbursement as ${role.toLowerCase()}`, entityType: 'Disbursement', summary: `Approval ${n} of ${plan.required} recorded. ${d.recipientName}, ${formatNaira(d.amount)}.`, reason: 'Checked recipient, amount, destination, tranche and evidence',
+      action: `Approved disbursement as ${role.toLowerCase()}`, entityType: 'Disbursement', summary: `Approval ${n} of ${plan.required} recorded. ${d.recipientName}, ${formatNaira(d.amount)}.`, reason: 'Checked recipient, amount, destination, installment and evidence',
     });
     if (n < plan.required) notify('admin', 'Second approval needed', `${formatNaira(d.amount)} to ${d.recipientName} for ${pkg?.name} needs a second, different approver.`, `/admin/disbursements/${d.id}`, 'disbursement');
     else notify('admin', 'Payment approved, ready to send', `${formatNaira(d.amount)} to ${d.recipientName} for ${pkg?.name} has all required approvals.`, `/admin/disbursements/${d.id}`, 'disbursement');
@@ -92,9 +92,9 @@ export default function DisbursementReview() {
   const doException = async (reason) => {
     await simulate(500);
     update('disbursements', d.id, { exception: { reason, by: user.name, at: nowIso(), trancheId: tranche?.id } }, {
-      action: 'EXCEPTION recorded: tranche gate waived', entityType: 'Disbursement', summary: `${d.recipientName}, ${formatNaira(d.amount)}. Milestone and previous tranche checks waived. Flagged for review.`, reason, flagged: true,
+      action: 'EXCEPTION recorded: installment gate waived', entityType: 'Disbursement', summary: `${d.recipientName}, ${formatNaira(d.amount)}. Milestone and previous installment checks waived. Flagged for review.`, reason, flagged: true,
     });
-    notify('admin', 'Exception recorded on a payment', `${user.name} waived the tranche gate for ${formatNaira(d.amount)} to ${d.recipientName} (${pkg?.name}). Reason: ${reason}`, `/admin/disbursements/${d.id}`, 'risk');
+    notify('admin', 'Exception recorded on a payment', `${user.name} waived the installment gate for ${formatNaira(d.amount)} to ${d.recipientName} (${pkg?.name}). Reason: ${reason}`, `/admin/disbursements/${d.id}`, 'risk');
     setExceptionOpen(false);
     toast('Exception recorded and flagged in the audit log. Approvals are still required.', 'info');
   };
@@ -140,7 +140,7 @@ export default function DisbursementReview() {
               ['Amount', <span key="a"><span className="strong admb-mono">{formatNaira(d.amount)}</span> <span className="cell-sub"><Lock size={12} style={{ verticalAlign: '-1px' }} aria-hidden="true" /> Locked once approval starts</span></span>],
               ['Purpose', d.purpose],
               ['Project', pkg ? <Link key="p" to={`/admin/monitoring/${pkg.id}`}>{pkg.name}</Link> : '-'],
-              ['Tranche', tranche ? <span key="t">{trancheLabel(tranche)} <StatusPill>{tranche.status}</StatusPill></span> : 'Not linked'],
+              ['Installment', tranche ? <span key="t">{trancheLabel(tranche)} <StatusPill>{tranche.status}</StatusPill></span> : 'Not linked'],
               ['Raised by', `${d.recordedBy}, ${atText(d.date)}`],
               ['Reference', d.ref],
               ['Idempotency key', <span key="i"><code>{d.idempotencyKey}</code><span className="cell-sub"> A unique code so this payment can never be sent twice.</span></span>],
@@ -157,7 +157,7 @@ export default function DisbursementReview() {
             <div className="admb-head">
               <div>
                 <h2 className="admb-card-title">Release checks</h2>
-                <p className="admb-card-sub">A payment instruction can be sent only when every check is met. Only the two tranche checks can be waived, and only by a recorded exception. A funds warning does not block, but the partner pays only what it holds.</p>
+                <p className="admb-card-sub">A payment instruction can be sent only when every check is met. Only the two installment checks can be waived, and only by a recorded exception. A funds warning does not block, but the partner pays only what it holds.</p>
               </div>
             </div>
             <CheckRows items={rc.checks} />
@@ -167,7 +167,7 @@ export default function DisbursementReview() {
             <h2 className="admb-card-title">Budget and remaining balance</h2>
             <p className="admb-card-sub">What this payment draws on, and what is left afterwards.</p>
             <div className="admb-metric-grid" style={{ marginTop: 14 }}>
-              <div className="admb-metric"><span className="admb-metric__label">Tranche allowance</span><span className="admb-metric__value admb-mono">{tranche ? formatNaira(tranche.amount) : '-'}</span><span className="cell-sub">{tranche ? trancheLabel(tranche) : 'No tranche linked'}</span></div>
+              <div className="admb-metric"><span className="admb-metric__label">Installment allowance</span><span className="admb-metric__value admb-mono">{tranche ? formatNaira(tranche.amount) : '-'}</span><span className="cell-sub">{tranche ? trancheLabel(tranche) : 'No installment linked'}</span></div>
               <div className="admb-metric"><span className="admb-metric__label">Already paid from it</span><span className="admb-metric__value admb-mono">{formatNaira(trancheDone)}</span><span className="cell-sub">Confirmed by the partner</span></div>
               <div className="admb-metric"><span className="admb-metric__label">Left after this payment</span><span className="admb-metric__value admb-mono" style={{ color: tranche && rc.trancheLeft - d.amount < 0 ? 'var(--red-600)' : undefined }}>{tranche ? formatNaira(rc.trancheLeft - d.amount) : '-'}</span><span className="cell-sub">{tranche && rc.trancheLeft - d.amount < 0 ? 'This payment is above the allowance' : 'Within the allowance'}</span></div>
             </div>
@@ -202,7 +202,7 @@ export default function DisbursementReview() {
               ))}
               {d.invoice && <li className="row between small"><span><FileText size={14} style={{ verticalAlign: '-2px' }} aria-hidden="true" /> Supplier invoice {d.invoice}</span><StatusPill tone="green">On file</StatusPill></li>}
               {d.deliveryEvidence && <li className="row between small"><span><FileText size={14} style={{ verticalAlign: '-2px' }} aria-hidden="true" /> {d.deliveryEvidence}</span><StatusPill tone="green">On file</StatusPill></li>}
-              {milestoneEvidence.every((m) => m.evidence.length === 0) && !d.invoice && !d.deliveryEvidence && <li className="small muted">No evidence is attached to this payment or its tranche yet.</li>}
+              {milestoneEvidence.every((m) => m.evidence.length === 0) && !d.invoice && !d.deliveryEvidence && <li className="small muted">No evidence is attached to this payment or its installment yet.</li>}
             </ul>
           </Card>
 
@@ -217,7 +217,7 @@ export default function DisbursementReview() {
             'Once approval starts the amount cannot be edited and a payment is never deleted. To fix a mistake, reject it and raise a new one, or post a correcting entry.',
             'A payment instruction is not proof of payment. It becomes Disbursed only after the financial partner confirms it.',
             'Money that is only committed cannot be paid out. Only confirmed funds count.',
-            'A tranche is paid only after its milestones are approved and the earlier tranche is released, unless a recorded exception says otherwise.',
+            'An installment is paid only after its milestones are approved and the earlier installment is released, unless a recorded exception says otherwise.',
           ]}
           />
         </div>
@@ -254,7 +254,7 @@ export default function DisbursementReview() {
                 <p className="small">Recorded by <strong>{d.exception.by}</strong> on <At value={d.exception.at} />. Reason: {d.exception.reason}. This is flagged in the audit log. Approvals and the other checks still apply.</p>
               ) : (
                 <>
-                  <p className="small">The normal rule is that milestone evidence is approved and the earlier tranche is released first. In a real emergency you can waive those two checks. A written reason is required and the action is flagged for review. Prefer approving the milestone instead.</p>
+                  <p className="small">The normal rule is that milestone evidence is approved and the earlier installment is released first. In a real emergency you can waive those two checks. A written reason is required and the action is flagged for review. Prefer approving the milestone instead.</p>
                   <Button variant="danger-outline" onClick={() => setExceptionOpen(true)}>Record an exception</Button>
                 </>
               )}
@@ -282,7 +282,7 @@ export default function DisbursementReview() {
         tone="amber"
         title="Send the payment instruction?"
         message="This sends an instruction to the financial partner. It is simulated here. It is not proof of payment until the partner confirms."
-        warning={[d.exception ? 'A recorded exception waives the milestone and previous tranche checks. This is flagged in the audit log.' : '', ...rc.warnings.map((w) => w.detail)].filter(Boolean).join(' ') || undefined}
+        warning={[d.exception ? 'A recorded exception waives the milestone and previous installment checks. This is flagged in the audit log.' : '', ...rc.warnings.map((w) => w.detail)].filter(Boolean).join(' ') || undefined}
         summary={paySummary([['Destination', d.destination], ['Idempotency key', d.idempotencyKey]])}
         confirmLabel="Send instruction"
       />
@@ -302,8 +302,8 @@ export default function DisbursementReview() {
         open={exceptionOpen}
         onClose={() => setExceptionOpen(false)}
         title="Record an exception"
-        intro="This waives the milestone evidence and previous tranche checks for this one payment. It is flagged in the audit log and other administrators are told."
-        summary={paySummary(tranche ? [['Tranche', `${trancheLabel(tranche)} (${tranche.status})`]] : [])}
+        intro="This waives the milestone evidence and previous installment checks for this one payment. It is flagged in the audit log and other administrators are told."
+        summary={paySummary(tranche ? [['Installment', `${trancheLabel(tranche)} (${tranche.status})`]] : [])}
         label="Why is an exception justified?"
         hint="Be specific. For example: a supplier will withdraw the order if the deposit is not paid today."
         minLength={25}

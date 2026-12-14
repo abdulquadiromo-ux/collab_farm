@@ -14,7 +14,7 @@ import '../../styles/pages/inv.css';
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'cooperative', label: 'Cooperative' },
-  { id: 'tranches', label: 'Tranches and timeline' },
+  { id: 'tranches', label: 'Installments and timeline' },
   { id: 'risks', label: 'Risks' },
 ];
 
@@ -159,14 +159,14 @@ export default function PackageDetail() {
       {tab === 'tranches' && (
         <div className="stack-lg">
           <Card>
-            <CardHeader title="Tranches" subtitle="A tranche is one stage of the money. A stage is released only after the one before it is released and its evidence is approved." />
+            <CardHeader title="Installments" subtitle="An installment is one stage of the money (40% / 35% / 25%). Installment 1 releases on request after funding closes, and Installments 2 and 3 require approved milestone evidence." />
             <ol className="inv-track">
               {tranches.length === 0 && <li className="caption muted">No funding plan steps were provided for this package.</li>}
             {tranches.map((t, index) => (
                 <li key={t.id} className={`inv-track__node inv-track__node--${t.status === 'Released' ? 'released' : t.status === 'Under Review' || t.status === 'Pending Evidence' ? 'review' : 'locked'}`}>
                   <div className="inv-track__head"><span className="inv-track__num">T{t.number || index + 1}</span><StatusPill>{t.status}</StatusPill></div>
                   <strong>{t.name}</strong>
-                  <span className="strong">{formatNaira(t.amount)}</span>
+                  <span className="strong">{formatNaira(t.amount)}{t.sharePercentage > 0 ? ` (${t.sharePercentage}%)` : ''}</span>
                   <span className="caption muted">{t.purpose}</span>
                   <ul className="caption muted" style={{ margin: '4px 0 0', paddingLeft: 16 }}>{t.conditions.map((c) => <li key={c}>{c}</li>)}</ul>
                 </li>

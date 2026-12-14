@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useInvestor } from './useInvestor.js';
 import { authenticatedApiRequest } from '../../utils/api.js';
+import { formatEnum } from '../../utils/format.js';
 
 export function mapInvestorInvestment(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -29,8 +30,8 @@ export function mapInvestorInvestment(raw) {
     package: {
       id: String(packageId),
       name: raw.package_title || raw.investment_progress?.package_title || 'Funding package',
-      category: raw.farming_category || raw.category || raw.investment_progress?.category || 'Not stated',
-      tier: raw.package_type || '',
+      category: formatEnum(raw.farming_category || raw.category || raw.investment_progress?.category, 'Not stated'),
+      tier: formatEnum(raw.package_type, ''),
       amount: Number(raw.package_target ?? raw.package_progress?.target_amount) || 0,
       raised: Number(raw.package_progress?.amount_raised) || 0,
       farmersCount: Number(raw.package_progress?.farmers_supported) || 0,

@@ -839,7 +839,7 @@ export default function SettlementManagement() {
         <Card>
           <CardHeader
             title="Investor wallet payout completed"
-            subtitle={payoutResult.message || 'Verified settlement funds have been credited to investor wallets.'}
+            subtitle="Verified settlement funds have been credited to investor wallets."
             action={<Button size="sm" variant="outline" onClick={() => setPayoutResult(null)}>Dismiss</Button>}
           />
           {payoutInvestors.length > 0 && (
@@ -894,7 +894,7 @@ export default function SettlementManagement() {
         <Card>
           <CardHeader
             title="Investor settlements"
-            subtitle="Total settlement per investment. Select to return the full investment with interest to investor wallets, or click View to see individual farmer and tranche transactions."
+            subtitle="Total settlement per investment. Select to return the full investment with interest to investor wallets, or click View to see individual farmer and installment transactions."
             action={(
               <Button
                 disabled={selectedReadyRows.length === 0 || Boolean(busyKey)}
@@ -957,7 +957,7 @@ export default function SettlementManagement() {
         <Card>
           <CardHeader
             title="Cooperative returns"
-            subtitle="Total returned funds per package (net of cooperative share). Click View to see individual farmer and tranche transactions."
+            subtitle="Total returned funds per package (net of cooperative share). Click View to see individual farmer and installment transactions."
           />
           <div className="table-toolbar">
             <div className="row-wrap grow">
@@ -1144,7 +1144,7 @@ export default function SettlementManagement() {
         {confirmPayoutRows && (
           <div className="stack">
             <p className="small muted">
-              Confirming settles the entire verified investment (principal plus net investor interest across all tranches) into the investor wallets in one payout.
+              Confirming settles the entire verified investment (principal plus net investor interest across all installments) into the investor wallets in one payout.
             </p>
             <div className="table-wrap" style={{ border: '1px solid var(--grey-200)', borderRadius: 10, background: 'var(--white)' }}>
               <table className="data-table">

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { UserCog, Clock, MailQuestion, BadgeCheck, ArrowRight, Check, X, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
 import { PageHeader, PageSkeleton, DataTable, StatusPill, Avatar, Banner, KpiStrip, LinkButton, Button, Modal } from '../../components/ui/index.js';
-import { formatDate } from '../../utils/format.js';
+import { formatDate, formatEnum } from '../../utils/format.js';
 import { verificationSubjects, VERIFICATION_STATUSES, ROLE_LABEL } from '../../components/adma/helpers.js';
 import { API_BASE_URL, apiErrorMessage, normaliseVerificationStatus } from '../../utils/api.js';
 import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
@@ -170,7 +170,7 @@ export default function UserVerification() {
           <thead><tr><th>Investor</th><th>Type</th><th>Submitted</th><th>Status</th><th style={{ textAlign: 'right' }}>Decision</th></tr></thead>
           <tbody>{pendingLoading ? <tr><td colSpan="5">Loading pending investor reviews…</td></tr> : pending.map((investor) => <tr key={investor.id}>
             <td><div className="cell-person"><Avatar name={`${investor.first_name || ''} ${investor.last_name || ''}`} /><div><div>{`${investor.first_name || ''} ${investor.last_name || ''}`.trim() || investor.email}</div><div className="cell-sub">{investor.email}{investor.phone_number ? ` · ${investor.phone_number}` : ''}</div></div></div></td>
-            <td>{investor.investor_type || '—'}</td><td>{investor.created_at ? formatDate(investor.created_at) : '—'}</td><td><StatusPill>{investor.verification_status || 'Pending'}</StatusPill></td>
+            <td>{formatEnum(investor.investor_type, '—')}</td><td>{investor.created_at ? formatDate(investor.created_at) : '—'}</td><td><StatusPill>{investor.verification_status || 'Pending'}</StatusPill></td>
             <td style={{ textAlign: 'right' }}><div className="row-wrap" style={{ justifyContent: 'flex-end', gap: 8 }}><Button size="sm" variant="outline" onClick={() => setViewing(investor)}><Eye size={14} />Details</Button><Button size="sm" onClick={() => setReviewing({ ...investor, approved: true })}><Check size={14} />Approve</Button><Button size="sm" variant="danger-outline" onClick={() => setReviewing({ ...investor, approved: false })}><X size={14} />Reject</Button></div></td>
           </tr>)}{!pendingLoading && !pendingError && pending.length === 0 && <tr><td colSpan="5" className="muted">No pending investor reviews.</td></tr>}</tbody>
         </table></div>{pendingMeta.total_pages > 1 && <div className="pagination-bar"><span className="muted">Page {pendingMeta.page} of {pendingMeta.total_pages}</span><div className="row-wrap"><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page <= 1} onClick={() => loadPending(pendingMeta.page - 1)}><ChevronLeft size={14} />Previous</Button><Button size="sm" variant="outline" disabled={pendingLoading || pendingMeta.page >= pendingMeta.total_pages} onClick={() => loadPending(pendingMeta.page + 1)}>Next<ChevronRight size={14} /></Button></div></div>}</div>
