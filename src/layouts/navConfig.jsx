@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, CircleDollarSign, BarChart3, Banknote, TrendingUp, Landmark, FileBarChart, UserCircle, Settings, Headphones, Wallet, Package, ClipboardList, FileCheck2, AlertTriangle, ScrollText, UserCog, Building2, Sprout, FileSignature, MessageSquareWarning, Receipt, Wheat, FileText, Bell } from 'lucide-react';
+import { LayoutDashboard, Users, CircleDollarSign, BarChart3, Banknote, TrendingUp, Landmark, FileBarChart, UserCircle, Settings, Headphones, Wallet, Package, ClipboardList, FileCheck2, AlertTriangle, ScrollText, UserCog, Building2, Sprout, FileSignature, MessageSquareWarning, Receipt, Wheat, FileText, Bell, Gauge } from 'lucide-react';
 
 const I = (C) => <C size={22} strokeWidth={1.6} />;
 
@@ -10,6 +10,7 @@ export const NAV = {
       { to: '/coop/farmers', label: 'Farmer Directory', icon: I(Users) },
       { to: '/coop/funding', label: 'Funding', icon: I(CircleDollarSign) },
       { to: '/coop/investments', label: 'Investments', icon: I(BarChart3) },
+      { to: '/coop/credit-assessment', label: 'Credit Assessment', icon: I(Gauge) },
       { to: '/coop/disbursements', label: 'Disbursements', icon: I(Banknote) },
       { to: '/coop/milestones', label: 'Milestones', icon: I(TrendingUp) },
       { to: '/coop/settlements', label: 'Settlements', icon: I(Landmark) },

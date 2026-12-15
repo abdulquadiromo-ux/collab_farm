@@ -1,0 +1,23 @@
+.ca-page { max-width: 1120px; }
+.ca-stack { display: grid; gap: var(--s-4); }
+.ca-summary { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; padding: 26px; border: 1px solid var(--primary-100); border-radius: var(--r-lg); background: linear-gradient(120deg, var(--primary-50), var(--white) 70%); }
+.ca-eyebrow { display: block; color: var(--grey-700); font-size: 13px; }
+.ca-score { margin: 8px 0 12px; color: var(--primary-700); font-size: 40px; line-height: 1; font-weight: 700; }
+.ca-score span { color: var(--grey-600); font-size: 17px; font-weight: 500; }
+.ca-meter { height: 9px; overflow: hidden; border-radius: 99px; background: var(--grey-200); }
+.ca-meter span { display: block; height: 100%; border-radius: inherit; background: var(--green-600); }
+.ca-summary__meta { display: grid; gap: 14px; }
+.ca-summary__meta > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--grey-200); }
+.ca-summary__meta > div > span:first-child { color: var(--grey-700); font-size: 13px; }
+.ca-summary__meta strong { font-size: 16px; }
+.ca-kpis { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: var(--s-3); }
+.ca-kpis .card { display: grid; gap: 8px; }
+.ca-kpis strong { font-size: 17px; }
+.ca-components { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.ca-component, .ca-checks li { display: grid; gap: 5px; padding: 13px; border: 1px solid var(--grey-200); border-radius: var(--r-md); }
+.ca-component strong, .ca-checks strong { font-size: 13px; }
+.ca-component span, .ca-checks span { color: var(--grey-700); font-size: 13px; overflow-wrap: anywhere; }
+.ca-checks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; list-style: none; padding: 0; margin: 0; }
+.ca-note, .ca-disclaimer { color: var(--grey-700); font-size: 13px; }
+.ca-disclaimer { padding: 12px 14px; border-left: 3px solid var(--primary-300); background: var(--primary-50); }
+@media (max-width: 700px) { .ca-summary { grid-template-columns: 1fr; } .ca-kpis { grid-template-columns: 1fr; } .ca-components, .ca-checks { grid-template-columns: 1fr; } }

@@ -58,6 +58,7 @@ export const coopRoutes = [
   { path: 'funding/new', file: 'cooperative/CreateFunding' },
   { path: 'funding/:id', file: 'cooperative/FundingDetail' },
   { path: 'investments', file: 'cooperative/Investments' },
+  { path: 'credit-assessment', file: 'cooperative/CreditAssessment' },
   { path: 'disbursements', file: 'cooperative/Disbursements' },
   { path: 'farming-progress', file: 'cooperative/FarmingProgress' },
   { path: 'farming-progress/:id', file: 'cooperative/CoopMilestone' },
@@ -75,6 +76,7 @@ export const coopRoutes = [
 export const investorRoutes = [
   { index: true, file: 'investor/Dashboard' },
   { path: 'cooperatives', file: 'investor/Cooperatives' },
+  { path: 'cooperatives/:id/credit-assessment', file: 'investor/CooperativeCreditAssessment' },
   { path: 'farmers', file: 'investor/FarmerDirectory' },
   { path: 'farmers/:id', file: 'investor/FarmerView' },
   { path: 'wallet', file: 'investor/Wallet' },

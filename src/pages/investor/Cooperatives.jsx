@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Building2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Building2 } from 'lucide-react';
 import { Button, Card, EmptyState, PageHeader, PageSkeleton, StatusPill } from '../../components/ui/index.js';
 import { useInvestor } from '../../components/inv/useInvestor.js';
 import { authenticatedApiRequest } from '../../utils/api.js';
@@ -16,6 +17,7 @@ export default function Cooperatives() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [assessments, setAssessments] = useState({});
 
   useEffect(() => {
     const controller = new AbortController();
@@ -33,6 +35,9 @@ export default function Cooperatives() {
         }
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    authenticatedApiRequest('/credit-assessments', { accessToken, signal: controller.signal })
+      .then((payload) => { const items = Array.isArray(payload?.items) ? payload.items : Array.isArray(payload?.data?.items) ? payload.data.items : []; setAssessments(Object.fromEntries(items.map((item) => [item.cooperative_id, item]))); })
+      .catch(() => {});
     return () => controller.abort();
   }, [accessToken, page]);
 
@@ -65,6 +70,10 @@ export default function Cooperatives() {
                     {fields.slice(0, 6).map(([key, value]) => <div className="info-row" key={key}><dt>{labelOf(key)}</dt><dd>{String(value)}</dd></div>)}
                   </dl>
                 ) : <p className="small muted" style={{ marginTop: 16 }}>Cooperative details are not available.</p>}
+                <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 16 }}>
+                  <span className="small muted">{assessments[item.id] ? `Credit rating: ${assessments[item.id].rating || 'Assessment available'} · Score ${assessments[item.id].score ?? '—'}/${assessments[item.id].maximum_score ?? 100}` : 'View advisory credit assessment'}</span>
+                  <Link className="btn btn--outline-green btn--sm" to={`/investor/cooperatives/${item.id}/credit-assessment`}>Credit assessment <ArrowRight size={16} /></Link>
+                </div>
               </Card>
             );
           })}
