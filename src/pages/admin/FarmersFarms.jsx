@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Users, BadgeCheck, Clock, AlertTriangle, FileText, Eye, Flag, FlagOff, CopyCheck, Power, PowerOff } from 'lucide-react';
 import { useApp, useSimulatedLoad, simulate } from '../../context/AppContext.jsx';
 import { PageHeader, PageSkeleton, DataTable, StatusPill, Avatar, Banner, KpiStrip, Tabs, Button, ConfirmDialog, Modal, InfoList, KebabMenu, SearchInput, FilterSelect } from '../../components/ui/index.js';
-import { formatDate, formatNaira } from '../../utils/format.js';
+import { formatDate, formatEnum, formatNaira } from '../../utils/format.js';
 import { maskNin, farmerFlags, farmerAgreement, farmDocState, todayIso, nowIso, lc, slug } from '../../components/adma/helpers.js';
 import { ReasonDialog } from '../../components/adma/Dialogs.jsx';
 import DocumentsTable from '../../components/adma/DocumentsTable.jsx';
@@ -306,7 +306,7 @@ export default function FarmersFarms() {
               { key: 'full_name', header: 'Farmer', sortable: true, render: (f) => <div><div className="strong">{f.full_name || [f.first_name, f.last_name].filter(Boolean).join(' ')}</div><div className="cell-sub">{f.email || f.id}</div></div> },
               { key: 'cooperative', header: 'Cooperative', render: (f) => f.cooperative?.cooperative_name || f.cooperative_name || '—' },
               { key: 'phone_number', header: 'Phone', render: (f) => f.phone_number || '—' },
-              { key: 'farming_category', header: 'Category', render: (f) => f.farming_category || '—' },
+              { key: 'farming_category', header: 'Category', render: (f) => formatEnum(f.farming_category, '—') },
               { key: 'farms', header: 'Farms', render: (f) => (f.farms || []).length },
               { key: 'verification_status', header: 'Verification', render: (f) => <StatusPill>{f.verification_status || 'Unknown'}</StatusPill> },
               { key: 'view', header: '', align: 'right', render: (f) => <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); openApiFarmer(f.id); }}><Eye size={14} />View profile</Button> },
@@ -369,7 +369,7 @@ export default function FarmersFarms() {
                   const name = farm.name || farm.farm_name || `Farm ${index + 1}`;
                   const location = farm.location || farm.address;
                   const size = farm.size_in_hectares ?? farm.area_hectares ?? farm.area_ha ?? farm.farm_size;
-                  const category = farm.farming_category || farm.farmingCategory || farm.crop;
+                  const category = formatEnum(farm.farming_category || farm.farmingCategory || farm.crop, '—');
                   const dateAdded = farm.date_added || farm.created_at;
                   const details = [
                     ['Location', location],

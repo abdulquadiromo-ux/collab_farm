@@ -332,7 +332,7 @@ export function formToPackage(form, { coopId, existing, farms, status }) {
   };
 }
 
-// Four tranches by the shared platform rule. The last tranche takes the rounding remainder so the total is exact.
+// Three tranches by the shared platform rule. The last tranche takes the rounding remainder so the total is exact.
 export function trancheAmounts(amount, category) {
   const a = Number(amount) || 0;
   let used = 0;
@@ -494,7 +494,7 @@ export const SIX_AMOUNT_HELP = {
   intended: 'What the investor said they planned to invest. It is not binding.',
   committed: 'What the investor formally signed up to. A commitment is a promise, not money received.',
   confirmed: 'Money the regulated financial partner has confirmed it received. Only this counts as received.',
-  available: 'Confirmed money that can be paid out once the approvals for a tranche are in place.',
+  available: 'Confirmed money that can be paid out once the approvals for an installment are in place.',
   disbursed: 'Money already paid out to suppliers, farmers or the cooperative after approval.',
   repaid: 'Money paid back to the investor, as principal or profit share, according to the agreement.',
 };

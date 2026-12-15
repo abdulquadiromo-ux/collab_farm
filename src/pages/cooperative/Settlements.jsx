@@ -492,7 +492,7 @@ export default function Settlements() {
     <div className="page coopc-page">
       <PageHeader
         title="Settlements"
-        subtitle="Total settlement amounts per package (excluding your cooperative share). Open any record to view individual farmer and tranche transactions."
+        subtitle="Total settlement amounts per package (excluding your cooperative share). Open any record to view individual farmer and installment transactions."
       />
 
       {error && (
@@ -514,7 +514,7 @@ export default function Settlements() {
       <Card>
         <CardHeader
           title="Investor settlements"
-          subtitle="Total net amount to settle per investment (excluding cooperative share). Click View to see individual farmer and tranche transactions and report money settled back."
+          subtitle="Total net amount to settle per investment (excluding cooperative share). Click View to see individual farmer and installment transactions and report money settled back."
         />
         <div className="table-toolbar">
           <div className="row-wrap grow">

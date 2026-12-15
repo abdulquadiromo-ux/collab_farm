@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import { ROLE_META } from '../data/people.js';
-import { API_BASE_URL, authenticatedApiRequest, verificationStatusFrom } from '../utils/api.js';
+import { API_BASE_URL, authenticatedApiRequest, formatUserError, verificationStatusFrom } from '../utils/api.js';
 
 /**
  * Client-side application store. FRONTEND ONLY.
@@ -184,7 +184,11 @@ export function AppProvider({ children }) {
   // ----- toasts -----
   const toast = useCallback((message, tone = 'success') => {
     const id = newId('t');
-    setToasts((t) => [...t, { id, message, tone }]);
+    const cleanMessage = tone === 'error'
+      ? formatUserError(message, 'Something went wrong. Please try again.')
+      : String(message || '').trim();
+    if (!cleanMessage) return;
+    setToasts((t) => [...t, { id, message: cleanMessage, tone }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
   }, []);
   const dismissToast = useCallback((id) => setToasts((t) => t.filter((x) => x.id !== id)), []);

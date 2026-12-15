@@ -136,7 +136,7 @@ export const RISK_ITEMS = [
 export const AGREEMENT_SECTIONS = [
   ['Parties', 'The investor and the cooperative named on the package, with CollabFarm Finance as the platform that records approvals.'],
   ['Amount and use of funds', 'The amount you commit and the approved budget categories it may be used for.'],
-  ['Release conditions', 'Money is released in four stages (tranches). A stage is released only after the previous stage is released and its evidence is approved.'],
+  ['Release conditions', 'Money is released in three installments (40%, 35%, and 25%). Installment 1 releases on request after funding closes, and Installments 2 and 3 require approved milestone evidence.'],
   ['Return or repayment', 'How you are repaid or share in results, and how repayment of capital is kept separate from profit.'],
   ['Risks and potential loss', 'The risks in the risk disclosure, including loss of some or all of your money.'],
   ['Reporting', 'Milestone reports, evidence, harvest and sales reports you can see.'],

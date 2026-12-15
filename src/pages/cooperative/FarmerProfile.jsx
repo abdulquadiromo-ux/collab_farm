@@ -6,7 +6,7 @@ import {
 } from '../../components/ui/index.js';
 import { useApp, useSimulatedLoad } from '../../context/AppContext.jsx';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
-import { formatDate, formatDateShort, formatNaira } from '../../utils/format.js';
+import { formatDate, formatDateShort, formatEnum, formatNaira } from '../../utils/format.js';
 import { ReminderModal } from '../../components/coopa/ReminderModal.jsx';
 import { RemoveFarmerModal } from '../../components/coopa/RemoveFarmerModal.jsx';
 import { AddFarmModal } from '../../components/coopa/AddFarmModal.jsx';
@@ -21,7 +21,7 @@ const TABS = [
 ];
 
 function categoryForFarm(farm) {
-  if (farm.farmingCategory || farm.category) return farm.farmingCategory || farm.category;
+  if (farm.farmingCategory || farm.category) return formatEnum(farm.farmingCategory || farm.category, '-');
   const crop = String(farm.crop || '').toLowerCase();
   if (/mixed/.test(crop)) return 'Mixed Farming';
   if (/fish|aqua|catfish|tilapia/.test(crop)) return 'Fishery';
@@ -67,10 +67,10 @@ export default function FarmerProfile() {
         if (!farmsResponse.ok) throw new Error(apiErrorMessage(farmPayload, `Could not load farms (${farmsResponse.status}).`));
         const investmentPayload = await investmentsResponse.json().catch(() => []);
         if (!investmentsResponse.ok) throw new Error(apiErrorMessage(investmentPayload, `Could not load investments (${investmentsResponse.status}).`));
-        const category = profile.farming_category || '';
+        const category = formatEnum(profile.farming_category || '', '');
         const status = String(profile.verification_status || '').toLowerCase();
         setRemoteFarmer({ ...profile, id: profile.id || id, name: profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(' '), firstName: profile.first_name, lastName: profile.last_name, phone: profile.phone_number || '-', bankName: profile.bank_name || profile.bankName || '', accountNumber: profile.account_number || profile.accountNumber || '', cropType: category, farmingCategory: category, dob: profile.date_of_birth, experienceYears: profile.years_of_experience, dateAdded: profile.date_added || profile.created_at, status: ['verified', 'approved'].includes(status) ? 'Verified' : status === 'removed' ? 'Removed' : status === 'rejected' ? 'Rejected' : 'Pending' });
-        const mappedFarms = (Array.isArray(farmPayload) ? farmPayload : []).map((farm) => ({ ...farm, areaHa: farm.size_in_hectares, farmingCategory: farm.farming_category, status: farm.status === 'ACTIVE' ? 'Active' : 'Inactive', coopId: profile.cooperative_id || coop?.id, farmerId: id }));
+        const mappedFarms = (Array.isArray(farmPayload) ? farmPayload : []).map((farm) => ({ ...farm, areaHa: farm.size_in_hectares, farmingCategory: formatEnum(farm.farming_category, ''), status: farm.status === 'ACTIVE' ? 'Active' : 'Inactive', coopId: profile.cooperative_id || coop?.id, farmerId: id }));
         mappedFarms.forEach((farm) => { if (farm.id && !data.farms.some((existing) => existing.id === farm.id)) add('farms', farm); });
         setRemoteFarms(mappedFarms);
         setRemoteInvestments((Array.isArray(investmentPayload) ? investmentPayload : []).map((loan) => ({ ...loan, id: loan.loan_id, loanId: loan.loan_id, amount: Number(loan.loan_amount) || 0, repaymentAmount: Number(loan.repayment_amount) || 0, repaidAmount: 0, loanDate: loan.loan_date || '', dueDate: loan.due_date || '', status: loan.status || 'Pending' })));
@@ -139,7 +139,7 @@ export default function FarmerProfile() {
         </div>
         <dl className="coopa-facts">
           <div><dt>Phone number</dt><dd>{farmer.phone}</dd></div>
-          <div><dt>Farming category</dt><dd>{farmer.farmingCategory || farmer.cropType || '-'}</dd></div>
+          <div><dt>Farming category</dt><dd>{formatEnum(farmer.farmingCategory || farmer.cropType, '-')}</dd></div>
           <div><dt>Bank name</dt><dd>{farmer.bankName || '-'}</dd></div>
           <div><dt>Account number</dt><dd>{farmer.accountNumber || '-'}</dd></div>
           <div><dt>Date added</dt><dd>{formatDate(farmer.dateAdded)}</dd></div>
@@ -154,7 +154,7 @@ export default function FarmerProfile() {
               <div className="stack">
                 <InfoList compact items={[
                   ['Full name', farmer.name],
-                  ['Gender', farmer.gender || '-'],
+                  ['Gender', formatEnum(farmer.gender, '-')],
                   ['Phone number', farmer.phone],
                   ['Email address', farmer.email || '-'],
                   ['Date of birth', farmer.dob ? formatDateShort(farmer.dob) : '-'],

@@ -40,12 +40,13 @@ export function mapInvestorPackage(raw) {
   }));
   const tranches = list(raw.funding_plan).map((line, index) => ({
     id: line.id ?? `${raw.id}-funding-step-${index}`,
-    number: numberOr(line.number ?? line.sequence, index + 1),
-    name: line.name || line.title || line.category || `Funding step ${index + 1}`,
-    amount: numberOr(line.amount ?? line.cost),
+    number: numberOr(line.tranche_number ?? line.number ?? line.sequence, index + 1),
+    name: line.tranche || line.name || line.title || line.category || `Installment ${index + 1}`,
+    sharePercentage: numberOr(line.share_percentage ?? line.percentage, 0),
+    amount: numberOr(line.amount ?? line.amount_to_release ?? line.cost),
     purpose: line.purpose || line.description || line.item || '',
-    status: line.status || line.approval || 'Planned',
-    conditions: list(line.conditions || line.requirements).map((condition) => typeof condition === 'string' ? condition : condition?.description || condition?.name).filter(Boolean),
+    status: line.status || (line.passed ? 'Released' : (line.approval || 'Planned')),
+    conditions: list(line.released_after || line.conditions || line.requirements).map((condition) => typeof condition === 'string' ? condition : condition?.description || condition?.name).filter(Boolean),
   }));
   const inclusions = list(raw.whats_included).map((item, index) => typeof item === 'string'
     ? { item, amount: 0 }

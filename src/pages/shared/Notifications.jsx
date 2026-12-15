@@ -132,7 +132,7 @@ export default function Notifications() {
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(apiErrorMessage(payload, `Could not mark notifications as read (${response.status}).`));
       setItems((current) => current.map((item) => ({ ...item, read: true })));
-      setUnread(0); toast(payload?.message || 'All notifications marked as read');
+      setUnread(0); toast('All notifications marked as read.');
       window.dispatchEvent(new Event('notifications:changed'));
     } catch (actionError) { toast(actionError.message || 'Could not mark notifications as read.', 'error'); }
     finally { setMarkingAll(false); }

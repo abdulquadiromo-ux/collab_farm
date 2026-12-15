@@ -47,13 +47,13 @@ export default function CooperativeFundingInfo() {
       <PubHero
         eyebrow="For cooperatives"
         title="How cooperative funding works"
-        lead="Verified cooperatives present an approved budget to investors, receive funds in four stages and report evidence as farming moves forward. Nothing is released on request alone."
+        lead="Verified cooperatives present an approved budget to investors, receive funds in three stages (40%, 35%, and 25%) and report evidence as farming moves forward."
         theme="farmers"
         photo="explore-associations.jpg"
         actions={(
           <>
             <Link to={coopCta.to} className="btn btn--primary btn--lg">{coopCta.label}<ArrowRight size={18} /></Link>
-            <button type="button" className="btn btn--lg pub-btn-glass" onClick={() => document.getElementById('stages')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>See the four stages</button>
+            <button type="button" className="btn btn--lg pub-btn-glass" onClick={() => document.getElementById('stages')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>See the three stages</button>
           </>
         )}
       />
@@ -106,7 +106,7 @@ export default function CooperativeFundingInfo() {
         </div>
       </PubSection>
 
-      <PubSection id="stages" title="Funds arrive in four stages" sub="A tranche is one instalment of the approved budget. Each stage opens only after the one before it is released and its evidence is approved." tone="tint">
+      <PubSection id="stages" title="Funds arrive in three installments" sub="An installment is one stage of the approved budget (40% / 35% / 25%). Installment 1 releases on request after funding closes, and Installments 2 and 3 open only after milestone evidence is approved." tone="tint">
         <div className="pub-stagebox">
           <div className="pub-split" role="img" aria-label={tranchePlan.map((t) => `Stage ${t.number} ${t.name}: ${Math.round(t.share * 100)} percent`).join(', ')}>
             {tranchePlan.map((t) => <span key={t.number} className={`pub-split__seg pub-split__seg--${t.number}`} style={{ width: `${t.share * 100}%` }}>T{t.number}</span>)}

@@ -100,12 +100,12 @@ export const LIFECYCLE = [
   },
   {
     id: 'release', title: 'Staged release', icon: Layers,
-    plain: 'The budget is released in four stages, not all at once. Each stage opens only when the one before it is released and its evidence is approved.',
-    term: ['Tranche', 'One instalment of the approved budget. There are four, released one at a time.'],
+    plain: 'The budget is released in three installments (40%, 35%, and 25%), not all at once. Installment 1 releases on request after funding closes, and Installments 2 and 3 open only when the earlier stage is released and milestone evidence is approved.',
+    term: ['Installment', 'One instalment of the approved budget. There are three (40%, 35%, and 25%), released one at a time.'],
     roles: {
       investor: {
-        headline: 'You follow four stages from preparation to harvest.',
-        does: ['Follow each stage: preparation, planting, crop maintenance and harvest'],
+        headline: 'You follow three stages from preparation to harvest.',
+        does: ['Follow each stage: preparation & planting (40%), maintenance (35%), and harvest (25%)'],
         sees: ['Stage status: Locked, Pending Evidence, Under Review, Approved or Released', 'Who approved each release, and when'],
         guard: 'No stage is released on request alone. Payments above the approval limit need a second, different approver.',
       },
@@ -225,7 +225,7 @@ export const COOP_STEPS = [
   { title: 'Add farmers and farms', icon: Users, body: 'Register member farmers with their NIN and ID photo, and record farm locations and sizes in hectares for admin verification.' },
   { title: 'Create funding packages', icon: ClipboardCheck, body: 'Build Starter, Growth or Commercial packages across Crop Farming, Fishery, Mixed Farming, Livestock, Poultry or Custom categories.' },
   { title: 'Review admin offer terms', icon: FileSignature, body: 'If an administrator proposes edits to ROI or cooperative share, review the side-by-side comparison modal and accept or decline the offer.' },
-  { title: 'Request milestone tranches', icon: Layers, body: 'Request the initial tranche and upload milestone evidence for subsequent staged disbursements to your verified payout account.' },
+  { title: 'Request milestone installments', icon: Layers, body: 'Request the initial installment and upload milestone evidence for subsequent staged disbursements to your verified payout account.' },
   { title: 'Upload field evidence', icon: Camera, body: 'Submit receipts, invoices and milestone progress documentation so reviewers can verify farming activity at each stage.' },
   { title: 'Report settlements and exports', icon: BarChart3, body: 'Submit harvest settlement returns for investor distribution and export unified PDF or Excel analytics reports at any time.' },
 ];
@@ -259,7 +259,7 @@ export const INVESTOR_STEPS = [
   { title: 'Fund your Paystack wallet', body: 'Deposit funds via Paystack, verify deposits instantly, and resolve Nigerian bank accounts for withdrawals.', icon: Wallet },
   { title: 'Browse approved packages', body: 'Explore verified cooperatives, privacy-safe farmer profiles, package budgets, tenures and expected return terms.', icon: Search },
   { title: 'Accept agreement and invest', body: 'Review and accept the mandatory Investment Agreement and Risk Disclosures modal before confirming each investment.', icon: FileSignature },
-  { title: 'Track tranches and reports', body: 'Follow milestone disbursements, settlement payouts, agreement history, and export PDF or Excel portfolio analytics.', icon: BarChart3 },
+  { title: 'Track installments and reports', body: 'Follow milestone disbursements, settlement payouts, agreement history, and export PDF or Excel portfolio analytics.', icon: BarChart3 },
 ];
 
 export const INVESTOR_CAN_SEE = [
@@ -387,12 +387,12 @@ export const VERIFY_CARDS = [
   { icon: ShieldCheck, title: 'Cooperative & Investor KYC', body: 'Administrators verify cooperative registration certificates, proof of address, payout accounts, and individual or investment group KYC records.' },
   { icon: UserCheck, title: 'Farmer NIN & Farm Directory', body: 'Cooperatives register member farmers with NIN and ID documents alongside farm locations and hectare sizes for administrator verification.' },
   { icon: FileSignature, title: 'Package & Offer Governance', body: 'Reviewers inspect budgets and tenures, propose ROI or share adjustments where needed, and record versioned pre-investment agreements.' },
-  { icon: Layers, title: 'Milestone-Gated Payouts', body: 'Tranches move through milestone evidence checks and Paystack payout verification before funds reach cooperatives or return to investors.' },
+  { icon: Layers, title: 'Milestone-Gated Payouts', body: 'Installments move through milestone evidence checks and Paystack payout verification before funds reach cooperatives or return to investors.' },
 ];
 
 export const WHY_CARDS = [
   { icon: FileSignature, title: 'Mandatory Pre-Investment Agreements', body: 'Every investment requires explicit acceptance of package terms and risk disclosures, stored with versioned audit history and linked investment records.', tone: 'green' },
-  { icon: Wallet, title: 'Paystack Wallet & Staged Tranches', body: 'Fund investor wallets, resolve Nigerian bank accounts for withdrawals, and track milestone-gated tranche disbursements and settlement payouts.', tone: 'gold' },
+  { icon: Wallet, title: 'Paystack Wallet & Staged Installments', body: 'Fund investor wallets, resolve Nigerian bank accounts for withdrawals, and track milestone-gated installment disbursements and settlement payouts.', tone: 'gold' },
   { icon: BarChart3, title: 'Unified Analytics & AI Support', body: 'Monitor role-tailored performance dashboards with 7, 30 and 90-day filters, PDF and Excel exports, complaint tracking and an AI assistant.', tone: 'green' },
 ];
 
@@ -400,7 +400,7 @@ export const HERO_FEATURES = [
   { icon: ShieldCheck, label: 'KYC & NIN Verification' },
   { icon: Wallet, label: 'Paystack Wallet & Payouts' },
   { icon: FileSignature, label: 'Pre-Investment Agreements' },
-  { icon: Layers, label: 'Milestone Tranches' },
+  { icon: Layers, label: 'Milestone Installments' },
   { icon: BarChart3, label: 'PDF & Excel Analytics' },
 ];
 

@@ -79,7 +79,7 @@ export const WIZARD_STEPS = [
 ];
 
 export const GLOSSARY = {
-  tranche: { term: 'Tranche', text: 'One stage of the money. Funds are released tranche by tranche, only after evidence for the earlier stage is approved.' },
+  tranche: { term: 'Installment', text: 'One stage of the money. Funds are released installment by installment, only after evidence for the earlier stage is approved.' },
   reconciliation: { term: 'Reconciliation', text: 'Checking that the budget items add up exactly to the package amount, so every naira is accounted for.' },
   commitment: { term: 'Commitment', text: 'A promise to invest. It is not money received. Only amounts confirmed by the regulated financial partner count as received.' },
   roi: { term: 'ROI (return on investment)', text: 'The extra money investors might get back on top of what they put in. It is an estimate, never a promise.' },

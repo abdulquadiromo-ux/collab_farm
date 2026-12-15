@@ -21,7 +21,7 @@ export default function Home() {
         <div className="container hero__content">
           <span className="pub-chip-hero"><BadgeCheck size={18} aria-hidden="true" />VERIFIED AGRICULTURAL FINANCE</span>
           <h1 id="home-title">Connecting Cooperatives, Farmers and Investors With Full Financial Visibility</h1>
-          <p>CollabFarm unites KYC-verified cooperatives, NIN-checked farmer directories, structured funding packages, Paystack wallets, pre-investment risk agreements, milestone-gated tranche releases and role-based analytics in one platform.</p>
+          <p>CollabFarm unites KYC-verified cooperatives, NIN-checked farmer directories, structured funding packages, Paystack wallets, pre-investment risk agreements, milestone-gated installment releases and role-based analytics in one platform.</p>
           <div className="pub-hero__actions">
             {signedIn ? (
               <>
@@ -81,11 +81,11 @@ export default function Home() {
             <PhotoFill name="explore-investors.jpg" theme="field" position="58% 14%" />
             <div className="pub-bento__investors-body">
               <h3 id="bento-i-h">Individual &amp; Group Investors</h3>
-              <p id="bento-i-p">Onboard as an individual or investment group, fund your Paystack wallet, accept pre-investment risk agreements, and track tranches and settlements.</p>
+              <p id="bento-i-p">Onboard as an individual or investment group, fund your Paystack wallet, accept pre-investment risk agreements, and track installments and settlements.</p>
               <ul className="pub-bento__list" aria-hidden="true">
                 <li>Paystack wallet</li>
                 <li>Risk agreements</li>
-                <li>Tranche tracking</li>
+                <li>Installment tracking</li>
                 <li>PDF/Excel reports</li>
               </ul>
             </div>
@@ -148,7 +148,7 @@ export default function Home() {
 
       <CtaBand
         title="Ready to Fund or Farm With Full Visibility?"
-        text="Join verified cooperatives and individual or group investors managing packages, agreements, milestone tranches and analytics in one place."
+        text="Join verified cooperatives and individual or group investors managing packages, agreements, milestone installments and analytics in one place."
         note="Investing carries risk. Returns are never guaranteed."
         photo="cta-field.jpg"
         theme="field"

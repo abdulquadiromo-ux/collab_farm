@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Progress, StatusPill, Stepper } from '../ui/index.js';
 import { chainIndex, trancheShort } from './helpers.js';
 
-// rows: [{ pkg, tranches, milestones }]. One row per package: milestones approved of total, then the T1 to T4 chain.
+// rows: [{ pkg, tranches, milestones }]. One row per package: milestones approved of total, then the T1 to T3 chain.
 export default function PackageProgressList({ rows }) {
   return (
     <ul className="coopc-pp-list">
@@ -21,12 +21,12 @@ export default function PackageProgressList({ rows }) {
               <div className="cell-sub" style={{ margin: '6px 0 8px' }}>
                 {total
                   ? `${approved} of ${total} milestones approved`
-                  : allReleased ? 'All tranches released. No open milestones.' : 'No milestones set yet. They start once the package is funded.'}
+                  : allReleased ? 'All installments released. No open milestones.' : 'No milestones set yet. They start once the package is funded.'}
               </div>
               {total > 0 && <Progress value={pct} label={`${pkg.name} milestones approved`} />}
             </div>
             <div>
-              <div className="caption muted" style={{ marginBottom: 8 }}>Tranche chain (each stage opens after the one before it is released)</div>
+              <div className="caption muted" style={{ marginBottom: 8 }}>Installment chain (each stage opens after the one before it is released)</div>
               {tranches.length > 0 ? (
                 <>
                   <Stepper steps={tranches.map(trancheShort)} current={chainIndex(tranches)} />
@@ -37,7 +37,7 @@ export default function PackageProgressList({ rows }) {
                   </div>
                 </>
               ) : (
-                <span className="muted small">No tranches yet.</span>
+                <span className="muted small">No installments yet.</span>
               )}
             </div>
           </li>

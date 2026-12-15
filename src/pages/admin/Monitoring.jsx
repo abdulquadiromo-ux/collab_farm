@@ -49,7 +49,7 @@ export default function Monitoring() {
         </div>
       ),
     },
-    { key: 'tranches', header: 'Tranches', render: (p) => <TrancheChain tranches={p.m.tranches} /> },
+    { key: 'tranches', header: 'Installments', render: (p) => <TrancheChain tranches={p.m.tranches} /> },
     {
       key: 'ms', header: 'Milestones', sortable: true, sortValue: (p) => p.m.overdueMs.length, render: (p) => {
         const done = p.m.milestones.filter((x) => x.status === 'Approved').length;

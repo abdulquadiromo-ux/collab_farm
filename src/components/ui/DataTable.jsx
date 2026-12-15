@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, ArrowUpDown, SearchX } from 'lucide-react';
 import { SearchInput, FilterSelect } from './Form.jsx';
 import { EmptyState, Skeleton } from './Card.jsx';
-import { cx } from '../../utils/format.js';
+import { cx, formatDisplayText } from '../../utils/format.js';
 
 export function Pagination({ page, pages, onPage }) {
   if (pages <= 1) return null;
@@ -121,7 +121,7 @@ export function DataTable({
                   <tr key={k} className={cx(onRowClick && 'clickable')} onClick={onRowClick ? () => onRowClick(r) : undefined}>
                     {columns.map((c) => (
                       <td key={c.key} style={{ textAlign: c.align || 'left' }} className={c.className}>
-                        {c.render ? c.render(r) : r[c.key]}
+                        {c.render ? c.render(r) : formatDisplayText(r[c.key])}
                       </td>
                     ))}
                   </tr>

@@ -53,16 +53,16 @@ export default function Login() {
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
-        const detail = typeof payload?.detail === 'string'
-          ? payload.detail
-          : Array.isArray(payload?.detail) ? payload.detail.map((item) => item.msg).join(' ') : '';
         const credentialsRejected = [400, 401, 403].includes(response.status);
-        setRequestError(detail || (credentialsRejected ? 'Incorrect email or password. Check your details and try again.' : `Login failed (${response.status}). Please try again.`));
+        const fallback = credentialsRejected
+          ? 'The email address or password you entered is incorrect. Please try again.'
+          : 'Could not sign you in right now. Please try again.';
+        setRequestError(apiErrorMessage(payload, fallback, response.status));
         return;
       }
 
       const token = payload?.access_token || payload?.data?.access_token || payload?.tokens?.access_token || payload?.data?.tokens?.access_token;
-      if (!token) { setRequestError('The login response did not include an access token.'); return; }
+      if (!token) { setRequestError('We could not complete your sign-in. Please try again.'); return; }
       const refreshToken = payload?.refresh_token || payload?.data?.refresh_token || payload?.tokens?.refresh_token || payload?.data?.tokens?.refresh_token || null;
       const cachedAccount = data.users.find((item) => item.email?.trim().toLowerCase() === form.username.trim().toLowerCase());
       let account = accountFromAuthResponse(payload, token, form.username.trim(), cachedAccount || {});
@@ -75,13 +75,13 @@ export default function Login() {
           const hydrated = accountFromAuthResponse(profilePayload, token, form.username.trim(), account || cachedAccount || {});
           if (hydrated) account = hydrated;
         } else if (!account) {
-          throw new Error(apiErrorMessage(profilePayload, `Login succeeded, but your account profile could not be loaded (${profileResponse.status}).`));
+          throw new Error(apiErrorMessage(profilePayload, 'We signed you in, but could not load your profile. Please try again.', profileResponse.status));
         }
       } catch (profileErr) {
         if (!account) throw profileErr;
       }
       if (!account) {
-        setRequestError('Login succeeded, but your profile did not include an account role. Please contact support.');
+        setRequestError('Your account setup is incomplete. Please contact support for help.');
         return;
       }
       authenticate(account, token, refreshToken);

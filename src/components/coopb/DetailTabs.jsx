@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, AlertCircle, ArrowRight, FileSignature } from 'lucide-react';
 import { Card, CardHeader, InfoList, Checklist, StatusPill, EmptyState, DataTable, LinkButton, Banner, Avatar } from '../ui/index.js';
 import { useApp } from '../../context/AppContext.jsx';
-import { formatNaira, formatDate, formatDateTime, percent } from '../../utils/format.js';
+import { formatNaira, formatDate, formatDateTime, formatEnum, percent } from '../../utils/format.js';
 import { budgetReconciles, canReleaseTranche } from '../../utils/rules.js';
 import { EDITABLE_STATUSES } from './constants.jsx';
 import { PlainTerms, ReconPanel } from './Common.jsx';
@@ -73,14 +73,14 @@ export function FarmersTab({ pkg }) {
     const cached = data.farmers.find((farmer) => farmer.id === id);
     return cached ? { ...cached, allocatedAmount: record.allocatedAmount ?? record.allocated_amount ?? cached.allocatedAmount } : {
       id, name: record.full_name || record.farmer_name || [record.first_name, record.last_name].filter(Boolean).join(' ') || 'Farmer',
-      farmingCategory: record.farming_category || record.crop_type || '', allocatedAmount: record.allocatedAmount ?? record.allocated_amount ?? 0,
+      farmingCategory: formatEnum(record.farming_category || record.crop_type, ''), allocatedAmount: record.allocatedAmount ?? record.allocated_amount ?? 0,
       status: record.verification_status || 'Pending', agreementStatus: record.agreement_status || 'Not Signed',
     };
   });
   const farmers = assigned.length ? assigned : data.farmers.filter((f) => f.allocationPackageId === pkg.id);
   const columns = [
     { key: 'name', header: 'Farmer', render: (f) => <span className="strong">{f.name}</span> },
-    { key: 'cropType', header: 'Crop or activity', render: (f) => f.farmingCategory || f.cropType || '-' },
+    { key: 'cropType', header: 'Crop or activity', render: (f) => formatEnum(f.farmingCategory || f.cropType, '-') },
     { key: 'allocatedAmount', header: 'Allocated amount', render: (f) => <span className="nowrap">{formatNaira(f.allocatedAmount || 0)}</span> },
     { key: 'agreementStatus', header: 'Agreement', render: (f) => <StatusPill>{f.agreementStatus || 'Not Signed'}</StatusPill> },
     { key: 'status', header: 'Verification', render: (f) => <StatusPill>{f.status || 'Pending'}</StatusPill> },
@@ -191,7 +191,7 @@ export function TranchesTab({ pkg, agreements }) {
       id: t.id || `${pkg.id}-api-plan-${index + 1}`,
       packageId: pkg.id,
       number: t.number ?? index + 1,
-      name: t.tranche || t.name || `Tranche ${index + 1}`,
+      name: t.tranche || t.name || `Installment ${index + 1}`,
       purpose: t.description || t.purpose || '',
       conditions: Array.isArray(t.released_after) ? t.released_after : (Array.isArray(t.conditions) ? t.conditions : []),
       amount: Number(t.amount) || 0,
@@ -207,7 +207,7 @@ export function TranchesTab({ pkg, agreements }) {
     <div className="stack-lg">
       {projected && (
         <Banner tone="info" title="Projected stages">
-          These are the four stages your package will follow. The tranche records are created when the package is approved. Amounts follow the platform shares and update if you change the package amount.
+          These are the three installments your package will follow. The installment records are created when the package is approved. Amounts follow the platform shares and update if you change the package amount.
         </Banner>
       )}
       <PlainTerms terms={['tranche']} />
@@ -220,15 +220,15 @@ export function TranchesTab({ pkg, agreements }) {
           if (t.status !== 'Released') {
             if (projected) missing.push('Created after the package is approved.');
             else {
-              if (!rule.prevOk) missing.push(`Tranche ${t.number - 1} has not been released yet.`);
-              if (!ms.length) missing.push('No milestone is linked to this tranche yet.');
+              if (!rule.prevOk) missing.push(`Installment ${t.number - 1} has not been released yet.`);
+              if (!ms.length) missing.push('No milestone is linked to this installment yet.');
               else if (!rule.evidenceOk) missing.push(`${approved} of ${ms.length} milestone${ms.length === 1 ? '' : 's'} approved. Evidence must be approved by a reviewer.`);
               if (idx === nextIdx && agreements.missing.length) missing.push(`Mandatory agreement missing: ${agreements.missing.map((m) => `Agreement ${m.key}`).join(' and ')}. See the Agreements tab.`);
             }
           }
           const ready = !projected && t.status !== 'Released' && rule.allowed && !(idx === nextIdx && agreements.missing.length);
           return (
-            <article key={t.id} className="coopb-tranche" aria-label={`Tranche ${t.number}`}>
+            <article key={t.id} className="coopb-tranche" aria-label={`Installment ${t.number}`}>
               <div className="stack-sm">
                 <div className="row" style={{ alignItems: 'flex-start' }}>
                   <span className="coopb-tranche__no">T{t.number}</span>

@@ -18,7 +18,7 @@ const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'farmers', label: 'Farmers' },
   { id: 'funding', label: 'Investors' },
-  { id: 'tranches', label: 'Tranches' },
+  { id: 'tranches', label: 'Installments' },
 ];
 
 export default function FundingDetail() {

@@ -104,8 +104,8 @@ const FIELD_LABELS = {
   farming_cycle: 'Farming cycle',
   farmingCycle: 'Farming cycle',
   season: 'Farming cycle',
-  current_tranche: 'Current tranche',
-  currentTranche: 'Current tranche',
+  current_tranche: 'Current installment',
+  currentTranche: 'Current installment',
   start_date: 'Start date',
   startDate: 'Start date',
   end_date: 'End date',
@@ -384,7 +384,7 @@ export function formatPackageValue(value, field = '') {
 
   const numeric = toNumeric(value, field);
   if (numeric !== null) {
-    if (/tranche/i.test(field)) return `Tranche ${numeric}`;
+    if (/tranche/i.test(field)) return `Installment ${numeric}`;
     if (/tenure|months/i.test(field)) return `${formatNumberDisplay(numeric)} ${numeric === 1 ? 'month' : 'months'}`;
     if (/(percent|pct|roi|share|return_min|return_max|return_low|return_high|progress|rate)/i.test(field)
       && !/(amount|date|structure|description|output)/i.test(field)) {
@@ -534,7 +534,7 @@ function buildOverviewRows(record) {
   if (cycle) push('Farming cycle', cycle, 'farming_cycle');
 
   const tranche = firstPresent(record, ['current_tranche', 'currentTranche']);
-  if (tranche != null) push('Current tranche', tranche, 'current_tranche');
+  if (tranche != null) push('Current installment', tranche, 'current_tranche');
 
   const startDate = firstPresent(record, ['start_date', 'startDate']);
   if (startDate) push('Start date', startDate, 'start_date');
@@ -736,7 +736,7 @@ export default function PackageDetails({
       )}
 
       {fundingPlanItems.length > 0 && (
-        <PackageSection title="Funding plan" rows={buildItemListRows(fundingPlanItems, 'Tranche')} />
+        <PackageSection title="Funding plan" rows={buildItemListRows(fundingPlanItems, 'Installment')} />
       )}
 
       {farmerItems.length > 0 && (

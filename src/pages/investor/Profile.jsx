@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Avatar, Button, Card, CardHeader, EmptyState, PageHeader, PageSkeleton, StatusPill } from '../../components/ui/index.js';
 import { useApp } from '../../context/AppContext.jsx';
 import { API_BASE_URL, apiErrorMessage } from '../../utils/api.js';
+import { formatDisplayText, formatEnum } from '../../utils/format.js';
 import '../../styles/pages/inv.css';
 
 const Row = ({ label, children }) => (
-  <div className="info-row"><dt>{label}</dt><dd>{children || 'Not provided'}</dd></div>
+  <div className="info-row"><dt>{label}</dt><dd>{children ? formatDisplayText(children) : 'Not provided'}</dd></div>
 );
 
 export default function Profile() {
@@ -65,7 +66,7 @@ export default function Profile() {
             <Avatar name={fullName} size="lg" />
             <div style={{ minWidth: 0 }}>
               <h2 className="card__title" style={{ margin: 0 }}>{fullName}</h2>
-              <div className="muted">{profile.investor_type || 'Investor'}</div>
+              <div className="muted">{formatEnum(profile.investor_type, 'Investor')}</div>
             </div>
           </div>
           <StatusPill tone={approved ? 'green' : undefined}>{verification}</StatusPill>
@@ -79,8 +80,8 @@ export default function Profile() {
           <Row label="Last Name">{profile.last_name}</Row>
           <Row label="Email Address">{profile.email}</Row>
           <Row label="Phone Number">{profile.phone_number}</Row>
-          <Row label="Investor Type">{profile.investor_type}</Row>
-          <Row label="Role">{profile.role}</Row>
+          <Row label="Investor Type">{formatEnum(profile.investor_type, 'Not provided')}</Row>
+          <Row label="Role">{formatEnum(profile.role, 'Not provided')}</Row>
         </dl>
       </Card>
 

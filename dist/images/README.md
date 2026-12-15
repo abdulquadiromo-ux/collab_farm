@@ -1,4 +1,4 @@
-# Image slots
+# Local photography
 
 Public photography stored in `public/images` and rendered via `src/components/common/Photo.jsx`.
 

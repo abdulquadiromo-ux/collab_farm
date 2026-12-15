@@ -346,7 +346,7 @@ export default function AuditLog() {
       });
       setGenResult(res || {});
       const created = Number(res?.generated_count ?? 0);
-      toast(res?.message || `Audit log scan complete. ${formatNumber(created)} new entries generated.`, 'success');
+      toast(`Audit log scan complete. ${formatNumber(created)} new ${created === 1 ? 'entry' : 'entries'} added.`, 'success');
       setPage(1);
       setReloadTick((n) => n + 1);
     } catch (err) {
@@ -780,7 +780,7 @@ export default function AuditLog() {
               <div className="shr-audit-genresult">
                 <div className="row" style={{ gap: 8 }}>
                   <CheckCircle2 size={18} color="var(--green-600)" />
-                  <strong>{genResult.message || 'Audit log generation completed'}</strong>
+                  <strong>Audit log scan completed</strong>
                 </div>
                 <div className="shr-audit-genstats">
                   <div>

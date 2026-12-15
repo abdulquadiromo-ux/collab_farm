@@ -523,7 +523,7 @@ export default function Disbursements() {
               tranche_name: groupRows[0]?.trancheName || '',
               tranche_amount: groupRows.reduce((s, r) => s + r.amount, 0),
             };
-            const errMsg = apiErrorMessage(disbursePayload, `Could not disburse this milestone tranche (${disburseRes.status}).`);
+            const errMsg = apiErrorMessage(disbursePayload, `Could not disburse this milestone installment (${disburseRes.status}).`);
             setActionBlockedMilestone(milestoneObj);
             if (previewData) {
               setSelectedPkgKey(null);
@@ -572,11 +572,11 @@ export default function Disbursements() {
           }
         }
         if (nextStatus === 'DISBURSED' && ['PENDING', 'REVIEWING'].includes(effectiveStatus)) {
-          const reason = payload?.message || payload?.detail;
           throw new Error(
-            reason
-              ? `${cleanBackendText(reason)} (disbursement status remained ${formatPackageStatus(effectiveStatus)}).`
-              : `The server returned 200 OK for PATCH /disbursements/${row.id}/status, but the disbursement stayed ${formatPackageStatus(effectiveStatus)} and funds were not disbursed. Check the backend disbursement/milestone payout state.`,
+            apiErrorMessage(
+              payload,
+              'This disbursement could not be completed yet. Check that the milestone is approved and the wallet has enough funds, then try again.',
+            ),
           );
         }
       }
@@ -646,7 +646,7 @@ export default function Disbursements() {
       const payloadStatus = String(payload?.status || '').trim().toLowerCase();
       const transferStatus = String(payload?.transfer_status || '').trim().toLowerCase();
       if (!response.ok || ['failed', 'error', 'rejected'].includes(payloadStatus) || transferStatus === 'failed') {
-        throw new Error(apiErrorMessage(payload, 'Could not disburse this tranche.'));
+        throw new Error(apiErrorMessage(payload, 'Could not disburse this installment.'));
       }
       setPayoutMilestone(null);
       setPayoutPreview(null);
@@ -655,7 +655,7 @@ export default function Disbursements() {
       setReloadKey((key) => key + 1);
       toast(`Disbursement sent${payload.paystack_reference ? ` (${payload.paystack_reference})` : ''}.`);
     } catch (error) {
-      setPayoutError(error.message || 'Could not disburse this tranche.');
+      setPayoutError(error.message || 'Could not disburse this installment.');
     } finally {
       setPayoutBusy(false);
     }
@@ -690,7 +690,7 @@ export default function Disbursements() {
     },
     {
       key: 'tranchePrimaryLabel',
-      header: 'Tranche',
+      header: 'Installment',
       render: (group) => (
         <div>
           <div className="strong">{group.tranchePrimaryLabel}</div>
@@ -802,7 +802,7 @@ export default function Disbursements() {
     <div className="page adma-page">
       <PageHeader
         title="Disbursements"
-        subtitle="Track the disbursement wallet and approve total package disbursements. Open any package to view individual tranche and farmer transactions."
+        subtitle="Track the disbursement wallet and approve total package disbursements. Open any package to view individual installment and farmer transactions."
       />
 
       <AdminDisbursementWallet refreshKey={reloadKey}>
@@ -810,7 +810,7 @@ export default function Disbursements() {
         <Card>
           <CardHeader
             title={`Approved milestones ready for payout (${readyMilestones.length})`}
-            subtitle="Approve and send tranche payouts directly from the disbursement wallet."
+            subtitle="Approve and send installment payouts directly from the disbursement wallet."
           />
           <DataTable
             rows={readyMilestones}
@@ -836,8 +836,8 @@ export default function Disbursements() {
               },
               {
                 key: 'tranche',
-                header: 'Tranche',
-                render: (item) => [item.tranche_number != null ? `Tranche ${item.tranche_number}` : '', cleanBackendText(item.tranche_name)].filter(Boolean).join(' · ') || '—',
+                header: 'Installment',
+                render: (item) => [item.tranche_number != null ? `Installment ${item.tranche_number}` : '', cleanBackendText(item.tranche_name)].filter(Boolean).join(' · ') || '—',
               },
               {
                 key: 'tranche_amount',
@@ -863,7 +863,7 @@ export default function Disbursements() {
       <Card>
         <CardHeader
           title="Disbursement approvals"
-          subtitle="Total disbursement per package. Click View to inspect individual tranche and farmer transactions. Next tranches appear once their milestone is submitted and can only be approved after milestone approval."
+          subtitle="Total disbursement per package. Click View to inspect individual installment and farmer transactions. Next installments appear once their milestone is submitted and can only be approved after milestone approval."
         />
         {listError && (
           <Banner tone="danger" title="Disbursements unavailable">
@@ -925,7 +925,7 @@ export default function Disbursements() {
           pageSize={PAGE_SIZE}
           totalLabel="packages"
           emptyTitle="No disbursements ready to show"
-          emptyText={search || statusFilter || packageType ? 'Try clearing your search or filters.' : 'Disbursements will appear here once tranches are requested or milestones are submitted.'}
+          emptyText={search || statusFilter || packageType ? 'Try clearing your search or filters.' : 'Disbursements will appear here once installments are requested or milestones are submitted.'}
           onRowClick={(group) => {
             setActionError('');
             setActionBlockedMilestone(null);
@@ -985,8 +985,8 @@ export default function Disbursements() {
               </Banner>
             )}
             {selectedGroup.blockedMilestoneRow?.linkedMilestone && (
-              <Banner tone="warn" title="Milestone approval required for pending tranche">
-                One or more next-tranche disbursements cannot be approved until the submitted milestone is reviewed and approved.{' '}
+              <Banner tone="warn" title="Milestone approval required for pending installment">
+                One or more next-installment disbursements cannot be approved until the submitted milestone is reviewed and approved.{' '}
                 <Link to={`/admin/milestones/${selectedGroup.blockedMilestoneRow.linkedMilestone.id}`} className="strong">
                   Review milestone
                 </Link>
@@ -999,7 +999,7 @@ export default function Disbursements() {
                 items={[
                   ['Package', selectedGroup.pkgName],
                   ...(selectedGroup.pkgCategory ? [['Category', formatCategory(selectedGroup.pkgCategory)]] : []),
-                  ['Tranche', <strong key="tr">{selectedGroup.trancheSummaryText}</strong>],
+                  ['Installment', <strong key="tr">{selectedGroup.trancheSummaryText}</strong>],
                   ['Status', <StatusPill key="st">{formatPackageStatus(selectedGroup.status)}</StatusPill>],
                   ['Total disbursement amount', <strong key="tot">{formatNaira(selectedGroup.totalAmount)}</strong>],
                   ['Amount disbursed', formatNaira(selectedGroup.disbursedAmount)],
@@ -1011,15 +1011,15 @@ export default function Disbursements() {
             </section>
 
             <section className="stack-sm">
-              <h3 className="adma-minor">Per-farmer tranche payouts ({selectedGroup.displayTransactions.length})</h3>
+              <h3 className="adma-minor">Per-farmer installment payouts ({selectedGroup.displayTransactions.length})</h3>
               <div className="table-wrap" style={{ border: '1px solid var(--grey-200)', borderRadius: 10, background: 'var(--white)' }}>
                 <table className="data-table">
                   <thead>
                     <tr>
                       <th>Farmer</th>
-                      <th>Tranche</th>
+                      <th>Installment</th>
                       <th>Reference &amp; date</th>
-                      <th style={{ textAlign: 'right' }}>Tranche amount</th>
+                      <th style={{ textAlign: 'right' }}>Installment amount</th>
                       <th>Status</th>
                     </tr>
                   </thead>
@@ -1073,7 +1073,7 @@ export default function Disbursements() {
         open={Boolean(payoutMilestone)}
         wide
         onClose={() => !payoutBusy && setPayoutMilestone(null)}
-        title="Approve &amp; disburse tranche payout"
+        title="Approve &amp; disburse installment payout"
         footer={(
           <>
             <Button variant="outline" disabled={payoutBusy} onClick={() => setPayoutMilestone(null)}>Cancel</Button>
@@ -1093,7 +1093,7 @@ export default function Disbursements() {
                 items={[
                   ['Cooperative', cleanBackendText(previewPayout.cooperative_name || payoutMilestone?.cooperative_name) || 'Not provided'],
                   ['Package', cleanBackendText(payoutPreview.package_title || payoutMilestone?.package_title) || 'Not provided'],
-                  ['Tranche', cleanBackendText(previewPayout.tranche_name || payoutMilestone?.tranche_name) || 'Not provided'],
+                  ['Installment', cleanBackendText(previewPayout.tranche_name || payoutMilestone?.tranche_name) || 'Not provided'],
                   ['Amount', formatNaira(previewPayout.tranche_amount ?? payoutMilestone?.tranche_amount)],
                   ['Account name', cleanBackendText(previewPayout.account_name) || 'Not provided'],
                   ['Bank', cleanBackendText(previewPayout.bank_name) || 'Not provided'],

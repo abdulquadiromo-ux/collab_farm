@@ -217,7 +217,7 @@ export default function AdminDisbursementWallet({ refreshKey = 0, children = nul
           pageSize={20}
           totalLabel="transactions"
           emptyTitle="No wallet transactions"
-          emptyText="Investor deposits and approved tranche payouts will appear here."
+          emptyText="Investor deposits and approved installment payouts will appear here."
           onRowClick={setSelectedGroup}
         />
         <div className="pagination-bar">

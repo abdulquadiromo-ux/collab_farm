@@ -133,12 +133,12 @@ export default function ProjectMonitor() {
       <div className="admb-main">
         <div className="admb-col">
           <Card>
-            <div className="admb-head"><div><h2 className="admb-card-title">Tranches and milestones</h2><p className="admb-card-sub">Money is released in stages, and only after the evidence for each stage is approved.</p></div><TrancheChain tranches={m.tranches} /></div>
+            <div className="admb-head"><div><h2 className="admb-card-title">Installments and milestones</h2><p className="admb-card-sub">Money is released in stages, and only after the evidence for each stage is approved.</p></div><TrancheChain tranches={m.tranches} /></div>
             <div className="admb-scroll">
               <table className="admb-mini-table">
-                <thead><tr><th>Tranche</th><th>Amount</th><th>Status</th><th>Milestones</th></tr></thead>
+                <thead><tr><th>Installment</th><th>Amount</th><th>Status</th><th>Milestones</th></tr></thead>
                 <tbody>
-                  {m.tranches.length === 0 && <tr><td colSpan={4} className="muted">No tranche plan yet. It is set when the project is approved.</td></tr>}
+                  {m.tranches.length === 0 && <tr><td colSpan={4} className="muted">No installment plan yet. It is set when the project is approved.</td></tr>}
                   {m.tranches.map((t) => (
                     <tr key={t.id}>
                       <td><strong>T{t.number} {t.name}</strong></td>

@@ -105,7 +105,7 @@ export default function MilestoneDetail() {
     });
     if (tranche && !['Released', 'Approved', 'Under Review'].includes(tranche.status)) {
       update('tranches', tranche.id, { status: 'Under Review' }, {
-        action: 'Tranche evidence submitted', entityType: 'Tranche',
+        action: 'Installment evidence submitted', entityType: 'Installment',
         summary: `${trancheShort(tranche)} status ${tranche.status} to Under Review. Not released: release still needs admin approval.`,
         reason: ms.title,
       });
@@ -162,19 +162,19 @@ export default function MilestoneDetail() {
       )}
       {ms.status === 'Approved' && (
         <Banner tone="success" title="Approved by a reviewer">
-          Approval of a milestone does not pay anything by itself. The tranche is released only after a separate payment approval.
+          Approval of a milestone does not pay anything by itself. The installment is released only after a separate payment approval.
         </Banner>
       )}
       {tranche?.status === 'Locked' && !locked && (
         <Banner tone="info" title={`${trancheShort(tranche)} is locked for now`}>
-          {prev ? `Tranche ${prev.number} is ${prev.status}.` : ''} You can prepare and submit evidence now. The tranche still cannot be released until the earlier tranche is released and this milestone is approved.
+          {prev ? `Installment ${prev.number} is ${prev.status}.` : ''} You can prepare and submit evidence now. The installment still cannot be released until the earlier installment is released and this milestone is approved.
         </Banner>
       )}
 
       <div className="grid-main">
         <div className="stack-lg">
           <Card>
-            <CardHeader title={`Evidence (${evidence.length})`} subtitle="Files that show this milestone is done. A reviewer checks them before the next tranche can open." />
+            <CardHeader title={`Evidence (${evidence.length})`} subtitle="Files that show this milestone is done. A reviewer checks them before the next installment can open." />
             {evidence.length > 0 ? (
               <EvidenceList items={evidence} fallbackBy={ms.submittedBy} fallbackDate={ms.submittedAt} />
             ) : (
@@ -223,7 +223,7 @@ export default function MilestoneDetail() {
               <div className="coopc-submit-bar">
                 <div>
                   <div className="strong">{returned ? 'Ready to resubmit?' : 'Ready for the reviewer?'}</div>
-                  <p className="small muted">Submitting sets this milestone and its tranche to Under Review. It does not release money.</p>
+                  <p className="small muted">Submitting sets this milestone and its installment to Under Review. It does not release money.</p>
                   {submitError && <p className="field__error" role="alert" style={{ marginTop: 6 }}>{submitError}</p>}
                 </div>
                 <Button onClick={askSubmit}><Send size={16} />{returned ? 'Resubmit for review' : 'Submit for review'}</Button>
@@ -234,7 +234,7 @@ export default function MilestoneDetail() {
 
         <div className="stack-lg">
           <Card>
-            <CardHeader title="What this tranche needs" subtitle="A tranche is one stage of the funding. It opens only when these are met." />
+            <CardHeader title="What this installment needs" subtitle="An installment is one stage of the funding. It opens only when these are met." />
             {tranche ? (
               <div className="stack">
                 <div className="row between">
@@ -250,7 +250,7 @@ export default function MilestoneDetail() {
                 </ul>
                 <div className="coopc-gate">
                   <div className="coopc-gate__row">
-                    <span>{prev ? `Tranche ${prev.number} released` : 'First tranche (nothing before it)'}</span>
+                    <span>{prev ? `Installment ${prev.number} released` : 'First installment (nothing before it)'}</span>
                     <span className="row" style={{ gap: 6 }}>{check.prevOk ? <CircleCheck size={18} color="var(--green-600)" /> : <Circle size={18} color="var(--grey-600)" />}<span>{check.prevOk ? 'Yes' : 'Not yet'}</span></span>
                   </div>
                   <div className="coopc-gate__row">
@@ -258,10 +258,10 @@ export default function MilestoneDetail() {
                     <span className="row" style={{ gap: 6 }}>{check.evidenceOk ? <CircleCheck size={18} color="var(--green-600)" /> : <Circle size={18} color="var(--grey-600)" />}<span>{check.evidenceOk ? 'Yes' : 'Not yet'}</span></span>
                   </div>
                 </div>
-                <p className="caption muted">Release also needs a separate payment approval by CollabFarm. No tranche is released on request alone.</p>
+                <p className="caption muted">Release also needs a separate payment approval by CollabFarm. No installment is released on request alone.</p>
               </div>
             ) : (
-              <p className="small muted">This milestone is not linked to a tranche yet.</p>
+              <p className="small muted">This milestone is not linked to an installment yet.</p>
             )}
           </Card>
 
@@ -296,9 +296,9 @@ export default function MilestoneDetail() {
         message="A reviewer will check your evidence. Submitting does not release any money."
         summary={[
           ['Milestone', ms.title],
-          ['Package and tranche', `${pkg?.name || '-'}${tranche ? `, ${trancheShort(tranche)}` : ''}`],
+          ['Package and installment', `${pkg?.name || '-'}${tranche ? `, ${trancheShort(tranche)}` : ''}`],
           ['Evidence', `${evidence.length} ${evidence.length === 1 ? 'file' : 'files'}`],
-          ['Tranche amount', tranche ? formatNaira(tranche.amount) : '-'],
+          ['Installment amount', tranche ? formatNaira(tranche.amount) : '-'],
           ['Approval status', 'Not approved yet. Waiting for a milestone reviewer'],
         ]}
         confirmLabel={returned ? 'Resubmit' : 'Submit for review'}

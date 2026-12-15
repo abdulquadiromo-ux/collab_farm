@@ -448,7 +448,7 @@ export function buildFarmersBreakdown({
 }
 
 /**
- * Parse a 1-based tranche number from numeric field, tranche name, or reference (e.g. DSB-T4-...).
+ * Parse a 1-based tranche number from numeric field, tranche name, or reference (e.g. DSB-T3-...).
  */
 export function parseTrancheNum(rawNumber, rawName = '', ref = '') {
   if (rawNumber != null && rawNumber !== '' && Number.isFinite(Number(rawNumber)) && Number(rawNumber) > 0) {
@@ -468,20 +468,20 @@ function findPlanTranche(trancheNumber, pkgDetail, fallbackTranches = []) {
 }
 
 /**
- * Format an exact, clean tranche label such as "Tranche 4 · Harvest (6%)" or "Tranche 1 · Land Preparation (40%)".
+ * Format an exact, clean tranche label such as "Tranche 3 · Harvest (25%)" or "Tranche 1 · Project preparation & planting (40%)".
  */
 export function formatExactTranche(trancheNumber, rawName = '', pkgDetail = null, fallbackTranches = []) {
   const num = parseTrancheNum(trancheNumber, rawName);
   const planItem = findPlanTranche(num, pkgDetail, fallbackTranches);
   const candidateName = cleanBackendText(rawName || planItem?.rawName || '');
-  // Strip redundant leading "Tranche 4", "T4", "T4 -", "Tranche 4:" prefix
+  // Strip redundant leading "Tranche 3", "T3", "T3 -", "Tranche 3:" prefix
   const stripped = candidateName
     .replace(/^(?:tranche\s*\d+|t\s*\d+)\s*[-:·•]?\s*/i, '')
     .trim();
   const pct = planItem?.sharePercentage > 0 ? `${planItem.sharePercentage}%` : '';
 
   if (num != null) {
-    const base = stripped ? `Tranche ${num} · ${stripped}` : `Tranche ${num}`;
+    const base = stripped ? `Installment ${num} · ${stripped}` : `Installment ${num}`;
     return pct ? `${base} (${pct})` : base;
   }
   return candidateName || '—';

@@ -126,7 +126,7 @@ export function DetailsStep({ form, set, errors, setBudget, clearError }) {
 
       <Card tone="green">
         <SectionHead icon={<Landmark size={18} />} title="Funding plan" />
-        <p className="muted small" style={{ marginBottom: 16 }}>Your package amount is released in four stages. The shares are set by the platform and cannot be changed for a single package. Money is released after evidence is approved, never on request alone.</p>
+        <p className="muted small" style={{ marginBottom: 16 }}>Your package amount is released in three installments (40%, 35%, and 25%). The shares are set by the platform and cannot be changed for a single package. Installment 1 releases on request after funding closes, while Installments 2 and 3 require approved milestone evidence.</p>
         <FundingPlanTable amount={form.amount} category={form.category} />
         <div className="mt-4"><PlainTerms terms={['tranche']} /></div>
       </Card>

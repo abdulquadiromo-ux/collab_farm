@@ -208,7 +208,7 @@ function WithdrawFlow({ onClose, refreshWalletData, availableBalance }) {
         },
       });
       refreshWalletData();
-      toast(result?.message || `Withdrawal request submitted${result?.reference ? ` (${result.reference})` : ''}.`, 'success');
+      toast(`Withdrawal request submitted${result?.reference ? ` (Ref: ${result.reference})` : ''}.`, 'success');
       onClose();
     } catch (error) {
       setStage('form');

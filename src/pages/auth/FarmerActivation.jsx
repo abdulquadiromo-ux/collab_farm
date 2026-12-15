@@ -18,7 +18,7 @@ const STEPS = [
   {
     icon: ShieldCheck,
     title: '3. Administrator verification and package allocation',
-    body: 'A platform administrator verifies your identity record so your cooperative can allocate you to approved funding packages and milestone tranche disbursements.',
+    body: 'A platform administrator verifies your identity record so your cooperative can allocate you to approved funding packages and milestone installment disbursements.',
   },
 ];
 

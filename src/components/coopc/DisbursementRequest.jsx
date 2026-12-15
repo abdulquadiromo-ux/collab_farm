@@ -26,14 +26,14 @@ function trancheBlockText(tranche, check) {
   const n = tranche.number;
   if (tranche.status === 'Locked') {
     const parts = [];
-    if (!check.prevOk) parts.push(`tranche ${n - 1} has not been released yet`);
-    if (!check.evidenceOk) parts.push('the milestone evidence for this tranche is not approved yet');
-    return `Tranche ${n} is Locked${parts.length ? `: ${parts.join(' and ')}` : ''}. A tranche opens only after the one before it is released and its milestone evidence is approved.`;
+    if (!check.prevOk) parts.push(`installment ${n - 1} has not been released yet`);
+    if (!check.evidenceOk) parts.push('the milestone evidence for this installment is not approved yet');
+    return `Installment ${n} is Locked${parts.length ? `: ${parts.join(' and ')}` : ''}. An installment opens only after the one before it is released and its milestone evidence is approved.`;
   }
-  if (tranche.status === 'Pending Evidence') return `Tranche ${n} is waiting for milestone evidence. Upload it on the Milestones page, then an admin can review it.`;
-  if (tranche.status === 'Under Review') return `A reviewer is still checking the evidence for tranche ${n}. You can request a payment once it is Approved or Released.`;
-  if (tranche.status === 'Rejected') return `The evidence for tranche ${n} was returned. Fix it on the Milestones page and resubmit.`;
-  return `Tranche ${n} is ${tranche.status}. Only Approved or Released tranches can be paid from.`;
+  if (tranche.status === 'Pending Evidence') return `Installment ${n} is waiting for milestone evidence. Upload it on the Milestones page, then an admin can review it.`;
+  if (tranche.status === 'Under Review') return `A reviewer is still checking the evidence for installment ${n}. You can request a payment once it is Approved or Released.`;
+  if (tranche.status === 'Rejected') return `The evidence for installment ${n} was returned. Fix it on the Milestones page and resubmit.`;
+  return `Installment ${n} is ${tranche.status}. Only Approved or Released installments can be paid from.`;
 }
 
 const emptyForm = { packageId: '', trancheId: '', recipientType: 'Farmer', recipientId: '', purpose: '', budgetItem: '', amount: '', files: [] };
@@ -128,13 +128,13 @@ export default function DisbursementRequest({ onClose, defaultPackageId = '' }) 
   const validate = () => {
     const e = {};
     if (!form.packageId) e.packageId = 'Choose the funding package this payment belongs to.';
-    if (!form.trancheId) e.trancheId = 'Choose the tranche (stage of funding) this payment is paid from.';
+    if (!form.trancheId) e.trancheId = 'Choose the installment (stage of funding) this payment is paid from.';
     if (!form.recipientId) e.recipientId = 'Choose who should receive the payment.';
     if (!form.purpose.trim()) e.purpose = 'Say what the money is for, for example "Herbicide for 2 hectares".';
     else if (form.purpose.trim().length < 8) e.purpose = 'Add a little more detail so the reviewer can understand the purpose.';
     if (!form.budgetItem) e.budgetItem = 'Choose the approved budget item this payment belongs to.';
     if (!amount) e.amount = 'Enter the amount you are asking for.';
-    else if (usage && amount > usage.remaining) e.amount = `This is more than the remaining approved budget for this tranche (${formatNaira(usage.remaining)}). Lower the amount or choose another tranche.`;
+    else if (usage && amount > usage.remaining) e.amount = `This is more than the remaining approved budget for this installment (${formatNaira(usage.remaining)}). Lower the amount or choose another installment.`;
     else if (selectedItem && amount > selectedItem.amount) e.amount = `This is more than the approved amount for this budget item (${formatNaira(selectedItem.amount)}).`;
     if (form.files.length === 0) e.files = 'Add the invoice, quotation or other document that supports this payment.';
     return e;
@@ -219,15 +219,15 @@ export default function DisbursementRequest({ onClose, defaultPackageId = '' }) 
               onChange={(e) => set({ packageId: e.target.value, trancheId: '', budgetItem: '' })}
             />
             <SelectField
-              label="Tranche" required placeholder={pkg ? 'Select a tranche' : 'Choose a package first'} value={form.trancheId} error={errors.trancheId} disabled={!pkg}
-              hint="A tranche is one stage of the funding (T1 to T4). It is released only after the stage before it is done and its evidence is approved."
+              label="Installment" required placeholder={pkg ? 'Select an installment' : 'Choose a package first'} value={form.trancheId} error={errors.trancheId} disabled={!pkg}
+              hint="An installment is one stage of the funding (T1 to T3). It is released only after the stage before it is done and its evidence is approved."
               options={tranches.map((t) => ({ value: t.id, label: `${trancheShort(t)}: ${t.status}, ${formatNaira(t.amount)}` }))}
               onChange={(e) => set({ trancheId: e.target.value })}
             />
             {tranche && usage && (
               <div className="full coopc-card">
                 <InfoList compact items={[
-                  ['Tranche budget', formatNaira(tranche.amount)],
+                  ['Installment budget', formatNaira(tranche.amount)],
                   ['Already requested or paid', formatNaira(usage.used)],
                   ['Remaining you can ask for', <strong key="r">{formatNaira(usage.remaining)}</strong>],
                 ]}
@@ -252,7 +252,7 @@ export default function DisbursementRequest({ onClose, defaultPackageId = '' }) 
             />
             <MoneyField
               label="Amount requested" required value={form.amount} error={errors.amount} onChange={(v) => set({ amount: v })}
-              hint={usage ? `You can ask for up to ${formatNaira(usage.remaining)} from this tranche.` : 'Choose a tranche to see what is left.'}
+              hint={usage ? `You can ask for up to ${formatNaira(usage.remaining)} from this installment.` : 'Choose an installment to see what is left.'}
             />
             <div className="full">
               <FileDrop

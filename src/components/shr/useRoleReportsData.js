@@ -464,7 +464,7 @@ function buildAdminViewModel(bundle, { from, to, statusFilter }) {
     },
     {
       id: 'ch-disbursed',
-      method: 'Cooperative Tranche Disbursements',
+      method: 'Cooperative Installment Disbursements',
       status: disbursedPaidRows.length > 0 || totalDisbursed > 0 ? 'Disbursed' : 'Idle',
       statusTone: disbursedPaidRows.length > 0 || totalDisbursed > 0 ? 'green' : 'gray',
       count: disbursedPaidRows.length || num(wallet.approved_milestones_ready_count),
@@ -473,7 +473,7 @@ function buildAdminViewModel(bundle, { from, to, statusFilter }) {
     },
     ...(pendingDisbAmount > 0 || disbursedPendingRows.length > 0 ? [{
       id: 'ch-disb-pending',
-      method: 'Pending Tranche Requests',
+      method: 'Pending Installment Requests',
       status: 'Pending',
       statusTone: 'amber',
       count: disbursedPendingRows.length || num(wallet.pending_milestones_count) || 1,
@@ -509,7 +509,7 @@ function buildAdminViewModel(bundle, { from, to, statusFilter }) {
   const openComplaints = num(wq.open_complaints);
 
   if (pendingApps > 0) alertItems.push({ id: 'al-apps', title: `${pendingApps} package application${pendingApps === 1 ? '' : 's'} awaiting review`, detail: 'Cooperatives are waiting for approval or proposed edits.', tone: 'amber', to: '/admin/applications', toLabel: 'Review packages' });
-  if (pendingMilestones > 0) alertItems.push({ id: 'al-ms', title: `${pendingMilestones} milestone submission${pendingMilestones === 1 ? '' : 's'} awaiting approval`, detail: 'Verify submitted evidence before tranche payouts.', tone: 'amber', to: '/admin/milestones', toLabel: 'Open milestones' });
+  if (pendingMilestones > 0) alertItems.push({ id: 'al-ms', title: `${pendingMilestones} milestone submission${pendingMilestones === 1 ? '' : 's'} awaiting approval`, detail: 'Verify submitted evidence before installment payouts.', tone: 'amber', to: '/admin/milestones', toLabel: 'Open milestones' });
   if (pendingCoops + pendingUsers > 0) alertItems.push({ id: 'al-kyc', title: `${pendingCoops + pendingUsers} account verification${pendingCoops + pendingUsers === 1 ? '' : 's'} pending`, detail: `${pendingCoops} cooperative(s) and ${pendingUsers} user/farmer profile(s) waiting for KYC review.`, tone: 'amber', to: '/admin/verification/cooperatives', toLabel: 'Verify accounts' });
   if (openComplaints > 0) alertItems.push({ id: 'al-cmp', title: `${openComplaints} open complaint${openComplaints === 1 ? '' : 's'}`, detail: 'Triage or respond to unresolved stakeholder issues.', tone: 'red', to: '/admin/complaints', toLabel: 'Open complaints' });
 
@@ -528,9 +528,9 @@ function buildAdminViewModel(bundle, { from, to, statusFilter }) {
     ...filteredDisbursements.map((d) => ({
       Section: 'Disbursement',
       Reference: d.reference || d.id,
-      Name: d.tranche_name || d.package_title || 'Tranche payout',
+      Name: d.tranche_name || d.package_title || 'Installment payout',
       Counterparty: d.cooperative_name || '',
-      Category: 'Tranche Release',
+      Category: 'Installment Release',
       Status: cleanStatus(d.status),
       Amount_NGN: num(d.amount),
       Invested_NGN: '',
@@ -540,7 +540,7 @@ function buildAdminViewModel(bundle, { from, to, statusFilter }) {
 
   return {
     eyebrow: 'PLATFORM ANALYTICS',
-    subtitle: 'Track platform investments, tranche disbursements, settlements, top packages, and cooperative activity.',
+    subtitle: 'Track platform investments, installment disbursements, settlements, top packages, and cooperative activity.',
     statusLabel: 'Package status',
     statusOptions,
     csvEndpointPath: '/admin/reports',
@@ -602,7 +602,7 @@ function buildAdminViewModel(bundle, { from, to, statusFilter }) {
     ],
     chart: {
       title: 'Investments & disbursements',
-      subtitle: 'Track investor funding inflows and project tranche payouts over time',
+      subtitle: 'Track investor funding inflows and project installment payouts over time',
       primaryLabel: 'Funding inflows',
       secondaryLabel: 'Disbursements paid',
       viewBadge: points.length > 14 ? 'Period View' : 'Day View',
@@ -630,7 +630,7 @@ function buildAdminViewModel(bundle, { from, to, statusFilter }) {
       rows: topCoops,
     },
     bottomLeft: {
-      title: 'Milestones & tranche reviews',
+      title: 'Milestones & installment reviews',
       subtitle: 'Evidence verification and payout readiness',
       actionLabel: 'View milestones',
       actionTo: '/admin/milestones',
@@ -647,7 +647,7 @@ function buildAdminViewModel(bundle, { from, to, statusFilter }) {
     },
     channelsTable: {
       title: 'Financial flows & status',
-      subtitle: 'Breakdown across Investor Funding, Tranche Disbursements, Cooperative Settlements, and Payouts',
+      subtitle: 'Breakdown across Investor Funding, Installment Disbursements, Cooperative Settlements, and Payouts',
       headers: ['FLOW / CHANNEL', 'STATUS', 'RECORDS', 'AMOUNT'],
       emptyText: 'No financial transactions recorded in this period.',
       rows: channelsRows,
@@ -790,7 +790,7 @@ function buildCooperativeViewModel(bundle, { from, to, statusFilter }) {
       id: 'cms-app',
       iconKey: 'check',
       title: 'Approved milestone submissions',
-      sub: 'Verified by administrators for tranche release',
+      sub: 'Verified by administrators for installment release',
       rightDisplay: `${approvedMs.length} approved`,
     },
     {
@@ -835,7 +835,7 @@ function buildCooperativeViewModel(bundle, { from, to, statusFilter }) {
     },
     {
       id: 'coop-disb',
-      method: 'Released Tranche Disbursements',
+      method: 'Released Installment Disbursements',
       status: paidDisb.length > 0 || disbursedTotal > 0 ? 'Disbursed' : 'Awaiting release',
       statusTone: paidDisb.length > 0 || disbursedTotal > 0 ? 'green' : 'gray',
       count: paidDisb.length,
@@ -844,7 +844,7 @@ function buildCooperativeViewModel(bundle, { from, to, statusFilter }) {
     },
     ...(pendingDisb.length > 0 || pendingDisbTotal > 0 ? [{
       id: 'coop-disb-pend',
-      method: 'Pending Tranche Requests',
+      method: 'Pending Installment Requests',
       status: 'Pending',
       statusTone: 'amber',
       count: pendingDisb.length || 1,
@@ -878,7 +878,7 @@ function buildCooperativeViewModel(bundle, { from, to, statusFilter }) {
     alertItems.push({
       id: 'cal-ms',
       title: `${rejectedMs.length} milestone submission${rejectedMs.length === 1 ? '' : 's'} returned for update`,
-      detail: 'Upload updated supporting evidence so tranche disbursement can proceed.',
+      detail: 'Upload updated supporting evidence so installment disbursement can proceed.',
       tone: 'red',
       to: '/coop/milestones',
       toLabel: 'Update milestone',
@@ -922,7 +922,7 @@ function buildCooperativeViewModel(bundle, { from, to, statusFilter }) {
 
   return {
     eyebrow: 'COOPERATIVE ANALYTICS',
-    subtitle: 'Track package funding raised, tranche disbursements, farmer directory growth, milestones, and settlements.',
+    subtitle: 'Track package funding raised, installment disbursements, farmer directory growth, milestones, and settlements.',
     statusLabel: 'Investment status',
     statusOptions,
     csvEndpointPath: '/dashboard/reports',
@@ -941,7 +941,7 @@ function buildCooperativeViewModel(bundle, { from, to, statusFilter }) {
         iconKey: 'card',
         tone: 'green',
         accent: 'green',
-        label: 'Tranches received',
+        label: 'Installments received',
         value: formatNaira(disbursedTotal),
         sub: `${paidDisb.length} released · ${formatNaira(pendingDisbTotal)} pending`,
       },
@@ -983,10 +983,10 @@ function buildCooperativeViewModel(bundle, { from, to, statusFilter }) {
       },
     ],
     chart: {
-      title: 'Funding raised & tranche disbursements',
-      subtitle: 'Track investor commitments and released project tranches over time',
+      title: 'Funding raised & installment disbursements',
+      subtitle: 'Track investor commitments and released project installments over time',
       primaryLabel: 'Funding raised',
-      secondaryLabel: 'Tranches disbursed',
+      secondaryLabel: 'Installments disbursed',
       viewBadge: points.length > 14 ? 'Period View' : 'Day View',
       points,
     },
@@ -1012,7 +1012,7 @@ function buildCooperativeViewModel(bundle, { from, to, statusFilter }) {
       rows: topFarmers,
     },
     bottomLeft: {
-      title: 'Milestones & tranche progress',
+      title: 'Milestones & installment progress',
       subtitle: 'Submitted evidence and review outcomes',
       actionLabel: 'View milestones',
       actionTo: '/coop/milestones',
@@ -1029,7 +1029,7 @@ function buildCooperativeViewModel(bundle, { from, to, statusFilter }) {
     },
     channelsTable: {
       title: 'Funding & disbursement breakdown',
-      subtitle: 'Summary across Investor Commitments, Tranche Releases, and Settlement Repayments',
+      subtitle: 'Summary across Investor Commitments, Installment Releases, and Settlement Repayments',
       headers: ['FLOW / STAGE', 'STATUS', 'RECORDS', 'AMOUNT'],
       emptyText: 'No funding or disbursement activity recorded in this period.',
       rows: channelsRows,
@@ -1274,7 +1274,7 @@ function buildInvestorViewModel(bundle, { from, to, statusFilter }) {
       Section: 'Wallet Transaction',
       Reference: tx.reference || tx.id,
       Name: cleanStatus(tx.transaction_type || tx.type || 'Transaction'),
-      Counterparty: tx.payment_method || 'Wallet',
+      Counterparty: cleanCategory(tx.payment_method || 'Wallet'),
       Category: 'Wallet',
       Status: cleanStatus(tx.status || 'Completed'),
       Amount_NGN: num(tx.amount),

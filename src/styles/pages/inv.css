@@ -94,7 +94,7 @@
 .inv-agreement dd { margin: 0; font-size: 14px; color: var(--grey-800); }
 
 /* ---------- tranche track ---------- */
-.inv-track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.inv-track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
 .inv-track__node { position: relative; border: 1px solid var(--grey-200); border-radius: var(--r-md); padding: 14px; display: flex; flex-direction: column; gap: 6px; background: var(--white); min-width: 0; }
 .inv-track__node--released { border-color: #a6f4c5; background: #f9fdfb; }
 .inv-track__node--review { border-color: var(--gold-300); background: #fffdf5; }

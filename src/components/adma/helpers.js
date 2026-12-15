@@ -303,7 +303,7 @@ export function contractMatrix(data) {
     const incomplete = issued && all.some((x) => x.state !== 'Signed' && x.state !== 'Not due yet');
     const blockers = [];
     if (B_RELEVANT.includes(pkg.status) && bItem.state !== 'Signed') {
-      const step = pkg.status === 'Approved' ? 'Opening for funding' : pkg.status === 'Open for Funding' ? 'Further funding steps' : 'Tranche release and supplier payments';
+      const step = pkg.status === 'Approved' ? 'Opening for funding' : pkg.status === 'Open for Funding' ? 'Further funding steps' : 'Installment release and supplier payments';
       blockers.push({ step, type: 'B', text: `${step} blocked: Agreement B is ${bItem.state.toLowerCase()}.` });
     }
     if (A_RELEVANT.includes(pkg.status)) {

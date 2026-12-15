@@ -64,20 +64,20 @@ function budgets(ctx) {
     kpis: [
       kpi('Approved budgets', money(sum(rows.filter((r) => r.basis === 'Confirmed'), (r) => r.budget)), 'Confirmed', 'Approved by a reviewer'),
       kpi('Budgets awaiting approval', money(sum(rows.filter((r) => r.basis !== 'Confirmed'), (r) => r.budget)), 'User-submitted', 'Requested, not yet approved'),
-      kpi('Released to projects', money(sum(rows, (r) => r.released)), 'Confirmed', 'Tranches released after approval'),
+      kpi('Released to projects', money(sum(rows, (r) => r.released)), 'Confirmed', 'Installments released after approval'),
       kpi('Spent and confirmed', money(sum(rows, (r) => r.spent)), 'Confirmed', 'Payments confirmed by the partner'),
       kpi('Spend awaiting confirmation', money(sum(rows, (r) => r.awaiting)), 'User-submitted', 'Recorded, not yet confirmed'),
     ],
-    chart: bars(rows.filter((r) => r.released > 0).map((r) => ({ label: r.name, value: r.relPct })), 'Share of each approved budget released in tranches'),
+    chart: bars(rows.filter((r) => r.released > 0).map((r) => ({ label: r.name, value: r.relPct })), 'Share of each approved budget released in installments'),
     columns: [
       col('name', 'Package'), col('status', 'Status', 'status'), col('budget', 'Budget', 'money'), col('released', 'Released', 'money'),
       col('spent', 'Confirmed spend', 'money'), col('awaiting', 'Unconfirmed spend', 'money'), col('used', 'Used', 'pct'), col('basis', 'Basis', 'basis'),
     ],
     rows,
     notes: [
-      'A tranche is one stage of the money. It is released only after the evidence for that stage is approved.',
+      'An installment is one stage of the money. It is released only after the evidence for that stage is approved.',
       'Spending counts as confirmed only when the financial partner has confirmed the payment. Used is confirmed spend divided by the budget.',
-      ...(over.length ? [`Check: ${over.map((r) => r.name).join(', ')} shows more confirmed spend than released tranches. A reviewer should explain the difference before the next release.`] : []),
+      ...(over.length ? [`Check: ${over.map((r) => r.name).join(', ')} shows more confirmed spend than released installments. A reviewer should explain the difference before the next release.`] : []),
     ],
   };
 }
@@ -376,7 +376,7 @@ function projectsStatus(ctx) {
     kpis: [
       kpi('Submitted or under review', n('Submitted', 'Under Review', 'Changes Requested'), 'Confirmed', 'Waiting for a reviewer'),
       kpi('Approved or open for funding', n('Approved', 'Open for Funding', 'Funding Target Reached', 'Ready for Disbursement'), 'Confirmed', 'Approval is not a guarantee of success'),
-      kpi('Active', n('Active'), 'Confirmed', 'Money is being released in tranches'),
+      kpi('Active', n('Active'), 'Confirmed', 'Money is being released in installments'),
       kpi('Completed', n('Completed'), 'Confirmed', 'Final accounts are being closed'),
       kpi('Paused or suspended', n('Paused', 'Failed or Terminated'), 'Confirmed', 'New disbursements are stopped'),
     ],
@@ -534,7 +534,7 @@ const S_OBL = ['Pending', 'Overdue', 'Outstanding'];
 
 export const CATALOGUE = {
   cooperative: [
-    D('budgets', 'Budgets and spending', 'Approved budgets, tranches released and money spent, package by package.', Wallet, budgets, S_PKG),
+    D('budgets', 'Budgets and spending', 'Approved budgets, installments released and money spent, package by package.', Wallet, budgets, S_PKG),
     D('allocations', 'Farmer allocations', 'Who is allocated support, how much, and whether identity and agreement are ready.', Users, allocations, ['Signed', 'Awaiting Signature', 'Not Signed']),
     D('milestones', 'Milestone progress', 'Milestones by status with the evidence submitted and verified.', Flag, milestones, S_MS),
     D('inputs', 'Input delivery and usage', 'Inputs recorded against farmers, delivery status and confirmed input spend.', Sprout, inputs, ['Delivered', 'Not delivered']),

@@ -10,7 +10,7 @@ const AUTH_MEDIA = {
   signin: {
     name: 'auth-signin.jpg',
     position: '56% center',
-    caption: 'Sign in to track verified cooperatives, farmer directories, Paystack wallet transactions, pre-investment agreements, milestone tranches and live analytics.',
+    caption: 'Sign in to track verified cooperatives, farmer directories, Paystack wallet transactions, pre-investment agreements, milestone installments and live analytics.',
     creditHref: 'https://commons.wikimedia.org/wiki/File:Farmer_in_their_farm.jpg',
     creditLabel: 'Photo: Fulani215 / Wikimedia Commons (CC BY-SA 4.0)',
   },
