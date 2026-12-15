@@ -14,9 +14,18 @@
 .ca-kpis .card { display: grid; gap: 8px; }
 .ca-kpis strong { font-size: 17px; }
 .ca-components { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
-.ca-component, .ca-checks li { display: grid; gap: 5px; padding: 13px; border: 1px solid var(--grey-200); border-radius: var(--r-md); }
-.ca-component strong, .ca-checks strong { font-size: 13px; }
-.ca-component span, .ca-checks span { color: var(--grey-700); font-size: 13px; overflow-wrap: anywhere; }
+.ca-component, .ca-check { display: grid; gap: 9px; padding: 15px; border: 1px solid var(--grey-200); border-radius: var(--r-md); }
+.ca-component__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ca-component__head strong, .ca-check strong { font-size: 14px; }
+.ca-badge { flex: none; display: inline-flex; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 99px; color: var(--primary-700); background: var(--primary-50); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.ca-badge--good { color: var(--green-700, var(--green-600)); background: var(--green-50, #effaf3); }
+.ca-badge--warn { color: var(--yellow-700, #9a6700); background: var(--yellow-50, #fff8e6); }
+.ca-component__numbers { display: flex; align-items: baseline; justify-content: space-between; color: var(--grey-700); font-size: 12px; }
+.ca-component__numbers strong { color: var(--grey-900); font-size: 14px; }
+.ca-component__numbers strong span { color: var(--grey-600); font-weight: 400; }
+.ca-component__meter { height: 8px; overflow: hidden; border-radius: 99px; background: var(--grey-200); }
+.ca-component__meter span { display: block; height: 100%; border-radius: inherit; background: var(--green-600); transition: width .25s ease; }
+.ca-component p, .ca-check p { margin: 0; color: var(--grey-700); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .ca-checks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; list-style: none; padding: 0; margin: 0; }
 .ca-note, .ca-disclaimer { color: var(--grey-700); font-size: 13px; }
 .ca-disclaimer { padding: 12px 14px; border-left: 3px solid var(--primary-300); background: var(--primary-50); }
