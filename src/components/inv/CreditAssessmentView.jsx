@@ -41,8 +41,6 @@ export function CreditAssessmentView({ assessment }) {
     <div className="ca-kpis"><Card><span className="ca-eyebrow">Package</span><strong>{assessment?.package_title || 'No package specified'}</strong><span className="small muted">{assessment?.package_code || 'Package code unavailable'}</span></Card><Card><span className="ca-eyebrow">Completeness checks</span><strong>{checks.length}</strong><span className="small muted">Items included in this assessment</span></Card><Card><span className="ca-eyebrow">Assessment rating</span><strong>{assessment?.rating || 'Pending'}</strong><span className="small muted">Advisory only</span></Card></div>
     <Card><CardHeader title="Assessment components" subtitle="See the information contributing to this advisory score." />{components.length ? <div className="ca-components">{components.map(([key, value]) => <ComponentCard key={key} name={key} value={value} />)}</div> : <p className="small muted">Component details are not available yet.</p>}</Card>
     <Card><CardHeader title="Completeness" subtitle="Information checks returned by the assessment service." />{checks.length ? <ul className="ca-checks">{checks.map((item, index) => <CheckCard key={item?.id || item?.key || index} item={item} index={index} />)}</ul> : <p className="small muted">No completeness checks were returned.</p>}</Card>
-    {assessment?.decision_note && <Card tone="tint"><CardHeader title="Decision note" /><p className="small">{assessment.decision_note}</p></Card>}
-    {assessment?.harvest_coverage_note && <p className="ca-note">{assessment.harvest_coverage_note}</p>}
     <p className="ca-disclaimer">This is an advisory assessment. It is not a lending decision or a guarantee of investment performance.</p>
   </div>;
 }
